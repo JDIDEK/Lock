@@ -1,0 +1,67 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/fraunces";
+
+/* Tokens de design (cahier v2.1, section 04). Contrastes mesurés sur Surface. */
+@theme {
+  --color-ink: #111918;
+  --color-surface: #1b2724;
+  --color-border: #34443e; /* séparateurs décoratifs uniquement (1,5:1) */
+  --color-border-strong: #6b8176; /* contours de composants (3,7:1) */
+  --color-ivory: #f4ebdd;
+  --color-muted: #a4b3aa;
+  --color-jade: #78c3a6;
+  --color-copper: #d7ad70;
+  --color-rose: #e28d88;
+
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-display: "Fraunces Variable", Georgia, serif;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background: var(--color-ink);
+    color: var(--color-ivory);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-jade);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-jade);
+    color: var(--color-ink);
+  }
+}
+
+/* Une seule animation par zone : l'entrée du contenu d'une vue. */
+@keyframes view-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.view-enter {
+  animation: view-in 160ms var(--ease-out-expo);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-enter {
+    animation: none;
+  }
+}
