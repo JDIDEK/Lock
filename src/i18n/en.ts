@@ -25,6 +25,9 @@ export const en: Dictionary = {
     title: 'Import your match history',
     label: 'Steam account',
     hint: 'Profile link, SteamID64, SteamID or name.',
+    detected: 'Steam accounts found on this PC',
+    lastUsed: 'last used',
+    orManual: 'Or enter another account:',
     submit: 'Import',
     search: 'Search',
     searching: 'Searching…',
@@ -61,6 +64,8 @@ export const en: Dictionary = {
     rejected: 'Rejected records',
     failed: 'Failed tasks',
     pending: 'Pending tasks',
+    missingInApi: (n: string, date: string) =>
+      `${n} matches have no team composition in the API (most recent from ${date}). The API holds little detailed data for older matches: analyses that need it cover the available period only.`,
     period: 'Period',
   },
   status: { noProfile: 'No profile imported' },
