@@ -31,9 +31,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": [
-      "nsis"
-    ],
+    "targets": ["nsis"],
     "category": "Utility",
     "shortDescription": "Analyse personnelle de vos parties Deadlock",
     "copyright": "© 2026 Josselin DIDEK. Non officiel, sans affiliation avec Valve.",
