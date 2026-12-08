@@ -41,6 +41,9 @@ export function ImportPanel({ t, state, onImport }: Props) {
       <CoverageList t={t} coverage={state.coverage} />
       {!busy &&
         state.coverage.jobs.pending === 0 &&
+        // Une tâche en échec laisse des matchs jamais enrichis : on ne peut pas
+        // les attribuer à l'API (les échecs sont comptés dans la liste ci-dessus).
+        state.coverage.jobs.failed === 0 &&
         state.coverage.lastMissingPlayersAt !== null && (
           <p className="mt-6 max-w-xl text-sm text-muted">
             {t.coverage.missingInApi(
