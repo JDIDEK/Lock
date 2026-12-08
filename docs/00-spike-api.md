@@ -61,6 +61,7 @@ Compte adverse tiré des `enemy-stats` du premier, beaucoup plus actif : 4 637 m
 - **Outcome à 0 pour 79 % de l'historique** (3 665 matchs), le dernier le 30/07/2026 : la date de coupure est confirmée, et la part de résultats dérivés dépend surtout de l'ancienneté du compte.
 - Modes rencontrés : `match_mode` 1, 2, 3 et 4 ; `game_mode` 4 (Street Brawl, 8 joueurs, 46 matchs). Les codes suivent l'ordre des énumérations de la spec (`ActiveMatchMode`, `ActiveMatchGameMode`), ce qui permet de traduire le texte du lot sans deviner.
 - **Le coût de la passe 2 croît avec le nombre de matchs** : pour une tranche de 1 000 matchs, 258 Mo (2a) et 855 Mo (2b), contre 104 et 346 Mo pour 404 matchs. Soit environ 0,26 et 0,86 Mo par match avant le × 2,7. Pour ce compte entier : ≈ 14 Go de budget, sous le plafond horaire de 65 Go, mais l'import doit être découpé par tranches et suivi.
+- Import complet réel du premier compte avec le moteur du lot L2 (passes 1 à 3) : 115 s, 0 rejet, 0 échec. Détail disponible sans Steam pour 284 matchs sur 284 demandés (Wilson 95 % : au moins 98,7 %).
 - Import réel de bout en bout avec le code du lot L2 : 0 rejet sur 4 637 matchs d'historique et sur 1 000 matchs de chaque passe 2, 1,3 à 2,3 s par tranche.
 
 ## 2. Ce que ça change
