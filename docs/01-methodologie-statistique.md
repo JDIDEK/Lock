@@ -92,7 +92,7 @@ Appliquée ici : pour chaque match où H est adverse, la référence de populati
 
 **Décision sur la référence (révisée après le spike).**
 
-- Une cellule de référence k = (mon héros, héros adverse, tranche de rang, période). Si mₖ de mes matchs l'utilisent et qu'elle repose sur nₖ matchs de population, la variance totale devient V = Σ pᵢ(1−pᵢ) + Σₖ mₖ² p̂ₖ(1−p̂ₖ)/nₖ. Le second terme est l'incertitude de la référence, comptée par cellule et non par match, pour respecter la corrélation.
+- Une cellule de référence k est **l'estimation de population réellement utilisée**, identifiée après élargissement et repli : en temps normal (mon héros, héros adverse, tranche de rang, période) ; après repli, (héros adverse, tranche de rang, période), partagée par tous mes héros. Si mₖ de mes matchs l'utilisent et qu'elle repose sur nₖ matchs de population, la variance totale devient V = Σ pᵢ(1−pᵢ) + Σₖ mₖ² p̂ₖ(1−p̂ₖ)/nₖ. Le second terme est l'incertitude de la référence, comptée par estimation et non par match ni par héros joué, pour respecter la corrélation : deux matchs qui utilisent la même estimation partagent la même erreur.
 - La tranche de rang part du badge moyen de mes matchs et s'élargit (± 1 sous-rang, puis ± 1 palier) jusqu'à nₖ ≥ 200. Si la période mensuelle reste trop mince, la cellule passe à la période d'analyse entière. Au-delà, repli sur le taux du héros adverse tous adversaires confondus, signalé.
 - La tranche et la période réellement utilisées sont enregistrées avec le résultat.
 
