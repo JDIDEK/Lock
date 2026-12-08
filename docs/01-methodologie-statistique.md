@@ -37,12 +37,12 @@ Le troisième niveau est le seul qui mérite le mot « personnel ». C'est lui q
 **Critique.**
 
 - **Historique incomplet.** L'API ne renvoie l'historique complet que si le compte est ami avec un de ses bots (voir le spike). Sinon, seuls les matchs déjà stockés sont renvoyés. Si les matchs manquants sont manquants *au hasard* par rapport au résultat, les proportions restent sans biais, avec seulement moins de précision. On n'a aucune raison de penser que l'absence d'un match dépend de sa victoire, mais on ne peut pas le prouver.
-- **Résultat.** `player_match_outcome` vaut 0 (invalide), 1 (victoire), 2 (défaite), 3 (pénalisé), 4 (groupe pénalisé) ou 5 (non comptabilisé). Recoder un abandon en défaite introduirait un biais.
+- **Résultat.** `player_match_outcome` vaut 1 (victoire), 2 (défaite), 3 (pénalisé), 4 (groupe pénalisé) ou 5 (non comptabilisé). Recoder un abandon en défaite introduirait un biais. Mesure réelle (spike) : le champ vaut 0 pour tout l'historique antérieur au 31/07/2026, soit 29 % des matchs du compte testé. Pour ces matchs, le résultat est dérivé de `match_result == player_team` (validé 284/284 sur la période où les deux existent) et l'abandon de `abandoned_time_s > 0` ; pénalités et non comptabilisés y sont indiscernables.
 - **Matchmaking.** Le matchmaking de Deadlock cherche à équilibrer les parties et tient compte de la maîtrise de chaque héros (source dans le cahier). Conséquence : les winrates individuels sont **tirés vers 50 %** par construction, et les écarts observés sont plus petits que les vraies différences de niveau. Un écart de 5 points est donc déjà notable.
 
 **Décision.**
 
-- Population par défaut : `game_mode = normal`, matchs humains, `player_match_outcome ∈ {1, 2}`. Les autres valeurs sont comptées et affichées par motif, jamais imputées.
+- Population par défaut : `game_mode = normal`, matchs humains, résultat victoire ou défaite, qu'il vienne de l'API ou de la règle dérivée. Les autres valeurs sont comptées et affichées par motif, jamais imputées. La part de résultats dérivés fait partie de la couverture affichée.
 - La **couverture** est toujours visible : matchs reçus, éligibles, avec composition complète, avec détail.
 - L'hypothèse « manquant au hasard » est écrite dans la page Méthodologie, avec un test simple : comparer le winrate des périodes bien couvertes et mal couvertes. Si l'écart dépasse l'incertitude, on affiche un avertissement.
 
@@ -87,8 +87,14 @@ Appliquée ici : pour chaque match où H est adverse, la référence de populati
 **Critique.**
 
 - Ce calcul neutralise la force propre de H et l'effet des héros joués. Il ne neutralise pas tout : le groupe, la forme du jour et la qualité des coéquipiers restent non contrôlés.
-- La référence de population est elle-même une estimation. Avec des effectifs de population de plusieurs milliers par paire, son incertitude est négligeable devant celle du joueur ; en dessous de 200 matchs pour la paire, on remplace pᵢ par le taux du héros de H tous adversaires confondus et on le signale.
+- La référence de population est elle-même une estimation. La première version supposait plusieurs milliers de matchs par paire, donc une incertitude négligeable. **Les mesures du spike l'infirment en haut du classement** : à Eternus (badges 111–116, 30 jours), la paire héros/adversaire médiane a 37 matchs, et 22 pour le premier décile. Ignorer cette incertitude rendrait le score z trop optimiste, donc trop de « Signal ». Piège supplémentaire : quand plusieurs de mes matchs utilisent la même cellule de référence, leurs erreurs sont parfaitement corrélées, elles ne se compensent pas.
 - Le rang moyen de la partie est un filtre de match, pas le rang personnel. C'est la meilleure approximation disponible.
+
+**Décision sur la référence (révisée après le spike).**
+
+- Une cellule de référence k = (mon héros, héros adverse, tranche de rang, période). Si mₖ de mes matchs l'utilisent et qu'elle repose sur nₖ matchs de population, la variance totale devient V = Σ pᵢ(1−pᵢ) + Σₖ mₖ² p̂ₖ(1−p̂ₖ)/nₖ. Le second terme est l'incertitude de la référence, comptée par cellule et non par match, pour respecter la corrélation.
+- La tranche de rang part du badge moyen de mes matchs et s'élargit (± 1 sous-rang, puis ± 1 palier) jusqu'à nₖ ≥ 200. Si la période mensuelle reste trop mince, la cellule passe à la période d'analyse entière. Au-delà, repli sur le taux du héros adverse tous adversaires confondus, signalé.
+- La tranche et la période réellement utilisées sont enregistrées avec le résultat.
 
 **Décision.** Le niveau standardisé est **le chiffre principal de la vue Meta**, présenté ainsi : « Contre Haze : 18 défaites pour 13,0 attendues (+5,0), sur 25 matchs. » Le taux brut et l'écart interne restent accessibles dans le détail. Si la référence de population manque, la vue revient au niveau comparatif interne, et le dit.
 
