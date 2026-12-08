@@ -6,14 +6,21 @@ import {
   type BulkMatch,
   bulkMatch,
   historyEntry,
+  matchDetail,
   matchKey,
   parseEach,
   type Rejected,
 } from '../api/schemas';
 import type { Db } from '../db/client';
 import { ingestReject, type JOB_KINDS } from '../db/schema';
-import { fromBulkPlayers, fromBulkSelf, fromHistory, NormalizeError } from './normalize';
-import { storeBulkPlayers, storeBulkSelf, storeHistory } from './store';
+import {
+  fromBulkPlayers,
+  fromBulkSelf,
+  fromDetail,
+  fromHistory,
+  NormalizeError,
+} from './normalize';
+import { storeBulkPlayers, storeBulkSelf, storeDetail, storeHistory } from './store';
 
 export interface PassReport {
   received: number;
@@ -191,4 +198,32 @@ export async function runBulkSelfPass(
     oldestMatchId: valid.length ? Math.min(...valid.map((m) => m.match_id)) : null,
     full: Array.isArray(response.body) && response.body.length >= (range.limit ?? BULK_LIMIT),
   };
+}
+
+/** Passe 3 : détail d'un match, sans jamais déclencher de requête vers Steam. */
+export async function runDetailPass(ctx: PassContext, matchId: number): Promise<PassReport> {
+  const response = await get(ctx, `/v1/matches/${matchId}/metadata`, { disable_steam: true });
+  const parsed = matchDetail.safeParse(response.body);
+  let rejected: Rejected[] = [];
+  let stored = 0;
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    rejected = [
+      {
+        index: 0,
+        key: String(matchId),
+        reason: issue ? `${issue.path.join('.')} : ${issue.message}` : 'invalide',
+      },
+    ];
+  } else {
+    try {
+      await storeDetail(ctx.db, ctx.accountId, matchId, fromDetail(parsed.data, ctx.accountId));
+      stored = 1;
+    } catch (error) {
+      if (!(error instanceof NormalizeError)) throw error;
+      rejected = [{ index: 0, key: String(matchId), reason: error.message }];
+    }
+  }
+  await logRejects(ctx, 'detail', rejected);
+  return { received: 1, stored, rejected, costBytes: response.costBytes };
 }

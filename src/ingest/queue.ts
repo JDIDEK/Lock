@@ -42,6 +42,29 @@ export async function enqueue(
     .onConflictDoNothing();
 }
 
+/** Ajout en nombre, dans l'ordre donné, par paquets (limite de paramètres de SQLite). */
+export async function enqueueMany(
+  db: Db,
+  jobs: { kind: JobKind; key: string; accountId: number }[],
+  now: number,
+): Promise<void> {
+  for (let i = 0; i < jobs.length; i += 500) {
+    const part = jobs.slice(i, i + 500);
+    await db
+      .insert(ingestJob)
+      .values(
+        part.map((job) => ({
+          ...job,
+          state: 'pending' as const,
+          nextRunAt: now,
+          createdAt: now,
+          updatedAt: now,
+        })),
+      )
+      .onConflictDoNothing();
+  }
+}
+
 /** Relance explicite (bouton « Mettre à jour ») : la tâche repasse en attente. */
 export async function requeue(
   db: Db,

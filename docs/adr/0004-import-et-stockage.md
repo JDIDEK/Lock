@@ -95,3 +95,9 @@ TanStack Query reste reporté : les vues lisent la base locale, pas le réseau. 
 3. Passes 1 et 2 dans le worker, avec la règle de résultat dérivé testée.
 4. File, limiteur de débit et politique d'erreurs, testés avec une fausse API (429, 503, 504).
 5. Passe 3 et écran de couverture.
+
+## Révisions à l'implémentation
+
+- Passe 3 : seules mes morts sont extraites. Séries temporelles et matrice de dégâts ne sont pas gardées tant qu'aucune vue ne s'en sert.
+- Passe 3 limitée aux 100 matchs les plus récents et à ceux des 90 derniers jours ; au-delà, à la demande (environ 230 Ko par match transférés).
+- Saisie du compte : identifiant, lien de profil ou pseudo (recherche `steam-search`, choix dans une liste). La détection automatique des comptes Steam du PC reste à faire.

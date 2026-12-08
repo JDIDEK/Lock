@@ -1,15 +1,25 @@
 // Écriture des lignes normalisées. Chaque appel est un lot atomique, et toute
 // écriture est idempotente : rejouer le même import donne la même base.
-import { getTableColumns, inArray, type SQL, sql } from 'drizzle-orm';
+import { and, eq, getTableColumns, inArray, type SQL, sql } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 import type { Db } from '../db/client';
-import { account, match, matchBan, matchPlayer, myFinalStats, myItem, myMatch } from '../db/schema';
+import {
+  account,
+  match,
+  matchBan,
+  matchPlayer,
+  myDeath,
+  myFinalStats,
+  myItem,
+  myMatch,
+} from '../db/schema';
 import type {
   AccountRow,
   MatchBanRow,
   MatchPlayerRow,
   MatchRow,
+  MyDeathRow,
   MyFinalStatsRow,
   MyItemRow,
   MyMatchRow,
@@ -216,5 +226,20 @@ export async function storeBulkSelf(
         }),
     );
   }
+  await runBatch(db, items);
+}
+
+/** Passe 3 : un match, une transaction (morts remplacées, détail marqué présent). */
+export async function storeDetail(
+  db: Db,
+  accountId: number,
+  matchId: number,
+  deaths: MyDeathRow[],
+): Promise<void> {
+  const items: Item[] = [
+    db.delete(myDeath).where(and(eq(myDeath.accountId, accountId), eq(myDeath.matchId, matchId))),
+  ];
+  for (const part of chunks(deaths, myDeath)) items.push(db.insert(myDeath).values(part));
+  items.push(db.update(match).set({ hasDetail: true }).where(eq(match.matchId, matchId)));
   await runBatch(db, items);
 }
