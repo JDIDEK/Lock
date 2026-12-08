@@ -74,6 +74,23 @@ describe('parseSteamInput : recherche à résoudre par l’API', () => {
     });
   });
 
+  it('décode une URL personnalisée encodée', () => {
+    expect(parseSteamInput('steamcommunity.com/id/caf%C3%A9')).toEqual({
+      kind: 'search',
+      query: 'café',
+    });
+  });
+
+  it.each(['100%', '%FF', '%E0%A4%A'])(
+    'garde le texte brut si l’échappement est invalide (%s)',
+    (slug) => {
+      expect(parseSteamInput(`https://steamcommunity.com/id/${slug}/`)).toEqual({
+        kind: 'search',
+        query: slug,
+      });
+    },
+  );
+
   it('renvoie un pseudo tel quel', () => {
     expect(parseSteamInput('  Haze main ')).toEqual({ kind: 'search', query: 'Haze main' });
   });

@@ -69,6 +69,15 @@ function fromNumber(digits: string, source: SteamIdSource): ParsedSteamInput {
     : account(value, source);
 }
 
+/** Un échappement % invalide (« 100% », « %FF ») ne doit jamais faire échouer l'analyse. */
+function safeDecode(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
 export function parseSteamInput(raw: string): ParsedSteamInput {
   const input = raw.trim();
   if (input === '') return { kind: 'invalid', reason: 'empty' };
@@ -92,7 +101,7 @@ export function parseSteamInput(raw: string): ParsedSteamInput {
   if (profile?.[1] !== undefined) return fromSteamId64(BigInt(profile[1]), 'profile-url');
 
   const vanity = VANITY_URL.exec(input);
-  if (vanity?.[1] !== undefined) return { kind: 'search', query: decodeURIComponent(vanity[1]) };
+  if (vanity?.[1] !== undefined) return { kind: 'search', query: safeDecode(vanity[1]) };
 
   return { kind: 'search', query: input };
 }
