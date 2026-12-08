@@ -42,14 +42,16 @@ Date : 08/12/2026. Met en œuvre les §4 à §6 de `docs/01-methodologie-statist
 
 **Décision.**
 
-- μ = écart global (O − E)/N sur toute la population, affiché dans la page Méthodologie (« niveau général : +1,2 pt »).
+- μ = moyenne des écarts pondérée par l'inverse des variances (estimateur de DerSimonian-Laird), très proche de l'écart global (O − E)/N, affichée dans la page Méthodologie (« niveau général : +1,2 pt »).
 - τ² estimé par la méthode des moments de DerSimonian-Laird, tronqué à 0.
 - Écart rétréci d̃_H = μ + B_H·(d_H − μ), avec B_H = τ²/(τ² + s²_H). Un héros vu 4 fois est ramené presque entièrement à μ ; un héros vu 60 fois garde son écart.
 - Le chiffre principal reste lisible : « Contre Haze : 18 défaites pour 13,0 attendues, sur 25 matchs ». L'écart rétréci sert au classement et à l'étiquette.
 
 ## 5. Étiquette « Signal »
 
-**Décision.** z_H = (d_H − μ)/s_H, p-valeur bilatérale, q-valeurs de Benjamini-Hochberg sur la famille affichée (une relation à la fois : contre, puis avec). « Signal » si q < 0,10, |d̃_H − μ| ≥ 5 points et N ≥ 10 (en dessous, l'approximation normale n'est pas fiable). Tout le reste est « exploratoire ». La couleur n'est jamais le seul porteur de l'information (texte « Signal » visible).
+**Critique (révélée par la simulation, §6).** La première version exigeait que l'écart *rétréci* dépasse 5 points. Quand un seul héros diffère vraiment, τ² estimé est petit et le rétrécissement écrase justement ce héros : sur 60 simulations d'un écart vrai de +19 points vu 130 fois, il n'était signalé que 17 fois sur 100. Le contrôle des fausses découvertes est déjà assuré par Benjamini-Hochberg ; exiger en plus le rétrécissement pénalisait deux fois.
+
+**Décision.** z_H = (d_H − μ)/s_H, p-valeur bilatérale, q-valeurs de Benjamini-Hochberg sur la famille affichée (une relation à la fois : contre, puis avec). « Signal » si q < 0,10, |d_H − μ| ≥ 5 points et N ≥ 10 (en dessous, l'approximation normale n'est pas fiable). L'écart rétréci sert au classement et s'affiche comme « estimation prudente ». Tout le reste est « exploratoire ». La couleur n'est jamais le seul porteur de l'information (texte « Signal » visible).
 
 ## 6. Validation par simulation (tests à graine fixe)
 
@@ -57,6 +59,22 @@ Date : 08/12/2026. Met en œuvre les §4 à §6 de `docs/01-methodologie-statist
 2. Joueur simulé avec un vrai écart de +10 points contre un héros vu 40 fois : détecté dans la majorité des cas.
 3. Rétrécissement : erreur quadratique moyenne inférieure à celle des écarts bruts sur des données hétérogènes.
 4. Correction d'auto-inclusion : sans elle, l'écart estimé est biaisé vers 0 quand mₖ/nₖ est grand ; avec, il ne l'est plus.
+
+**Résultats mesurés** (20 héros, 3 héros joués, 6 adversaires par match, modèle logistique additif, 60 simulations par ligne) :
+
+| Matchs du joueur | Matchs contre H | Écart vrai contre H | Puissance |
+|---|---|---|---|
+| 200 | ≈ 60 | ≈ +16 pts | 0,03 |
+| 400 | ≈ 120 | ≈ +17 pts | 0,42 |
+| 400 | ≈ 120 | ≈ +24 pts | 0,83 |
+| 1 000 | ≈ 300 | ≈ +17 pts | 0,97 |
+| 1 000 | ≈ 300 | ≈ +9 pts | 0,20 |
+
+Sous l'hypothèse nulle (référence mince, ≈ 80 matchs par cellule) : z de moyenne ≈ 0 et d'écart-type entre 0,85 et 1,15, et moins de 15 % des simulations avec au moins un « Signal ».
+
+**Ce que ça veut dire.** L'outil est prudent : avec quelques centaines de matchs, seul un écart fort et souvent rencontré ressort. C'est voulu : un faux « tu es mauvais contre Haze » coûte plus cher qu'un vrai écart non signalé, qui reste visible en exploratoire avec son intervalle.
+
+**Limite identifiée.** Un handicap réel contre H se répercute en partie sur les autres adversaires présents dans les mêmes matchs (environ un quart ici), ce qui gonfle μ et réduit le contraste. Séparer les effets demande un modèle multivarié (régression logistique sur la composition complète) : piste pour une version suivante.
 
 ## 7. Hors périmètre de cette version
 
