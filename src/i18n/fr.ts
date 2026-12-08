@@ -24,6 +24,9 @@ export const fr = {
     title: 'Importer votre historique',
     label: 'Compte Steam',
     hint: 'Lien de profil, SteamID64, SteamID ou pseudo.',
+    detected: 'Comptes Steam trouvés sur ce PC',
+    lastUsed: 'dernier utilisé',
+    orManual: 'Ou saisissez un autre compte :',
     submit: 'Importer',
     search: 'Rechercher',
     searching: 'Recherche…',
@@ -60,11 +63,19 @@ export const fr = {
     rejected: 'Enregistrements refusés',
     failed: 'Tâches en échec',
     pending: 'Tâches en attente',
+    missingInApi: (n: string, date: string) =>
+      `${n} matchs n’ont pas de composition dans l’API (le plus récent date du ${date}). L’API publie peu de données détaillées pour les matchs anciens : les analyses qui en ont besoin portent sur la période couverte.`,
     period: 'Période',
   },
   status: { noProfile: 'Aucun profil importé' },
   shortcut: 'Raccourci',
 } as const;
 
-type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
+type Widen<T> = {
+  [K in keyof T]: T[K] extends string
+    ? string
+    : T[K] extends (...args: never[]) => string
+      ? T[K]
+      : Widen<T[K]>;
+};
 export type Dictionary = Widen<typeof fr>;
