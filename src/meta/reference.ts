@@ -1,0 +1,169 @@
+// Téléchargement et cache des références de population (docs/02-vue-meta.md §2).
+// Une entrée par (route, mois, badge), gardée sous forme compacte.
+import { and, eq } from 'drizzle-orm';
+import { z } from 'zod';
+import { apiGet, type Fetch } from '../api/client';
+import type { Db } from '../db/client';
+import { refCache } from '../db/schema';
+import type { PairCount, PopulationCounts, Relation } from './cells';
+
+const ROUTES: Record<Relation, string> = {
+  enemy: '/v1/analytics/hero-counter-stats',
+  ally: '/v1/analytics/hero-synergy-stats',
+};
+
+const counterRow = z.object({
+  hero_id: z.number(),
+  enemy_hero_id: z.number(),
+  wins: z.number(),
+  matches_played: z.number(),
+});
+const synergyRow = z.object({
+  hero_id1: z.number(),
+  hero_id2: z.number(),
+  wins: z.number(),
+  matches_played: z.number(),
+});
+
+/** Paires compactes : [héros, autre, victoires, matchs]. */
+type Compact = [number, number, number, number][];
+
+/** « 2026-11 » → bornes du mois en secondes UTC (fin incluse). */
+export function monthBounds(month: string): { start: number; end: number } {
+  const [y, m] = month.split('-').map(Number) as [number, number];
+  const start = Date.UTC(y, m - 1, 1) / 1000;
+  const end = Date.UTC(y, m, 1) / 1000 - 1;
+  return { start, end };
+}
+
+export const monthOf = (unixSeconds: number): string =>
+  new Date(unixSeconds * 1000).toISOString().slice(0, 7);
+
+const DAY_MS = 86_400_000;
+
+function compact(relation: Relation, body: unknown): Compact {
+  if (!Array.isArray(body)) throw new Error('référence de population illisible');
+  const out: Compact = [];
+  for (const raw of body) {
+    if (relation === 'enemy') {
+      const r = counterRow.safeParse(raw);
+      if (r.success)
+        out.push([r.data.hero_id, r.data.enemy_hero_id, r.data.wins, r.data.matches_played]);
+    } else {
+      const r = synergyRow.safeParse(raw);
+      // Paire non ordonnée : on la range dans les deux sens.
+      if (r.success) {
+        out.push([r.data.hero_id1, r.data.hero_id2, r.data.wins, r.data.matches_played]);
+        out.push([r.data.hero_id2, r.data.hero_id1, r.data.wins, r.data.matches_played]);
+      }
+    }
+  }
+  return out;
+}
+
+/** Charge (cache ou API) les paires d'un mois et d'un badge. */
+export async function loadPairs(
+  db: Db,
+  relation: Relation,
+  month: string,
+  badge: number,
+  options: { now: number; fetch?: Fetch },
+): Promise<Compact> {
+  const route = ROUTES[relation];
+  const params = JSON.stringify({ month, badge });
+  const cached = await db
+    .select()
+    .from(refCache)
+    .where(and(eq(refCache.route, route), eq(refCache.params, params)))
+    .get();
+  const currentMonth = monthOf(options.now / 1000);
+  // Un mois terminé ne change plus ; le mois en cours est rafraîchi une fois par jour.
+  const fresh = cached && (month < currentMonth || options.now - cached.fetchedAt * 1000 < DAY_MS);
+  if (cached && fresh) return JSON.parse(cached.body) as Compact;
+
+  const { start, end } = monthBounds(month);
+  const response = await apiGet(
+    route,
+    {
+      min_average_badge: badge,
+      max_average_badge: badge,
+      min_unix_timestamp: start,
+      max_unix_timestamp: end,
+      same_lane_filter: false,
+      min_matches: 1,
+      game_mode: 'normal',
+    },
+    options.fetch ? { fetch: options.fetch } : {},
+  );
+  const pairs = compact(relation, response.body);
+  const row = {
+    route,
+    params,
+    fetchedAt: Math.floor(options.now / 1000),
+    body: JSON.stringify(pairs),
+  };
+  await db
+    .insert(refCache)
+    .values(row)
+    .onConflictDoUpdate({
+      target: [refCache.route, refCache.params],
+      set: { fetchedAt: row.fetchedAt, body: row.body },
+    });
+  return pairs;
+}
+
+/**
+ * Combien de fois un même match apparaît quand on somme les paires d'un héros
+ * `other` sur tous les autres héros : 6 adversaires face à lui, ou 5 alliés à
+ * ses côtés. Mesuré le 08/12/2026 (Emissary 4, novembre) : somme des paires =
+ * 6,0 × et 5,0 × les matchs de `hero-stats`, exactement.
+ */
+const PAIRS_PER_MATCH: Record<Relation, number> = { enemy: 6, ally: 5 };
+
+/** Comptes de population en mémoire, alimentés au fil des téléchargements. */
+export class PopulationStore implements PopulationCounts {
+  private readonly pairs = new Map<string, Map<string, PairCount>>();
+  private readonly totals = new Map<string, Map<number, PairCount>>();
+
+  constructor(private readonly relation: Relation) {}
+
+  get size(): number {
+    return this.pairs.size;
+  }
+
+  has(month: string, badge: number): boolean {
+    return this.pairs.has(`${month}|${badge}`);
+  }
+
+  add(month: string, badge: number, rows: Compact): void {
+    const pairs = new Map<string, PairCount>();
+    const totals = new Map<number, PairCount>();
+    for (const [hero, other, wins, matches] of rows) {
+      pairs.set(`${hero}|${other}`, { wins, matches });
+      const t = totals.get(other) ?? { wins: 0, matches: 0 };
+      t.wins += wins;
+      t.matches += matches;
+      totals.set(other, t);
+    }
+    // Ramené en matchs : sinon n serait gonflé 6 fois et la variance sous-estimée.
+    const k = PAIRS_PER_MATCH[this.relation];
+    for (const t of totals.values()) {
+      t.wins /= k;
+      t.matches /= k;
+    }
+    this.pairs.set(`${month}|${badge}`, pairs);
+    this.totals.set(`${month}|${badge}`, totals);
+  }
+
+  pair(month: string, badge: number, hero: number, other: number): PairCount | undefined {
+    const table = this.pairs.get(`${month}|${badge}`);
+    if (!table) return undefined;
+    return table.get(`${hero}|${other}`) ?? { wins: 0, matches: 0 };
+  }
+
+  anyHero(month: string, badge: number, other: number): PairCount | undefined {
+    const table = this.totals.get(`${month}|${badge}`);
+    if (!table) return undefined;
+    return table.get(other) ?? { wins: 0, matches: 0 };
+  }
+}
