@@ -31,6 +31,11 @@ function connect() {
   return shared;
 }
 
+/** Base partagée de l'application, pour les vues d'analyse. */
+export async function appDb(): Promise<Db> {
+  return (await connect()).db;
+}
+
 /** Tâche en cours à afficher ; `undefined` = inchangée. */
 function activityOf(event: ImportEvent): string | null | undefined {
   if (event.type === 'job_started') return event.job.kind;
