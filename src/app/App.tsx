@@ -4,9 +4,14 @@ import { currentView, initialNav, navReducer, PRIMARY_VIEWS, VIEWS, type View } 
 
 type Props = { t: Dictionary };
 
-export function App({ t }: Props) {
+export function App({ t, onReady }: Props & { onReady?: () => void }) {
   const [nav, dispatch] = useReducer(navReducer, undefined, () => initialNav());
   const view = currentView(nav);
+
+  // Premier rendu inséré dans le DOM : la fenêtre native peut s'afficher.
+  useEffect(() => {
+    onReady?.();
+  }, [onReady]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
