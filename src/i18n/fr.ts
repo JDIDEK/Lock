@@ -67,6 +67,45 @@ export const fr = {
       `${n} matchs n’ont pas de composition dans l’API (le plus récent date du ${date}). L’API publie peu de données détaillées pour les matchs anciens : les analyses qui en ont besoin portent sur la période couverte.`,
     period: 'Période',
   },
+  meta: {
+    tabsLabel: 'Relation analysée',
+    tabs: { enemy: 'Adversaires', ally: 'Alliés' },
+    caption: {
+      enemy: 'Vos victoires contre chaque héros adverse, comparées à votre niveau habituel',
+      ally: 'Vos victoires avec chaque héros allié, comparées à votre niveau habituel',
+    },
+    loading: 'Calcul en cours…',
+    loadingRefs: (done: string, total: string) =>
+      `Téléchargement des références de population : ${done} sur ${total}. Les calculs suivants seront immédiats.`,
+    error: 'Le calcul a échoué : les références de population n’ont pas pu être téléchargées.',
+    retry: 'Réessayer',
+    noMatches: (days: string) =>
+      `Aucun match exploitable sur les ${days} derniers jours (mode normal, composition et badge connus).`,
+    level: (points: string, even: boolean) =>
+      even
+        ? 'En général, vous gagnez autant que les joueurs de vos matchs, à niveau égal. Les écarts ci-dessous sont mesurés par rapport à ce niveau.'
+        : `En général, vous gagnez ${points} points de pourcentage par rapport aux joueurs de vos matchs, à niveau égal. Les écarts ci-dessous sont mesurés par rapport à ce niveau habituel.`,
+    scope: (matches: string, days: string, excluded: string) =>
+      `${matches} matchs sur les ${days} derniers jours, ${excluded} écartés faute de composition ou de badge.`,
+    noSignal: 'Aucun écart ne se distingue du hasard pour l’instant.',
+    signals: (n: string) => `Écarts qui se distinguent du hasard : ${n}.`,
+    col: {
+      hero: 'Héros',
+      matches: 'Matchs',
+      wins: 'Victoires / attendues à votre niveau',
+      delta: 'Écart à votre niveau (IC 95 %)',
+      chart: 'Intervalle',
+      status: 'Statut',
+    },
+    points: (v: string) => `${v} pts`,
+    signal: 'Signal',
+    exploratory: 'exploratoire',
+    unknownHero: (id: string) => `Héros ${id}`,
+    method:
+      'Attendu : taux de victoire des joueurs du même héros face au même héros, au même badge moyen et le même mois, vos matchs retirés, décalé de votre niveau général. Les moins bons écarts en tête, selon une estimation prudente (ramenée vers votre niveau quand les matchs sont peu nombreux). « Signal » : écart d’au moins 5 points, sur au moins 10 matchs, qui résiste à la correction pour comparaisons multiples (q < 0,10).',
+    fallbacks: (n: string) =>
+      `${n} cas trop rares comparés au héros face à tous les héros, faute de référence suffisante.`,
+  },
   status: { noProfile: 'Aucun profil importé' },
   shortcut: 'Raccourci',
 } as const;

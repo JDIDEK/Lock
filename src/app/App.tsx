@@ -1,6 +1,7 @@
 import { useEffect, useReducer } from 'react';
 import type { Dictionary } from '../i18n/fr';
 import { ImportPanel } from './ImportPanel';
+import { MetaView } from './MetaView';
 import { currentView, initialNav, navReducer, PRIMARY_VIEWS, VIEWS, type View } from './navigation';
 import { useImport } from './useImport';
 
@@ -56,6 +57,14 @@ export function App({ t, onReady }: Props & { onReady?: () => void }) {
             </h1>
             <p className="mt-2 text-muted">{t.views.overview}</p>
             <ImportPanel t={t} state={importState} onImport={(id) => void importAccount(id)} />
+          </div>
+        ) : view === 'meta' ? (
+          <div className="view-enter max-w-4xl">
+            <h1 id="view-title" className="font-display text-4xl font-semibold tracking-[-0.03em]">
+              {t.nav.meta}
+            </h1>
+            <p className="mt-2 text-muted">{t.views.meta}</p>
+            <MetaView t={t} importState={importState} />
           </div>
         ) : (
           <ViewPlaceholder key={view} t={t} view={view} />
