@@ -18,6 +18,8 @@ export interface Coverage {
   jobs: { pending: number; running: number; failed: number; done: number };
   firstMatchAt: number | null;
   lastMatchAt: number | null;
+  /** Date du plus récent match sans composition : situe le trou de données de l'API. */
+  lastMissingPlayersAt: number | null;
 }
 
 const n = (v: unknown) => Number(v ?? 0);
@@ -36,6 +38,9 @@ export async function getCoverage(db: Db, accountId: number): Promise<Coverage> 
       withDetail: sql<number>`sum(${match.hasDetail})`,
       firstAt: sql<number | null>`min(${myMatch.startTime})`,
       lastAt: sql<number | null>`max(${myMatch.startTime})`,
+      lastMissingAt: sql<
+        number | null
+      >`max(case when ${match.hasPlayers} = 0 then ${myMatch.startTime} end)`,
     })
     .from(myMatch)
     .innerJoin(match, eq(match.matchId, myMatch.matchId))
@@ -70,5 +75,6 @@ export async function getCoverage(db: Db, accountId: number): Promise<Coverage> 
     },
     firstMatchAt: counts?.firstAt ?? null,
     lastMatchAt: counts?.lastAt ?? null,
+    lastMissingPlayersAt: counts?.lastMissingAt ?? null,
   };
 }

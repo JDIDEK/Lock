@@ -1,0 +1,127 @@
+import { count } from 'drizzle-orm';
+import { describe, expect, it } from 'vitest';
+import bulkPlayersFixture from '../api/fixtures/bulk-players.json';
+import historyFixture from '../api/fixtures/match-history.json';
+import { createDb } from '../db/client';
+import { refCache } from '../db/schema';
+import { createTestDriver } from '../db/test-driver';
+import { runBulkPlayersPass, runHistoryPass } from '../ingest/passes';
+import { ensureAccount } from '../ingest/store';
+import { computeMeta } from './compute';
+import { loadHeroes } from './heroes';
+
+const ACCOUNT = 1001;
+const NOW = 1_800_000_000_000; // janvier 2027 : les extraits (juillet 2026) sont dans l'année
+const HEROES = [...new Set(bulkPlayersFixture.flatMap((m) => m.players.map((p) => p.hero_id)))];
+
+/** Fausse API : extraits pour l'import, population synthétique pour les références. */
+function fakeApi(pairMatches: number) {
+  const analytics: URL[] = [];
+  const fetch = async (input: string) => {
+    const url = new URL(input);
+    let body: unknown = [];
+    if (url.pathname.endsWith('/match-history')) body = historyFixture;
+    else if (url.pathname === '/v1/matches/metadata') body = bulkPlayersFixture;
+    else if (url.pathname === '/v1/analytics/hero-counter-stats') {
+      analytics.push(url);
+      body = HEROES.flatMap((hero_id) =>
+        HEROES.filter((h) => h !== hero_id).map((enemy_hero_id) => ({
+          hero_id,
+          enemy_hero_id,
+          wins: pairMatches / 2,
+          matches_played: pairMatches,
+        })),
+      );
+    }
+    return new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { 'x-ch-read-compressed-bytes': '1000' },
+    });
+  };
+  return { fetch, analytics };
+}
+
+async function setup(pairMatches: number) {
+  const db = createDb(createTestDriver());
+  await ensureAccount(db, { accountId: ACCOUNT, addedAt: 0 });
+  const api = fakeApi(pairMatches);
+  const ctx = { db, accountId: ACCOUNT, now: () => NOW, fetch: api.fetch };
+  await runHistoryPass(ctx);
+  await runBulkPlayersPass(ctx);
+  return { db, api };
+}
+
+describe('computeMeta de bout en bout', () => {
+  it('référence par badge exact quand elle suffit, sans filtre de voie, puis cache', async () => {
+    const { db, api } = await setup(1000);
+    const options = { now: NOW, fetch: api.fetch, days: 365 };
+    const result = await computeMeta(db, ACCOUNT, 'enemy', options);
+
+    expect(result.matches).toBeGreaterThan(0);
+    expect(result.fallbacks).toBe(0);
+    expect(result.groups.length).toBeGreaterThan(0);
+    // Un seul badge par mois quand 1 000 matchs par paire suffisent.
+    for (const url of api.analytics) {
+      expect(url.searchParams.get('min_average_badge')).toBe(
+        url.searchParams.get('max_average_badge'),
+      );
+      expect(url.searchParams.get('same_lane_filter')).toBe('false');
+      expect(url.searchParams.get('min_matches')).toBe('1');
+    }
+    // Mes matchs retirés de la cellule : l'attendu n'est plus exactement 50 %.
+    // Une défaite retirée : 500 / 999 ; une victoire retirée : 499 / 999.
+    const shifted = result.groups.filter((g) => g.expected !== g.matches / 2);
+    expect(shifted.length).toBeGreaterThan(0);
+    for (const g of result.groups)
+      expect(Math.abs(g.expected / g.matches - 0.5)).toBeLessThan(0.001);
+
+    // Mois terminés : aucune nouvelle requête au second calcul.
+    const before = api.analytics.length;
+    await computeMeta(db, ACCOUNT, 'enemy', options);
+    expect(api.analytics.length).toBe(before);
+    const cached = (await db.select({ n: count() }).from(refCache).get())?.n;
+    expect(cached).toBe(before);
+  });
+
+  it('élargit la bande puis passe au repli « tous héros » quand les paires sont rares', async () => {
+    const { db, api } = await setup(2);
+    const result = await computeMeta(db, ACCOUNT, 'enemy', {
+      now: NOW,
+      fetch: api.fetch,
+      days: 365,
+    });
+    expect(result.fallbacks).toBeGreaterThan(0);
+    const badges = new Set(api.analytics.map((u) => u.searchParams.get('min_average_badge')));
+    expect(badges.size).toBeGreaterThan(1);
+  });
+});
+
+describe('loadHeroes', () => {
+  it('garde nom et portrait, puis sert le cache même hors ligne', async () => {
+    const db = createDb(createTestDriver());
+    let calls = 0;
+    const online = async () => {
+      calls++;
+      return new Response(
+        JSON.stringify([
+          { id: 1, name: 'Infernus', images: { icon_image_small_webp: 'https://a.test/i.webp' } },
+          { id: 2, name: 'Sans image' },
+          { name: 'invalide' },
+        ]),
+        { status: 200 },
+      );
+    };
+    const heroes = await loadHeroes(db, { now: NOW, fetch: online });
+    expect([...heroes.values()]).toEqual([
+      { id: 1, name: 'Infernus', icon: 'https://a.test/i.webp' },
+      { id: 2, name: 'Sans image', icon: null },
+    ]);
+    const offline = async (): Promise<Response> => {
+      throw new TypeError('hors ligne');
+    };
+    const later = NOW + 30 * 86_400_000; // cache périmé
+    expect((await loadHeroes(db, { now: later, fetch: offline })).get(1)?.name).toBe('Infernus');
+    await loadHeroes(db, { now: NOW + 1000, fetch: online });
+    expect(calls).toBe(1);
+  });
+});

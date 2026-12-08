@@ -1,6 +1,8 @@
-import { type FormEvent, useId, useState } from 'react';
+import { invoke, isTauri } from '@tauri-apps/api/core';
+import { type FormEvent, useEffect, useId, useState } from 'react';
 import { apiGet } from '../api/client';
 import { parseEach, type SteamProfile, steamProfile } from '../api/schemas';
+import { type LocalSteamAccount, mergeLoginUsers } from '../domain/login-users';
 import { parseSteamInput } from '../domain/steam-id';
 import type { Dictionary } from '../i18n/fr';
 import type { Coverage } from '../ingest/coverage';
@@ -37,6 +39,19 @@ export function ImportPanel({ t, state, onImport }: Props) {
             : t.import.idle}
       </p>
       <CoverageList t={t} coverage={state.coverage} />
+      {!busy &&
+        state.coverage.jobs.pending === 0 &&
+        // Une tâche en échec laisse des matchs jamais enrichis : on ne peut pas
+        // les attribuer à l'API (les échecs sont comptés dans la liste ci-dessus).
+        state.coverage.jobs.failed === 0 &&
+        state.coverage.lastMissingPlayersAt !== null && (
+          <p className="mt-6 max-w-xl text-sm text-muted">
+            {t.coverage.missingInApi(
+              num(state.coverage.matches - state.coverage.withPlayers),
+              new Date(state.coverage.lastMissingPlayersAt * 1000).toLocaleDateString(locale()),
+            )}
+          </p>
+        )}
     </section>
   );
 }
@@ -81,6 +96,15 @@ function AccountForm({ t, onImport }: { t: Dictionary; onImport: (accountId: num
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<SteamProfile[] | null>(null);
   const [searching, setSearching] = useState(false);
+  const [local, setLocal] = useState<LocalSteamAccount[]>([]);
+
+  // Comptes Steam connus du PC (ADR 0005) : un raccourci, la saisie reste possible.
+  useEffect(() => {
+    if (!isTauri()) return;
+    invoke<string[]>('steam_login_users')
+      .then((texts) => setLocal(mergeLoginUsers(texts)))
+      .catch(() => setLocal([]));
+  }, []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -113,6 +137,31 @@ function AccountForm({ t, onImport }: { t: Dictionary; onImport: (accountId: num
       <h2 id="import-title" className="font-medium">
         {t.import.title}
       </h2>
+      {local.length > 0 && (
+        <div className="mt-4 max-w-xl">
+          <h3 className="text-sm text-muted">{t.import.detected}</h3>
+          <ul className="mt-2 divide-y divide-border border-y border-border">
+            {local.map((a) => (
+              <li key={a.accountId}>
+                <button
+                  type="button"
+                  onClick={() => onImport(a.accountId)}
+                  className="flex w-full items-baseline justify-between gap-4 px-2 py-2.5 text-left hover:bg-surface"
+                >
+                  <span>
+                    {a.personaName || a.accountId}
+                    {a.mostRecent && (
+                      <span className="ml-2 text-sm text-jade">{t.import.lastUsed}</span>
+                    )}
+                  </span>
+                  <span className="text-sm text-muted">{t.import.submit}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6 text-sm text-muted">{t.import.orManual}</p>
+        </div>
+      )}
       <form onSubmit={submit} className="mt-4 flex max-w-xl flex-col gap-2">
         <label htmlFor={inputId} className="text-sm">
           {t.import.label}

@@ -1,4 +1,5 @@
 mod db;
+mod steam;
 
 use tauri::Manager;
 
@@ -31,7 +32,11 @@ pub fn run() {
             app.manage(db);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![db::db_query, db::db_batch])
+        .invoke_handler(tauri::generate_handler![
+            db::db_query,
+            db::db_batch,
+            steam::steam_login_users
+        ])
         .run(tauri::generate_context!())
         .expect("échec du lancement de LockIQ");
 }
