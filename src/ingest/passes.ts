@@ -105,14 +105,15 @@ export async function runHistoryPass(ctx: PassContext): Promise<PassReport> {
 
 /** Tranche de matchs de la passe 2, bornée par identifiant (inclusif). */
 export interface MatchRange {
-  minMatchId?: number;
-  maxMatchId?: number;
+  minMatchId?: number | null;
+  maxMatchId?: number | null;
+  limit?: number;
 }
 
 const rangeParams = (range: MatchRange): Params => ({
-  min_match_id: range.minMatchId,
-  max_match_id: range.maxMatchId,
-  limit: BULK_LIMIT,
+  min_match_id: range.minMatchId ?? undefined,
+  max_match_id: range.maxMatchId ?? undefined,
+  limit: range.limit ?? BULK_LIMIT,
   order_by: 'match_id',
   order_direction: 'desc',
 });
@@ -157,7 +158,7 @@ export async function runBulkPlayersPass(
     rejected: allRejected,
     costBytes: response.costBytes,
     oldestMatchId: valid.length ? Math.min(...valid.map((m) => m.match_id)) : null,
-    full: Array.isArray(response.body) && response.body.length >= BULK_LIMIT,
+    full: Array.isArray(response.body) && response.body.length >= (range.limit ?? BULK_LIMIT),
   };
 }
 
@@ -188,6 +189,6 @@ export async function runBulkSelfPass(
     rejected: allRejected,
     costBytes: response.costBytes,
     oldestMatchId: valid.length ? Math.min(...valid.map((m) => m.match_id)) : null,
-    full: Array.isArray(response.body) && response.body.length >= BULK_LIMIT,
+    full: Array.isArray(response.body) && response.body.length >= (range.limit ?? BULK_LIMIT),
   };
 }

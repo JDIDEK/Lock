@@ -1,6 +1,6 @@
 # ADR 0004 : lot L2, import et stockage local
 
-Statut : proposé (08/12/2026), à relire avant tout code. S'appuie sur les mesures de `docs/00-spike-api.md` et l'ADR 0003.
+Statut : accepté (08/12/2026), implémenté dans le lot L2. S'appuie sur les mesures de `docs/00-spike-api.md` et l'ADR 0003.
 
 ## Contexte
 
@@ -34,7 +34,7 @@ L2 doit transformer les réponses de l'API en données fiables sur le disque : r
 
 Un détail de match pèse environ 1 Mo de JSON. Mesuré sur une réponse réelle de 1,3 Mo (Node, 20 essais) : 6,5 ms en médiane et jusqu'à 11 ms pour le seul `JSON.parse`, avant validation. Avec la validation, on dépasse le budget de 16 ms par image si c'est fait sur le fil principal, et la passe 3 en enchaîne 8 par seconde.
 
-**Décision.** Téléchargement, décodage, validation et extraction dans un **Web Worker**. Le worker ne renvoie au fil principal que des lignes compactes, prêtes à insérer ; le fil principal les écrit par `db_batch` (le worker n'a pas accès à l'IPC Tauri). Un match = une transaction : soit toutes ses lignes sont écrites, soit aucune.
+**Décision.** Tout le moteur d'import (file, téléchargement, décodage, validation, normalisation) tourne dans un **Web Worker**. Le worker n'a pas accès à l'IPC Tauri : ses requêtes SQL passent par un petit pont de messages (`src/db/remote-driver.ts`) et le fil principal se contente de les relayer à `db_query` / `db_batch`. Révision à l'implémentation : la première version prévoyait que le fil principal écrive lui-même les lignes ; le pont garde la même séparation avec un seul chemin d'écriture, testé. Une réponse = une transaction : soit toutes ses lignes sont écrites, soit aucune.
 
 ## 4. Validation
 
@@ -71,7 +71,9 @@ Principe : une table par grain d'observation, pas de JSON brut stocké, sauf les
 ## 6. Moteur d'import
 
 - **File persistée** (`ingest_job`) : reprise après fermeture, aucune tâche perdue. Toute écriture est idempotente (`INSERT … ON CONFLICT DO UPDATE` sur la clé naturelle).
-- **Ordre** : passe 1, puis passe 2 (deux requêtes par tranche de 1 000 matchs), puis passe 3 sur les 100 matchs les plus récents, puis le reste en tâche de fond.
+- **Ordre** : passe 1, puis passe 2 (deux requêtes par tranche de 1 000 matchs, enchaînées tant qu'une tranche revient pleine), puis passe 3 sur les 100 matchs les plus récents, puis le reste en tâche de fond.
+- **Mises à jour** : la passe 2 ne redemande que les matchs plus récents que le dernier déjà enrichi (`min_match_id`), le coût mesuré étant proportionnel au nombre de matchs.
+- **504 sur un lot** : la tranche est relancée avec une taille divisée par deux (minimum 50), jamais à l'identique.
 - **Débit** : passe 3 à 80 requêtes / 10 s au plus. Passe 2 : 2 requêtes simultanées au plus, coût suivi par `X-CH-Read-Compressed-Bytes` sur une fenêtre glissante d'une heure, plafonné à la moitié du budget de l'IP.
 - **Erreurs** : 429 et 503 → attendre `Retry-After` (1 s si absent) plus un aléa. Autres 5xx → reprise exponentielle (1, 2, 4, 8, 16 s), 5 essais. 504 → jamais relancé à l'identique : la tranche de la passe 2 est coupée en deux, un détail de match passe en échec. Autres 4xx → échec sans reprise, visible dans la couverture.
 - **Couverture** affichée en permanence : matchs reçus, valides, rejetés (par motif), avec composition, avec bans connus, avec détail, et part des résultats dérivés.

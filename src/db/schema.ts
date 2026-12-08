@@ -187,6 +187,7 @@ export const myDeath = sqliteTable(
   (t) => [primaryKey({ columns: [t.accountId, t.matchId, t.seq] })],
 );
 
+/** File d'import. Exception à la convention : horodatages en millisecondes. */
 export const ingestJob = sqliteTable(
   'ingest_job',
   {
