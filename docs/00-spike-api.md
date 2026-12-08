@@ -54,6 +54,15 @@ Coût lu dans `X-CH-Read-Compressed-Bytes`, avant le multiplicateur × 2,7 de ce
 - **Assets** : `assets.deadlock-api.com` n'a plus d'enregistrement DNS. Les assets sont sous `api.deadlock-api.com/v1/assets/*` (heroes, items, ranks…), images sur `assets-bucket.deadlock-api.com` (PNG et WebP). `heroes` renvoie 65 entrées dont des héros non jouables : filtrer `player_selectable && !in_development`. `items` pèse 6,5 Mo : à mettre en cache et ne recharger qu'au changement de `client-versions`.
 - En-têtes : aucun en-tête de quota restant (`X-RateLimit-*`). Seuls `Retry-After` (sur 429/503), `cf-cache-status` et `X-CH-*` sont exploitables.
 
+### Second compte (mesures de l'étape 3 du lot L2)
+
+Compte adverse tiré des `enemy-stats` du premier, beaucoup plus actif : 4 637 matchs depuis le 21/06/2024.
+
+- **Outcome à 0 pour 79 % de l'historique** (3 665 matchs), le dernier le 30/07/2026 : la date de coupure est confirmée, et la part de résultats dérivés dépend surtout de l'ancienneté du compte.
+- Modes rencontrés : `match_mode` 1, 2, 3 et 4 ; `game_mode` 4 (Street Brawl, 8 joueurs, 46 matchs). Les codes suivent l'ordre des énumérations de la spec (`ActiveMatchMode`, `ActiveMatchGameMode`), ce qui permet de traduire le texte du lot sans deviner.
+- **Le coût de la passe 2 croît avec le nombre de matchs** : pour une tranche de 1 000 matchs, 258 Mo (2a) et 855 Mo (2b), contre 104 et 346 Mo pour 404 matchs. Soit environ 0,26 et 0,86 Mo par match avant le × 2,7. Pour ce compte entier : ≈ 14 Go de budget, sous le plafond horaire de 65 Go, mais l'import doit être découpé par tranches et suivi.
+- Import réel de bout en bout avec le code du lot L2 : 0 rejet sur 4 637 matchs d'historique et sur 1 000 matchs de chaque passe 2, 1,3 à 2,3 s par tranche.
+
 ## 2. Ce que ça change
 
 ### 2.1 Résultat d'un match
@@ -93,6 +102,5 @@ Les bans réels existent mais sont renseignés pour 39 % des matchs de ce compte
 ## 3. Questions encore ouvertes
 
 1. Les proportions (outcome manquant, bans renseignés, détail disponible) sur le compte de josselin et sur un compte moins actif.
-2. Le coût de la passe 2 dépend-il du nombre de matchs du compte ? (comparer un second compte).
-3. Complétude de l'historique pour un compte qui n'est pas ami avec un bot : sans vérité terrain, ce n'est pas mesurable depuis l'API seule. Piste : comparer au nombre de matchs affiché dans le jeu par josselin.
-4. Le comportement réel au-delà des quotas (429, `Retry-After`) : à observer en usage, pas à provoquer.
+2. Complétude de l'historique pour un compte qui n'est pas ami avec un bot : sans vérité terrain, ce n'est pas mesurable depuis l'API seule. Piste : comparer au nombre de matchs affiché dans le jeu par josselin.
+3. Le comportement réel au-delà des quotas (429, `Retry-After`) : à observer en usage, pas à provoquer.
