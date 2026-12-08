@@ -26,6 +26,7 @@ Date : 08/12/2026. Met en œuvre les §4 à §6 de `docs/01-methodologie-statist
 
 - Cellule k = (mon héros, héros H, bande de badges, mois). Bande élargie par pas en rang ordinal (même badge, ± 1 sous-rang, ± 3, ± 1 palier) jusqu'à nₖ' ≥ 100 ; sinon période d'analyse entière ; sinon repli sur le taux de H contre tous les héros, signalé.
 - Le seuil passe de 200 (note de méthode) à **100** : l'incertitude de la référence est maintenant comptée dans la variance (terme Σₖ mₖ² p̂ₖ(1−p̂ₖ)/nₖ'), le seuil ne sert plus qu'à garder p̂ₖ assez stable pour l'approximation normale (écart-type ≤ 5 points). Élargir davantage augmenterait le biais (niveaux différents) pour un gain de variance déjà compté.
+- **Repli « tous héros » compté en matchs.** Sommer les paires (X, H) sur tous les X compte chaque match 6 fois en « contre » (les 6 adversaires de H) et 5 fois en « avec ». Mesuré le 08/12/2026 (Emissary 4, novembre) : somme des paires = 6,0 × et 5,0 × les matchs de `hero-stats` pour le même héros, exactement. Sans correction, nₖ serait gonflé d'autant (incertitude de la référence sous-estimée) et le retrait de mes matchs serait faux d'un facteur 6. Les totaux sont donc divisés par 6 (ou 5) avant usage.
 - Données de référence gardées sous forme compacte (victoires et matchs par paire) dans `ref_cache`, une entrée par (route, mois, badge). Un mois terminé ne change plus ; le mois en cours est rafraîchi une fois par jour au plus.
 
 ## 3. L'écart et son incertitude
@@ -76,7 +77,27 @@ Sous l'hypothèse nulle (référence mince, ≈ 80 matchs par cellule) : z de mo
 
 **Limite identifiée.** Un handicap réel contre H se répercute en partie sur les autres adversaires présents dans les mêmes matchs (environ un quart ici), ce qui gonfle μ et réduit le contraste. Séparer les effets demande un modèle multivarié (régression logistique sur la composition complète) : piste pour une version suivante.
 
-## 7. Hors périmètre de cette version
+## 7. Vérification sur un compte réel
+
+Compte public 743387086, 90 derniers jours, le 08/12/2026 : 274 matchs analysés, 9 écartés (composition ou badge inconnus), aucun repli « tous héros ». Premier calcul : 57 références téléchargées en 19 s (4 en parallèle) ; ensuite tout vient du cache.
+
+Ce compte gagne beaucoup plus que la population de ses matchs : μ ≈ −24 points de défaites. Tous les héros affichent donc un écart brut d'environ −24 points, ce qui ne dit rien sur un héros en particulier. τ² estimé à 0 : rien ne distingue un héros des autres au-delà du bruit, aucun « Signal » (plus petite q-valeur 0,52, alors qu'un adversaire montre 1 défaite pour 12,4 attendues sur 23 matchs, soit −26 points par rapport à son niveau, z = −2,5). C'est le comportement voulu : 44 tests, et un z de 2,5 isolé est attendu par hasard.
+
+## 8. Interface
+
+**Réflexion.** La page doit répondre en quelques secondes à « contre qui je perds plus que d'habitude », et laisser vérifier chaque chiffre.
+
+**Critique.**
+
+- Afficher l'écart à la population (d) noie tout sous μ : sur le compte ci-dessus, 44 lignes à environ −24. L'écart utile est **d − μ**, celui que teste l'étiquette. μ s'affiche une fois, en tête, en phrase.
+- Les défaites attendues sont justes mais se lisent à l'envers. On affiche en **victoires** (le calcul est symétrique : victoires attendues = N − E, écart en victoires = −(d − μ)). Positif = mieux que d'habitude.
+- Un chiffre sans intervalle fait croire à une précision qui n'existe pas. Chaque écart porte son intervalle à 95 % (± 1,96 s), en texte et sur un petit graphe en forêt (SVG maison, échelle commune, zéro marqué). Le graphe double le texte, il ne le remplace pas (masqué aux lecteurs d'écran).
+- Trier par écart brut met en tête les héros vus 3 fois. On trie par écart **rétréci**, en le disant.
+- Couleur : jade pour mieux, rose pour moins bien, seulement sur les lignes « Signal » ; les autres restent neutres. Le mot « Signal » ou « exploratoire » est toujours écrit.
+
+**Décision.** Deux onglets (Adversaires, Alliés), un tableau sémantique : héros, matchs, victoires (observées / attendues), écart à ton niveau avec intervalle, graphe en forêt, statut. En tête : période, matchs analysés et écartés, niveau général. Premier calcul avec progression des téléchargements ; ensuite immédiat. Recalcul quand un import se termine.
+
+## 9. Hors périmètre de cette version
 
 « Absent » (héros jamais rencontré ou banni), lecture par patch, bootstrap par sessions (§7 de la note de méthode) : versions suivantes.
 
