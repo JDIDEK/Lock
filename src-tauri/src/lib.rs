@@ -1,3 +1,5 @@
+mod db;
+
 use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -21,6 +23,15 @@ pub fn run() {
                 )
                 .build(),
         )
+        // Base locale dans le dossier de données de l'application, migrée à l'ouverture.
+        .setup(|app| {
+            let dir = app.path().app_data_dir()?;
+            std::fs::create_dir_all(&dir)?;
+            let db = db::Db::open(&dir.join("lockiq.sqlite"))?;
+            app.manage(db);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![db::db_query, db::db_batch])
         .run(tauri::generate_context!())
         .expect("échec du lancement de LockIQ");
 }
