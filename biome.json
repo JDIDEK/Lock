@@ -6,7 +6,15 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!src-tauri/target", "!src-tauri/gen", "!src-tauri/migrations", "!dist", "!docs"]
+    "includes": [
+      "**",
+      "!src-tauri/target",
+      "!src-tauri/gen",
+      "!src-tauri/migrations",
+      "!src/api/fixtures",
+      "!dist",
+      "!docs"
+    ]
   },
   "formatter": {
     "indentStyle": "space",
