@@ -1,12 +1,15 @@
 import { useEffect, useReducer } from 'react';
 import type { Dictionary } from '../i18n/fr';
+import { ImportPanel } from './ImportPanel';
 import { currentView, initialNav, navReducer, PRIMARY_VIEWS, VIEWS, type View } from './navigation';
+import { useImport } from './useImport';
 
 type Props = { t: Dictionary };
 
 export function App({ t, onReady }: Props & { onReady?: () => void }) {
   const [nav, dispatch] = useReducer(navReducer, undefined, () => initialNav());
   const view = currentView(nav);
+  const { state: importState, importAccount } = useImport();
 
   // Premier rendu inséré dans le DOM : la fenêtre native peut s'afficher.
   useEffect(() => {
@@ -46,10 +49,20 @@ export function App({ t, onReady }: Props & { onReady?: () => void }) {
     <div className="grid h-full grid-cols-[13.5rem_1fr] grid-rows-[1fr_auto]">
       <Sidebar t={t} view={view} onSelect={(v) => dispatch({ type: 'go', view: v })} />
       <main className="overflow-y-auto px-10 py-9" aria-labelledby="view-title">
-        <ViewPlaceholder key={view} t={t} view={view} />
+        {view === 'overview' ? (
+          <div className="view-enter max-w-3xl">
+            <h1 id="view-title" className="font-display text-4xl font-semibold tracking-[-0.03em]">
+              {t.nav.overview}
+            </h1>
+            <p className="mt-2 text-muted">{t.views.overview}</p>
+            <ImportPanel t={t} state={importState} onImport={(id) => void importAccount(id)} />
+          </div>
+        ) : (
+          <ViewPlaceholder key={view} t={t} view={view} />
+        )}
       </main>
       <footer className="col-span-2 flex h-7 items-center border-t border-border px-4 text-xs text-muted">
-        {t.status.noProfile}
+        {importState.status === 'ready' ? importState.accountId : t.status.noProfile}
       </footer>
     </div>
   );
