@@ -1,0 +1,168 @@
+import { type FormEvent, useId, useState } from 'react';
+import { apiGet } from '../api/client';
+import { parseEach, type SteamProfile, steamProfile } from '../api/schemas';
+import { parseSteamInput } from '../domain/steam-id';
+import type { Dictionary } from '../i18n/fr';
+import type { Coverage } from '../ingest/coverage';
+import type { ImportState } from './useImport';
+
+type Props = { t: Dictionary; state: ImportState; onImport: (accountId: number) => void };
+
+export function ImportPanel({ t, state, onImport }: Props) {
+  if (state.status === 'unavailable')
+    return <p className="mt-12 text-muted">{t.import.unavailable}</p>;
+  if (state.status === 'loading') return null;
+  if (state.status === 'no-account') return <AccountForm t={t} onImport={onImport} />;
+  const busy = state.activity !== null;
+  return (
+    <section className="mt-12 border-t border-border pt-6" aria-labelledby="coverage-title">
+      <div className="flex items-baseline justify-between gap-6">
+        <h2 id="coverage-title" className="font-medium">
+          {t.coverage.title}
+        </h2>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => onImport(state.accountId)}
+          className="rounded border border-border-strong px-3 py-1.5 text-sm transition-colors duration-150 hover:bg-surface disabled:opacity-60"
+        >
+          {t.import.refresh}
+        </button>
+      </div>
+      <p className="mt-1 text-muted" role="status" aria-live="polite">
+        {state.error
+          ? `${t.import.crashed}${state.error}`
+          : state.activity
+            ? (t.import.activity[state.activity as keyof Dictionary['import']['activity']] ?? '…')
+            : t.import.idle}
+      </p>
+      <CoverageList t={t} coverage={state.coverage} />
+    </section>
+  );
+}
+
+const locale = () => document.documentElement.lang || undefined;
+const num = (v: number) => v.toLocaleString(locale());
+const pct = (part: number, total: number) =>
+  `${num(part)}${total === 0 ? '' : ` (${Math.round((100 * part) / total)} %)`}`;
+
+function CoverageList({ t, coverage: c }: { t: Dictionary; coverage: Coverage }) {
+  const date = (s: number | null) =>
+    s === null ? '–' : new Date(s * 1000).toLocaleDateString(locale());
+  const rows: [string, string][] = [
+    [t.coverage.matches, num(c.matches)],
+    [t.coverage.period, `${date(c.firstMatchAt)} – ${date(c.lastMatchAt)}`],
+    [t.coverage.eligible, pct(c.eligible, c.matches)],
+    [t.coverage.derived, pct(c.derivedOutcome, c.matches)],
+    [t.coverage.players, pct(c.withPlayers, c.matches)],
+    [t.coverage.bans, pct(c.withBans, c.matches)],
+    [t.coverage.items, pct(c.withItems, c.matches)],
+    [t.coverage.detail, pct(c.withDetail, c.matches)],
+    [t.coverage.rejected, num(c.rejected)],
+    [t.coverage.pending, num(c.jobs.pending + c.jobs.running)],
+    [t.coverage.failed, num(c.jobs.failed)],
+  ];
+  return (
+    <dl className="mt-6 grid max-w-xl grid-cols-[1fr_auto] gap-x-8 gap-y-2">
+      {rows.map(([label, value]) => (
+        <div key={label} className="contents">
+          <dt className="text-muted">{label}</dt>
+          <dd className="text-right">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function AccountForm({ t, onImport }: { t: Dictionary; onImport: (accountId: number) => void }) {
+  const inputId = useId();
+  const hintId = useId();
+  const [value, setValue] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [results, setResults] = useState<SteamProfile[] | null>(null);
+  const [searching, setSearching] = useState(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setResults(null);
+    const parsed = parseSteamInput(value);
+    if (parsed.kind === 'invalid') {
+      setError(t.import.invalid[parsed.reason]);
+      return;
+    }
+    setError(null);
+    if (parsed.kind === 'account') {
+      onImport(parsed.accountId);
+      return;
+    }
+    setSearching(true);
+    try {
+      const response = await apiGet('/v1/players/steam-search', { search_query: parsed.query });
+      const found = parseEach(steamProfile, response.body, (_r, i) => `#${i}`).valid.slice(0, 10);
+      setResults(found);
+      if (found.length === 0) setError(t.import.noResult);
+    } catch {
+      setError(t.import.searchFailed);
+    } finally {
+      setSearching(false);
+    }
+  }
+
+  return (
+    <section className="mt-12 border-t border-border pt-6" aria-labelledby="import-title">
+      <h2 id="import-title" className="font-medium">
+        {t.import.title}
+      </h2>
+      <form onSubmit={submit} className="mt-4 flex max-w-xl flex-col gap-2">
+        <label htmlFor={inputId} className="text-sm">
+          {t.import.label}
+        </label>
+        <div className="flex gap-2">
+          <input
+            id={inputId}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            aria-describedby={hintId}
+            aria-invalid={error !== null}
+            autoComplete="off"
+            spellCheck={false}
+            className="min-w-0 flex-1 rounded border border-border-strong bg-surface px-3 py-2"
+          />
+          <button
+            type="submit"
+            disabled={searching}
+            className="rounded bg-jade px-4 py-2 font-medium text-ink disabled:opacity-60"
+          >
+            {searching ? t.import.searching : t.import.submit}
+          </button>
+        </div>
+        <p
+          id={hintId}
+          className={`text-sm ${error ? 'text-rose' : 'text-muted'}`}
+          aria-live="polite"
+        >
+          {error ?? t.import.hint}
+        </p>
+      </form>
+      {results && results.length > 0 && (
+        <div className="mt-6 max-w-xl">
+          <h3 className="text-sm text-muted">{t.import.pick}</h3>
+          <ul className="mt-2 divide-y divide-border border-y border-border">
+            {results.map((p) => (
+              <li key={p.account_id}>
+                <button
+                  type="button"
+                  onClick={() => onImport(p.account_id)}
+                  className="flex w-full justify-between px-2 py-2 text-left hover:bg-surface"
+                >
+                  <span>{p.personaname}</span>
+                  <span className="text-muted">{p.account_id}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}

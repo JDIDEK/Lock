@@ -1,11 +1,12 @@
 // Passage des réponses validées aux lignes de la base. Fonctions pures, sans
 // accès réseau ni base : c'est ici que vivent les règles de données du spike.
-import type { BulkMatch, BulkPlayer, HistoryEntry } from '../api/schemas';
+import type { BulkMatch, BulkPlayer, HistoryEntry, MatchDetail } from '../api/schemas';
 import type {
   account,
   match,
   matchBan,
   matchPlayer,
+  myDeath,
   myFinalStats,
   myItem,
   myMatch,
@@ -21,6 +22,7 @@ export type MyMatchRow = typeof myMatch.$inferInsert;
 export type MyItemRow = typeof myItem.$inferInsert;
 export type MyFinalStatsRow = typeof myFinalStats.$inferInsert;
 export type AccountRow = typeof account.$inferInsert;
+export type MyDeathRow = typeof myDeath.$inferInsert;
 
 /** Codes de l'historique (entiers) et du lot (texte), d'après la spec et le spike. */
 const API_OUTCOMES: Record<number, Outcome> = {
@@ -253,4 +255,25 @@ export function fromBulkSelf(
     })),
     finalStats: me.final_stats ? { accountId, matchId: raw.match_id, stats: me.final_stats } : null,
   };
+}
+
+/**
+ * Passe 3 : mes morts (temps, tueur, temps pour tuer, position). Le reste du
+ * détail (trajectoires, matrice de dégâts, séries) n'est pas gardé tant
+ * qu'aucune vue ne s'en sert : environ 1 Mo par match, pour rien.
+ */
+export function fromDetail(raw: MatchDetail, accountId: number): MyDeathRow[] {
+  const me = raw.match_info.players.find((p) => p.account_id === accountId);
+  if (!me) throw new NormalizeError(`joueur ${accountId} absent du détail`);
+  return (me.death_details ?? []).map((d, seq) => ({
+    accountId,
+    matchId: raw.match_info.match_id,
+    seq,
+    gameTimeS: d.game_time_s,
+    killerSlot: d.killer_player_slot,
+    timeToKillS: d.time_to_kill_s,
+    deathDurationS: d.death_duration_s,
+    deathX: d.death_pos.x,
+    deathY: d.death_pos.y,
+  }));
 }

@@ -2,9 +2,10 @@ import { asc, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import bulkPlayersFixture from '../api/fixtures/bulk-players.json';
 import bulkSelfFixture from '../api/fixtures/bulk-self.json';
+import detailFixture from '../api/fixtures/match-detail.json';
 import historyFixture from '../api/fixtures/match-history.json';
 import { createDb, type Db } from '../db/client';
-import { ingestJob, match, myFinalStats } from '../db/schema';
+import { ingestJob, match, myDeath, myFinalStats } from '../db/schema';
 import { createTestDriver } from '../db/test-driver';
 import { bulkKey, requeue } from './queue';
 import { ImportRunner, type RunnerEvent } from './runner';
@@ -22,8 +23,13 @@ function fakeApi(override?: Responder) {
     calls.push(url);
     const forced = override?.(url, calls.length);
     if (forced) return forced;
-    let body: unknown[] = [];
-    if (url.pathname.endsWith('/match-history')) body = historyFixture;
+    let body: unknown = [];
+    const detail = url.pathname.match(/^\/v1\/matches\/(\d+)\/metadata$/);
+    if (detail) {
+      if (Number(detail[1]) !== detailFixture.match_info.match_id)
+        return new Response('', { status: 404 });
+      body = detailFixture;
+    } else if (url.pathname.endsWith('/match-history')) body = historyFixture;
     else if (url.pathname === '/v1/matches/metadata') {
       const source =
         url.searchParams.get('only_filtered_players') === 'false'
@@ -71,11 +77,20 @@ describe("moteur d'import", () => {
     await runner.startImport(ACCOUNT);
     await runner.run();
     const all = await jobs(db);
-    expect(all.map((j) => `${j.kind}:${j.state}`)).toEqual([
+    expect(all.slice(0, 3).map((j) => `${j.kind}:${j.state}`)).toEqual([
       'history:done',
       'bulk_players:done',
       'bulk_self:done',
     ]);
+    // Détail : disponible pour un seul match de l'extrait, les autres répondent 404.
+    const details = all.filter((j) => j.kind === 'detail');
+    expect(details).toHaveLength(5);
+    expect(details.filter((j) => j.state === 'done')).toHaveLength(1);
+    expect(
+      details.filter((j) => j.state === 'failed').every((j) => /4xx/.test(j.lastError ?? '')),
+    ).toBe(true);
+    expect((await db.select().from(myDeath).all()).length).toBeGreaterThan(0);
+    expect((await db.select().from(match).where(eq(match.hasDetail, true)).all()).length).toBe(1);
     expect((await db.select().from(match).where(eq(match.hasPlayers, true)).all()).length).toBe(5);
     expect((await db.select().from(myFinalStats).all()).length).toBe(5);
     expect(events.at(-1)).toEqual({ type: 'idle' });

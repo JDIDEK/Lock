@@ -171,3 +171,10 @@ export const matchKey = (raw: unknown, index: number): string =>
   typeof raw === 'object' && raw !== null && 'match_id' in raw
     ? String((raw as { match_id: unknown }).match_id)
     : `#${index}`;
+
+/** `GET /v1/players/steam-search`, un élément. */
+export const steamProfile = z.object({
+  account_id: int,
+  personaname: z.string(),
+});
+export type SteamProfile = z.infer<typeof steamProfile>;

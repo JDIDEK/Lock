@@ -1,6 +1,6 @@
 // Moteur d'import : prend les tâches de la file une par une, respecte les
 // quotas, applique la politique de reprise et enchaîne les tranches.
-import { and, eq, max } from 'drizzle-orm';
+import { and, desc, eq, gte, max, or, sql } from 'drizzle-orm';
 import { ApiError, type Fetch } from '../api/client';
 import type { Db } from '../db/client';
 import { match, myFinalStats, myMatch } from '../db/schema';
@@ -11,12 +11,14 @@ import {
   decideRetry,
   estimateBulkBytes,
   QUOTA_SHARE,
+  SlidingWindow,
 } from './limits';
 import {
   BULK_LIMIT,
   type PassContext,
   runBulkPlayersPass,
   runBulkSelfPass,
+  runDetailPass,
   runHistoryPass,
 } from './passes';
 import {
@@ -25,6 +27,7 @@ import {
   claimNext,
   complete,
   enqueue,
+  enqueueMany,
   fail,
   type Job,
   type JobKind,
@@ -37,6 +40,15 @@ import {
 
 /** Taille minimale d'une tranche réduite après des 504. */
 export const MIN_BULK_LIMIT = 50;
+/**
+ * Passe 3 : les 100 matchs les plus récents, et tous ceux de la période
+ * d'analyse par défaut (90 jours). Au-delà, le détail se télécharge à la
+ * demande : environ 230 Ko par match, inutile pour des matchs jamais consultés.
+ */
+export const DETAIL_RECENT = 100;
+export const DETAIL_DAYS = 90;
+/** 80 requêtes / 10 s, sous la limite de 100 / 10 s de l'API pour le détail. */
+const DETAIL_RATE = { limit: 80, windowMs: 10_000 };
 
 export type RunnerEvent =
   | { type: 'job_started'; job: Job }
@@ -76,6 +88,7 @@ export class ImportRunner {
   private readonly emit: (event: RunnerEvent) => void;
   private readonly perMinute = new CostBudget(ANALYTICS_QUOTA.perMinute * QUOTA_SHARE, 60_000);
   private readonly perHour = new CostBudget(ANALYTICS_QUOTA.perHour * QUOTA_SHARE, 3_600_000);
+  private readonly detailRate = new SlidingWindow(DETAIL_RATE.limit, DETAIL_RATE.windowMs);
 
   constructor(options: RunnerOptions) {
     this.db = options.db;
@@ -97,8 +110,10 @@ export class ImportRunner {
     while (!signal?.aborted) {
       const now = this.now();
       const bulkWait = this.bulkWaitMs(now);
-      const kinds: JobKind[] =
-        bulkWait === 0 ? ['history', 'bulk_players', 'bulk_self', 'detail'] : ['history', 'detail'];
+      const detailWait = this.detailRate.waitMs(now);
+      const kinds: JobKind[] = ['history'];
+      if (bulkWait === 0) kinds.push('bulk_players', 'bulk_self');
+      if (detailWait === 0) kinds.push('detail');
       const job = await claimNext(this.db, now, kinds);
       if (job) {
         await this.execute(job);
@@ -111,7 +126,11 @@ export class ImportRunner {
       }
       // Rien de prêt : soit la prochaine tâche est dans le futur, soit les tâches
       // prêtes attendent que le budget du quota se libère.
-      await this.sleep(Math.max(10, due > now ? due - now : bulkWait), signal);
+      const blocked = Math.min(...[bulkWait, detailWait].filter((w) => w > 0), Infinity);
+      await this.sleep(
+        Math.max(10, due > now ? due - now : Number.isFinite(blocked) ? blocked : 10),
+        signal,
+      );
     }
   }
 
@@ -136,6 +155,7 @@ export class ImportRunner {
       if (job.kind === 'history') {
         const report = await runHistoryPass(ctx);
         await this.enqueueBulk(job.accountId);
+        await this.enqueueDetails(job.accountId);
         await this.done(job, report.stored, report.rejected.length);
       } else if (job.kind === 'bulk_players' || job.kind === 'bulk_self') {
         const range = parseBulkKey(job.key);
@@ -156,7 +176,10 @@ export class ImportRunner {
         }
         await this.done(job, report.stored, report.rejected.length);
       } else {
-        await fail(this.db, job.id, `type de tâche non pris en charge : ${job.kind}`, this.now());
+        const matchId = Number(job.key.split(':')[1]);
+        this.detailRate.record(this.now());
+        const report = await runDetailPass(ctx, matchId);
+        await this.done(job, report.stored, report.rejected.length);
       }
     } catch (error) {
       await this.handleError(job, error);
@@ -240,6 +263,36 @@ export class ImportRunner {
       this.db,
       { kind: 'bulk_self', key: bulkKey(accountId, tranche(lastWithStats?.id)), accountId },
       now,
+    );
+  }
+
+  /** Après l'historique : détail des matchs récents qui ne l'ont pas encore. */
+  private async enqueueDetails(accountId: number): Promise<void> {
+    const since = Math.floor(this.now() / 1000) - DETAIL_DAYS * 86_400;
+    const recent = this.db
+      .select({ id: myMatch.matchId })
+      .from(myMatch)
+      .where(eq(myMatch.accountId, accountId))
+      .orderBy(desc(myMatch.matchId))
+      .limit(DETAIL_RECENT);
+    const wanted = await this.db
+      .select({ id: myMatch.matchId })
+      .from(myMatch)
+      .innerJoin(match, eq(match.matchId, myMatch.matchId))
+      .where(
+        and(
+          eq(myMatch.accountId, accountId),
+          eq(match.hasDetail, false),
+          or(gte(myMatch.startTime, since), sql`${myMatch.matchId} in ${recent}`),
+        ),
+      )
+      .orderBy(desc(myMatch.matchId))
+      .all();
+    // Insérés du plus récent au plus ancien : la file les prend dans cet ordre.
+    await enqueueMany(
+      this.db,
+      wanted.map(({ id }) => ({ kind: 'detail' as const, key: `${accountId}:${id}`, accountId })),
+      this.now(),
     );
   }
 }
