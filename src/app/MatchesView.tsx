@@ -20,11 +20,17 @@ import {
 } from '../matches/data';
 import { scrollToShow, visibleRows } from '../matches/virtual';
 import { badgeLabel } from '../meta/heroes';
+import type { Drilldown } from './LabView';
 import { type Assets, useAssets } from './useAssets';
 import { appDb, type ImportState } from './useImport';
 import { useMatches } from './useMatches';
 
-type Props = { t: Dictionary; importState: ImportState };
+type Props = {
+  t: Dictionary;
+  importState: ImportState;
+  drill: Drilldown | null;
+  onClearDrill: () => void;
+};
 
 const ROW_HEIGHT = 36;
 const OVERSCAN = 10;
@@ -50,7 +56,7 @@ const badgeText = (b: number | null, ranks: ReadonlyMap<number, string>) =>
 const outcomeTone = (o: Outcome) =>
   o === 'win' ? 'text-jade' : o === 'loss' ? 'text-rose' : 'text-muted';
 
-export function MatchesView({ t, importState }: Props) {
+export function MatchesView({ t, importState, drill, onClearDrill }: Props) {
   const version = useRef('');
   if (importState.status !== 'ready') {
     return (
@@ -63,17 +69,29 @@ export function MatchesView({ t, importState }: Props) {
   const c = importState.coverage;
   if (importState.activity === null || version.current === '')
     version.current = `${c.matches}|${c.withPlayers}|${c.withItems}|${c.withDetail}`;
-  return <MatchesBody t={t} accountId={importState.accountId} dataVersion={version.current} />;
+  return (
+    <MatchesBody
+      t={t}
+      accountId={importState.accountId}
+      dataVersion={version.current}
+      drill={drill}
+      onClearDrill={onClearDrill}
+    />
+  );
 }
 
 function MatchesBody({
   t,
   accountId,
   dataVersion,
+  drill,
+  onClearDrill,
 }: {
   t: Dictionary;
   accountId: number;
   dataVersion: string;
+  drill: Drilldown | null;
+  onClearDrill: () => void;
 }) {
   const rows = useMatches(accountId, dataVersion);
   const assets = useAssets();
@@ -81,7 +99,15 @@ function MatchesBody({
   const [open, setOpen] = useState<MatchRow | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
 
-  const filtered = useMemo(() => (rows ? filterMatches(rows, filters) : []), [rows, filters]);
+  // Depuis le Lab : exactement les matchs de la ligne, sans autre filtre.
+  const filtered = useMemo(() => {
+    if (!rows) return [];
+    if (drill) {
+      const ids = new Set(drill.ids);
+      return rows.filter((r) => ids.has(r.matchId));
+    }
+    return filterMatches(rows, filters);
+  }, [rows, filters, drill]);
   const heroesPlayed = useMemo(() => {
     const ids = [...new Set((rows ?? []).map((r) => r.heroId))];
     return ids.sort((a, b) =>
@@ -102,13 +128,28 @@ function MatchesBody({
   return (
     <div className={`mt-8 grid gap-8 ${open ? 'grid-cols-[minmax(0,1fr)_20rem]' : 'grid-cols-1'}`}>
       <div className="min-w-0">
-        <Filters
-          t={t}
-          filters={filters}
-          onChange={setFilters}
-          heroes={heroesPlayed}
-          assets={assets}
-        />
+        {drill ? (
+          <div className="flex items-start justify-between gap-6">
+            <p className="max-w-2xl">
+              <span className="text-muted">{t.matches.fromLab}</span> {drill.label}
+            </p>
+            <button
+              type="button"
+              onClick={onClearDrill}
+              className="shrink-0 rounded border border-border-strong px-3 py-1.5 text-sm transition-colors duration-150 hover:bg-surface"
+            >
+              {t.matches.clearLab}
+            </button>
+          </div>
+        ) : (
+          <Filters
+            t={t}
+            filters={filters}
+            onChange={setFilters}
+            heroes={heroesPlayed}
+            assets={assets}
+          />
+        )}
         <p className="mt-4 text-sm text-muted" role="status">
           {t.matches.count(num(filtered.length), num(rows.length))}
         </p>
