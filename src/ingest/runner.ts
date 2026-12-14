@@ -36,10 +36,11 @@ import {
   recoverInterrupted,
   requeue,
   retryLater,
+  supersede,
 } from './queue';
 
 /** Taille minimale d'une tranche réduite après des 504. */
-export const MIN_BULK_LIMIT = 50;
+export const MIN_BULK_LIMIT = 25;
 /**
  * Passe 3 : les 100 matchs les plus récents, et tous ceux de la période
  * d'analyse par défaut (90 jours). Au-delà, le détail se télécharge à la
@@ -217,13 +218,19 @@ export class ImportRunner {
         ...range,
         limit: Math.max(MIN_BULK_LIMIT, Math.floor(range.limit / 2)),
       };
-      await fail(this.db, job.id, `504 : tranche réduite à ${smaller.limit}`, now);
+      // Remplacée, pas en échec : ses matchs seront importés par la tranche réduite.
+      await supersede(this.db, job.id, `tranche réduite à ${smaller.limit}`, now);
       await enqueue(
         this.db,
         { kind: job.kind, key: bulkKey(job.accountId, smaller), accountId: job.accountId },
         now,
       );
-      this.emit({ type: 'job_failed', job, error: `504, tranche réduite à ${smaller.limit}` });
+      this.emit({
+        type: 'job_retry',
+        job,
+        delayMs: 0,
+        error: `tranche réduite à ${smaller.limit}`,
+      });
     } else {
       const reason = decision.action === 'fail' ? decision.reason : error.message;
       await fail(this.db, job.id, reason, now);

@@ -87,6 +87,7 @@ export function MetaView({ t, importState }: Props) {
           accountId={importState.accountId}
           relation={relation}
           dataVersion={version.current}
+          importing={importState.activity !== null}
         />
       </div>
     </div>
@@ -98,11 +99,13 @@ function MetaPanel({
   accountId,
   relation,
   dataVersion,
+  importing,
 }: {
   t: Dictionary;
   accountId: number;
   relation: Relation;
   dataVersion: string;
+  importing: boolean;
 }) {
   const [retry, setRetry] = useState(0);
   const state = useMeta(accountId, relation, dataVersion, retry);
@@ -129,6 +132,8 @@ function MetaPanel({
     );
   }
 
+  if (state.result.groups.length === 0 && importing)
+    return <p className="text-muted">{t.meta.waitingImport}</p>;
   return <MetaTable t={t} relation={relation} {...state} />;
 }
 

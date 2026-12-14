@@ -37,8 +37,12 @@ export interface PassContext {
   signal?: AbortSignal;
 }
 
-/** Taille d'une tranche de la passe 2 : le maximum accepté par l'API. */
-export const BULK_LIMIT = 1000;
+/**
+ * Taille d'une tranche de la passe 2. Mesuré le 14/12/2026 (compléments du
+ * spike) : 100 matchs ≈ 9 s, 250 ≈ 18 s, 500 → 504 de Cloudflare après 22 s,
+ * 1 000 → 504. On garde un facteur 2 sous ce délai.
+ */
+export const BULK_LIMIT = 100;
 
 const nowS = (ctx: PassContext) => Math.floor(ctx.now() / 1000);
 

@@ -9,7 +9,8 @@ import { loadPairs, monthOf, PopulationStore } from './reference';
 
 export const DEFAULT_PERIOD_DAYS = 90;
 const MAX_ROUNDS = 6;
-const PARALLEL_DOWNLOADS = 4;
+/** Deux à la fois : à quatre, l'API répondait en 504 aux heures chargées (14/12/2026). */
+const PARALLEL_DOWNLOADS = 2;
 
 export interface MetaResult extends RelationResult {
   relation: Relation;
@@ -88,6 +89,7 @@ export async function computeMeta(
   options: {
     now?: number;
     fetch?: Fetch;
+    sleep?: (ms: number) => Promise<void>;
     days?: number;
     /** Références chargées / à charger, pour une barre de progression. */
     onProgress?: (done: number, pending: number) => void;
@@ -98,13 +100,17 @@ export async function computeMeta(
   const mine = await myPairMatches(db, accountId, relation, since);
   const months = [...new Set(mine.map((m) => m.month))].sort();
   const store = new PopulationStore(relation);
-  const loadOptions = { now, ...(options.fetch ? { fetch: options.fetch } : {}) };
+  const loadOptions = {
+    now,
+    ...(options.fetch ? { fetch: options.fetch } : {}),
+    ...(options.sleep ? { sleep: options.sleep } : {}),
+  };
 
   // On télécharge d'abord les badges exacts, puis seulement ce que l'élargissement demande.
   let cells = buildCells(mine, months, store);
   for (let round = 0; round < MAX_ROUNDS && cells.missing.length > 0; round++) {
     const todo = cells.missing.filter(({ month, badge }) => !store.has(month, badge));
-    // Quelques requêtes à la fois (≈ 0,4 s et ≈ 40 Mo lus côté serveur chacune).
+    // Quelques requêtes à la fois (0,4 à 10 s et ≈ 40 Mo lus côté serveur chacune).
     for (let i = 0; i < todo.length; i += PARALLEL_DOWNLOADS) {
       const batch = todo.slice(i, i + PARALLEL_DOWNLOADS);
       const loaded = await Promise.all(

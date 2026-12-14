@@ -78,6 +78,8 @@ export const fr = {
     loadingRefs: (done: string, total: string) =>
       `Téléchargement des références de population : ${done} sur ${total}. Les calculs suivants seront immédiats.`,
     error: 'Le calcul a échoué : les références de population n’ont pas pu être téléchargées.',
+    waitingImport:
+      'Import en cours : les compositions des matchs arrivent, la vue se remplira à la fin de l’import.',
     retry: 'Réessayer',
     noMatches: (days: string) =>
       `Aucun match exploitable sur les ${days} derniers jours (mode normal, composition et badge connus).`,

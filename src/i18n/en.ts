@@ -79,6 +79,8 @@ export const en: Dictionary = {
     loadingRefs: (done: string, total: string) =>
       `Downloading population baselines: ${done} of ${total}. Later runs will be instant.`,
     error: 'The computation failed: population baselines could not be downloaded.',
+    waitingImport:
+      'Import in progress: match lineups are arriving, this view will fill in when it ends.',
     retry: 'Try again',
     noMatches: (days: string) =>
       `No usable match in the last ${days} days (normal mode, known lineup and badge).`,

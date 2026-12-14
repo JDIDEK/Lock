@@ -52,7 +52,8 @@ export function useMeta(accountId: number, relation: Relation, dataVersion: stri
         const ready: MetaState = { status: 'ready', result, heroes, days: DEFAULT_PERIOD_DAYS };
         cache.set(key, ready);
         if (!cancelled) setState(ready);
-      } catch {
+      } catch (error) {
+        console.error('vue Meta :', error);
         if (!cancelled) setState({ status: 'error' });
       }
     })();

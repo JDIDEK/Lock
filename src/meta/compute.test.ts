@@ -96,6 +96,39 @@ describe('computeMeta de bout en bout', () => {
   });
 });
 
+describe('références : reprise après erreur', () => {
+  it('relance un 504 ou une coupure, abandonne sur un 4xx', async () => {
+    const { db, api } = await setup(1000);
+    let failures = 2;
+    const flaky = async (input: string) => {
+      if (new URL(input).pathname.includes('analytics') && failures-- > 0) {
+        if (failures === 1) return new Response('', { status: 504 });
+        throw new TypeError('Load failed');
+      }
+      return api.fetch(input);
+    };
+    const waits: number[] = [];
+    const sleep = async (ms: number) => {
+      waits.push(ms);
+    };
+    const result = await computeMeta(db, ACCOUNT, 'enemy', {
+      now: NOW,
+      fetch: flaky,
+      sleep,
+      days: 365,
+    });
+    expect(result.groups.length).toBeGreaterThan(0);
+    // Les deux premières requêtes (lancées ensemble) échouent une fois chacune.
+    expect(waits).toEqual([2000, 2000]);
+
+    const refused = async () => new Response('', { status: 400 });
+    const fresh = await setup(1000);
+    await expect(
+      computeMeta(fresh.db, ACCOUNT, 'enemy', { now: NOW, fetch: refused, sleep, days: 365 }),
+    ).rejects.toThrow();
+  });
+});
+
 describe('loadHeroes', () => {
   it('garde nom et portrait, puis sert le cache même hors ligne', async () => {
     const db = createDb(createTestDriver());

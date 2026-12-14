@@ -62,6 +62,14 @@ describe('politique de reprise', () => {
     expect(decideRetry({ ...base, kind: 'too_heavy' }).action).toBe('fail');
   });
 
+  it('échec réseau sur une tranche réductible : réduite (504 sans CORS dans la webview)', () => {
+    expect(decideRetry({ ...base, kind: 'network', shrinkable: true })).toEqual({
+      action: 'shrink',
+    });
+    expect(decideRetry({ ...base, kind: 'network' }).action).toBe('retry');
+    expect(decideRetry({ ...base, kind: 'network', attempts: 5 }).action).toBe('fail');
+  });
+
   it('abandonne tout de suite sur un 4xx', () => {
     expect(decideRetry({ ...base, kind: 'client' }).action).toBe('fail');
   });
