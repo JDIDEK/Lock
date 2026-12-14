@@ -137,21 +137,31 @@ describe("moteur d'import", () => {
     expect(clock() - start).toBeGreaterThanOrEqual(3_000);
   });
 
-  it('réduit la tranche après un 504 au lieu de la relancer', async () => {
+  it.each([
+    ['un 504', () => new Response('', { status: 504 })],
+    // Dans la webview, le 504 de Cloudflare arrive sans CORS : fetch lève une TypeError.
+    [
+      'un échec réseau',
+      () => {
+        throw new TypeError('Load failed');
+      },
+    ],
+  ])('réduit la tranche après %s au lieu de la relancer', async (_label, failure) => {
     const { db, runner } = await setup((url) =>
-      url.pathname === '/v1/matches/metadata' && url.searchParams.get('limit') === '1000'
-        ? new Response('', { status: 504 })
+      url.pathname === '/v1/matches/metadata' && url.searchParams.get('limit') === '100'
+        ? failure()
         : null,
     );
     await runner.startImport(ACCOUNT);
     await runner.run();
     const all = await jobs(db);
     const players = all.filter((j) => j.kind === 'bulk_players');
+    // La tranche remplacée n'est pas comptée en échec : ses matchs sont importés par la suivante.
     expect(players.map((j) => `${j.key.split(':').at(-1)}:${j.state}`)).toEqual([
-      '1000:failed',
-      '500:done',
+      '100:done',
+      '50:done',
     ]);
-    expect(players[0]?.lastError).toMatch(/réduite à 500/);
+    expect(players[0]?.lastError).toMatch(/réduite à 50/);
   });
 
   it('abandonne après 5 erreurs serveur, avec le motif', async () => {

@@ -139,6 +139,14 @@ export async function retryLater(
     .where(eq(ingestJob.id, id));
 }
 
+/** Tâche remplacée par une autre (tranche réduite) : terminée, avec la raison. */
+export async function supersede(db: Db, id: number, note: string, now: number): Promise<void> {
+  await db
+    .update(ingestJob)
+    .set({ state: 'done', lastError: note, updatedAt: now })
+    .where(eq(ingestJob.id, id));
+}
+
 export async function fail(db: Db, id: number, error: string, now: number): Promise<void> {
   await db
     .update(ingestJob)

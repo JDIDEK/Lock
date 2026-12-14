@@ -105,3 +105,11 @@ Les bans réels existent mais sont renseignés pour 39 % des matchs de ce compte
 1. Les proportions (outcome manquant, bans renseignés, détail disponible) sur le compte de josselin et sur un compte moins actif.
 2. Complétude de l'historique pour un compte qui n'est pas ami avec un bot : sans vérité terrain, ce n'est pas mesurable depuis l'API seule. Piste : comparer au nombre de matchs affiché dans le jeu par josselin.
 3. Le comportement réel au-delà des quotas (429, `Retry-After`) : à observer en usage, pas à provoquer.
+
+## Compléments du 14/12/2026 (premier test sous Linux)
+
+Mesures refaites parce que l'import des compositions échouait sous Linux alors qu'il passait sous Windows le 08/12.
+
+- **Gros lots refusés.** `/v1/matches/metadata` avec joueurs (compte public 743387086) : 100 matchs en 8,8 s, 250 en 18,2 s, 500 → 504 de Cloudflare après 22,7 s, 1 000 → 504 immédiat. Le lot de 1 000 retenu le 08/12 ne passe plus. Lot ramené à 100 (facteur 2 sous le délai de Cloudflare).
+- **Le 504 arrive sans en-tête CORS.** La page d'erreur de Cloudflare ne porte pas `access-control-allow-origin` : dans la webview, `fetch` échoue comme une coupure réseau, sans code HTTP. L'import traite donc un échec réseau sur un lot réductible comme un 504 : il réduit le lot de moitié au lieu de relancer à l'identique. Ce n'était pas propre à Linux : Windows aurait eu le même échec aujourd'hui.
+- **Références de population lentes.** `hero-counter-stats` pour un mois : 0,4 s le 08/12, 10 à 20 s aujourd'hui, quelle que soit la bande de badges demandée (un badge, un palier ou tous) : le serveur parcourt le mois entier. Le premier calcul de la vue Meta prend donc plusieurs minutes quand l'API est chargée. Les téléchargements sont désormais relancés (2, 5 puis 10 s d'attente) et limités à 2 en parallèle ; ils restent en cache, donc un calcul interrompu reprend où il s'était arrêté.

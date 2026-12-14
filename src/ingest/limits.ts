@@ -112,15 +112,24 @@ export function decideRetry(input: {
       return input.shrinkable
         ? { action: 'shrink' }
         : { action: 'fail', reason: 'requête trop lourde (504)' };
-    case 'server':
     case 'network':
-    case 'invalid_body': {
-      if (attempts >= MAX_ATTEMPTS)
-        return { action: 'fail', reason: `${kind} après ${attempts} essais` };
-      const base = 1000 * 2 ** (attempts - 1); // 1, 2, 4, 8 s
-      return { action: 'retry', delayMs: base * (0.5 + random) };
-    }
+      // Dans la webview, un 504 de Cloudflare arrive sans en-tête CORS : fetch
+      // échoue comme une coupure réseau (constaté le 14/12/2026). Pour une
+      // tranche réductible, on traite donc l'échec comme une requête trop lourde.
+      if (input.shrinkable) return { action: 'shrink' };
+      return backoff('network', attempts, random);
+    case 'server':
+    case 'invalid_body':
+      return backoff(kind, attempts, random);
     case 'client':
       return { action: 'fail', reason: 'requête refusée (4xx)' };
   }
+}
+
+/** Attente exponentielle avec gigue : 1, 2, 4, 8 s, puis échec. */
+function backoff(kind: ApiErrorKind, attempts: number, random: number): RetryDecision {
+  if (attempts >= MAX_ATTEMPTS)
+    return { action: 'fail', reason: `${kind} après ${attempts} essais` };
+  const base = 1000 * 2 ** (attempts - 1);
+  return { action: 'retry', delayMs: base * (0.5 + random) };
 }
