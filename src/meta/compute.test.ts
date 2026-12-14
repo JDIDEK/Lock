@@ -8,7 +8,7 @@ import { createTestDriver } from '../db/test-driver';
 import { runBulkPlayersPass, runHistoryPass } from '../ingest/passes';
 import { ensureAccount } from '../ingest/store';
 import { computeMeta } from './compute';
-import { loadHeroes } from './heroes';
+import { badgeLabel, loadHeroes, loadRanks } from './heroes';
 
 const ACCOUNT = 1001;
 const NOW = 1_800_000_000_000; // janvier 2027 : les extraits (juillet 2026) sont dans l'année
@@ -156,5 +156,16 @@ describe('loadHeroes', () => {
     expect((await loadHeroes(db, { now: later, fetch: offline })).get(1)?.name).toBe('Infernus');
     await loadHeroes(db, { now: NOW + 1000, fetch: online });
     expect(calls).toBe(1);
+  });
+});
+
+describe('rangs', () => {
+  it('nomme un badge par son palier et son sous-rang', async () => {
+    const db = createDb(createTestDriver());
+    const fetch = async () =>
+      new Response(JSON.stringify([{ tier: 7, name: 'Emissary' }, { tier: 'x' }]), { status: 200 });
+    const ranks = await loadRanks(db, { now: NOW, fetch });
+    expect(badgeLabel(74, ranks)).toBe('Emissary 4');
+    expect(badgeLabel(116, ranks)).toBe('116');
   });
 });

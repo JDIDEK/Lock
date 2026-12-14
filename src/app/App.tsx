@@ -1,6 +1,7 @@
 import { useEffect, useReducer } from 'react';
 import type { Dictionary } from '../i18n/fr';
 import { ImportPanel } from './ImportPanel';
+import { MatchesView } from './MatchesView';
 import { MetaView } from './MetaView';
 import { currentView, initialNav, navReducer, PRIMARY_VIEWS, VIEWS, type View } from './navigation';
 import { useImport } from './useImport';
@@ -65,6 +66,14 @@ export function App({ t, onReady }: Props & { onReady?: () => void }) {
             </h1>
             <p className="mt-2 text-muted">{t.views.meta}</p>
             <MetaView t={t} importState={importState} />
+          </div>
+        ) : view === 'matches' ? (
+          <div className="view-enter">
+            <h1 id="view-title" className="font-display text-4xl font-semibold tracking-[-0.03em]">
+              {t.nav.matches}
+            </h1>
+            <p className="mt-2 text-muted">{t.views.matches}</p>
+            <MatchesView t={t} importState={importState} />
           </div>
         ) : (
           <ViewPlaceholder key={view} t={t} view={view} />
