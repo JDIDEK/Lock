@@ -20,6 +20,8 @@ export function useComparison(
     key ? (memo.get(key) ?? null) : null,
   );
   useEffect(() => {
+    // Toute transition (y compris cache ou requête vide) invalide les réponses en vol.
+    const id = ++requestSeq;
     if (!a || !b || !key) {
       setResult(null);
       return;
@@ -29,7 +31,6 @@ export function useComparison(
       setResult(hit);
       return;
     }
-    const id = ++requestSeq;
     void appDb()
       .then((db) => compareCohorts(db, a, b))
       .then((r) => {

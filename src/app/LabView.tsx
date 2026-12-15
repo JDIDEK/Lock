@@ -228,13 +228,14 @@ function useLabResult(spec: QuerySpec | null, dataVersion: string): LabResult | 
     key ? (memo.get(key) ?? null) : null,
   );
   useEffect(() => {
+    // Toute transition (y compris cache ou requête vide) invalide les réponses en vol.
+    const id = ++requestSeq;
     if (!spec || !key) return;
     const hit = memo.get(key);
     if (hit) {
       setResult(hit);
       return;
     }
-    const id = ++requestSeq;
     void appDb()
       .then((db) => runQuery(db, spec))
       .then((r) => {
