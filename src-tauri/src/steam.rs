@@ -25,10 +25,24 @@ fn steam_dirs() -> Vec<PathBuf> {
     }
     #[cfg(not(windows))]
     if let Some(home) = std::env::var_os("HOME").map(PathBuf::from) {
-        dirs.push(home.join(".steam/steam"));
-        dirs.push(home.join(".local/share/Steam"));
-        dirs.push(home.join(".var/app/com.valvesoftware.Steam/.local/share/Steam"));
+        let xdg = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from);
+        dirs.extend(unix_steam_dirs(&home, xdg.as_deref()));
     }
+    dirs
+}
+
+/// Emplacements Linux (ADR 0005 et 0006) : lien standard, dossier de données
+/// (déplaçable par `XDG_DATA_HOME`), Flatpak et Snap.
+#[cfg_attr(windows, allow(dead_code))]
+fn unix_steam_dirs(home: &Path, xdg_data_home: Option<&Path>) -> Vec<PathBuf> {
+    let mut dirs = vec![home.join(".steam/steam")];
+    // Une valeur relative est invalide selon la spécification XDG : on l'ignore.
+    if let Some(xdg) = xdg_data_home.filter(|p| p.is_absolute()) {
+        dirs.push(xdg.join("Steam"));
+    }
+    dirs.push(home.join(".local/share/Steam"));
+    dirs.push(home.join(".var/app/com.valvesoftware.Steam/.local/share/Steam"));
+    dirs.push(home.join("snap/steam/common/.local/share/Steam"));
     dirs
 }
 
@@ -74,6 +88,31 @@ mod tests {
         let missing = PathBuf::from("/chemin/absent");
         let found = login_users_in(&[a.path().into(), b.path().into(), missing]);
         assert_eq!(found, vec!["\"users\" {}".to_string()]);
+    }
+
+    #[test]
+    fn trouve_les_installations_linux_y_compris_xdg_flatpak_et_snap() {
+        let home = tempfile::tempdir().unwrap();
+        let xdg = tempfile::tempdir().unwrap();
+        let installs = [
+            xdg.path().join("Steam"),
+            home.path()
+                .join(".var/app/com.valvesoftware.Steam/.local/share/Steam"),
+            home.path().join("snap/steam/common/.local/share/Steam"),
+        ];
+        for (i, dir) in installs.iter().enumerate() {
+            std::fs::create_dir_all(dir.join("config")).unwrap();
+            std::fs::write(
+                dir.join("config/loginusers.vdf"),
+                format!("\"users\" {{ {i} }}"),
+            )
+            .unwrap();
+        }
+        let found = login_users_in(&unix_steam_dirs(home.path(), Some(xdg.path())));
+        assert_eq!(found.len(), 3);
+        // XDG_DATA_HOME relatif : ignoré.
+        let relative = unix_steam_dirs(home.path(), Some(Path::new("relatif")));
+        assert!(!relative.iter().any(|d| d.starts_with("relatif")));
     }
 
     #[test]

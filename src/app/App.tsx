@@ -1,6 +1,8 @@
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import type { Dictionary } from '../i18n/fr';
 import { ImportPanel } from './ImportPanel';
+import { type Drilldown, LabView } from './LabView';
+import { MatchesView } from './MatchesView';
 import { MetaView } from './MetaView';
 import { currentView, initialNav, navReducer, PRIMARY_VIEWS, VIEWS, type View } from './navigation';
 import { useImport } from './useImport';
@@ -11,6 +13,8 @@ export function App({ t, onReady }: Props & { onReady?: () => void }) {
   const [nav, dispatch] = useReducer(navReducer, undefined, () => initialNav());
   const view = currentView(nav);
   const { state: importState, importAccount } = useImport();
+  // Matchs ouverts depuis une ligne du Lab (F16) ; Alt+← ramène au Lab intact.
+  const [drill, setDrill] = useState<Drilldown | null>(null);
 
   // Premier rendu inséré dans le DOM : la fenêtre native peut s'afficher.
   useEffect(() => {
@@ -65,6 +69,34 @@ export function App({ t, onReady }: Props & { onReady?: () => void }) {
             </h1>
             <p className="mt-2 text-muted">{t.views.meta}</p>
             <MetaView t={t} importState={importState} />
+          </div>
+        ) : view === 'lab' ? (
+          <div className="view-enter">
+            <h1 id="view-title" className="font-display text-4xl font-semibold tracking-[-0.03em]">
+              {t.nav.lab}
+            </h1>
+            <p className="mt-2 text-muted">{t.views.lab}</p>
+            <LabView
+              t={t}
+              importState={importState}
+              onDrill={(d) => {
+                setDrill(d);
+                dispatch({ type: 'go', view: 'matches' });
+              }}
+            />
+          </div>
+        ) : view === 'matches' ? (
+          <div className="view-enter">
+            <h1 id="view-title" className="font-display text-4xl font-semibold tracking-[-0.03em]">
+              {t.nav.matches}
+            </h1>
+            <p className="mt-2 text-muted">{t.views.matches}</p>
+            <MatchesView
+              t={t}
+              importState={importState}
+              drill={drill}
+              onClearDrill={() => setDrill(null)}
+            />
           </div>
         ) : (
           <ViewPlaceholder key={view} t={t} view={view} />

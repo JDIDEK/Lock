@@ -2,7 +2,7 @@
 // Une entrée par (route, mois, badge), gardée sous forme compacte.
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { apiGet, type Fetch } from '../api/client';
+import { ApiError, apiGet, type Fetch } from '../api/client';
 import type { Db } from '../db/client';
 import { refCache } from '../db/schema';
 import type { PairCount, PopulationCounts, Relation } from './cells';
@@ -61,13 +61,38 @@ function compact(relation: Relation, body: unknown): Compact {
   return out;
 }
 
+/**
+ * Attentes entre deux essais d'une référence. L'API répond parfois en 10 s et
+ * renvoie alors des 504 (sans CORS, donc vus comme des coupures réseau dans la
+ * webview) : constaté le 14/12/2026. Seule une requête refusée (4xx) est définitive.
+ */
+const RETRY_DELAYS_MS = [2_000, 5_000, 10_000];
+const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+async function withRetry<T>(
+  run: () => Promise<T>,
+  sleep: (ms: number) => Promise<void>,
+): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await run();
+    } catch (error) {
+      const delay = RETRY_DELAYS_MS[attempt];
+      if (delay === undefined || (error instanceof ApiError && error.kind === 'client'))
+        throw error;
+      const retryAfter = error instanceof ApiError ? (error.retryAfterS ?? 0) * 1000 : 0;
+      await sleep(Math.max(delay, retryAfter));
+    }
+  }
+}
+
 /** Charge (cache ou API) les paires d'un mois et d'un badge. */
 export async function loadPairs(
   db: Db,
   relation: Relation,
   month: string,
   badge: number,
-  options: { now: number; fetch?: Fetch },
+  options: { now: number; fetch?: Fetch; sleep?: (ms: number) => Promise<void> },
 ): Promise<Compact> {
   const route = ROUTES[relation];
   const params = JSON.stringify({ month, badge });
@@ -82,18 +107,22 @@ export async function loadPairs(
   if (cached && fresh) return JSON.parse(cached.body) as Compact;
 
   const { start, end } = monthBounds(month);
-  const response = await apiGet(
-    route,
-    {
-      min_average_badge: badge,
-      max_average_badge: badge,
-      min_unix_timestamp: start,
-      max_unix_timestamp: end,
-      same_lane_filter: false,
-      min_matches: 1,
-      game_mode: 'normal',
-    },
-    options.fetch ? { fetch: options.fetch } : {},
+  const response = await withRetry(
+    () =>
+      apiGet(
+        route,
+        {
+          min_average_badge: badge,
+          max_average_badge: badge,
+          min_unix_timestamp: start,
+          max_unix_timestamp: end,
+          same_lane_filter: false,
+          min_matches: 1,
+          game_mode: 'normal',
+        },
+        options.fetch ? { fetch: options.fetch } : {},
+      ),
+    options.sleep ?? defaultSleep,
   );
   const pairs = compact(relation, response.body);
   const row = {

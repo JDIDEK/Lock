@@ -4,6 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { detectLocale, dictionaries } from './i18n';
+import { runSmokeCheck } from './smoke';
 import './styles.css';
 
 const locale = detectLocale(navigator.languages);
@@ -20,7 +21,9 @@ let shown = false;
 function showWindow() {
   if (shown || !isTauri()) return;
   shown = true;
-  void getCurrentWindow().show();
+  void getCurrentWindow()
+    .show()
+    .then(() => runSmokeCheck());
 }
 setTimeout(showWindow, 1000);
 
