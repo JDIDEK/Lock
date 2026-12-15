@@ -1,4 +1,5 @@
 mod db;
+mod files;
 mod platform;
 mod smoke;
 mod steam;
@@ -28,6 +29,8 @@ pub fn run() {
                 )
                 .build(),
         )
+        // Boîtes de dialogue ouvertes côté Rust seulement (aucune permission JS) : src/files.rs.
+        .plugin(tauri_plugin_dialog::init())
         // Base locale dans le dossier de données de l'application, migrée à l'ouverture.
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
@@ -40,6 +43,8 @@ pub fn run() {
             db::db_query,
             db::db_batch,
             steam::steam_login_users,
+            files::export_file,
+            files::import_lockiq,
             smoke::smoke_mode,
             smoke::smoke_report
         ])

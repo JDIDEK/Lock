@@ -11,6 +11,9 @@ export function normalCdf(x: number): number {
   return x >= 0 ? 0.5 * (1 + erf) : 0.5 * (1 - erf);
 }
 
+/** Version de la méthode statistique (docs/01-methodologie-statistique.md). */
+export const METHOD_VERSION = 'm1';
+
 /** p-valeur bilatérale d'un score z. */
 export const twoSidedP = (z: number): number => 2 * (1 - normalCdf(Math.abs(z)));
 
@@ -40,6 +43,30 @@ export function wilson(successes: number, n: number, z = 1.959964): { low: numbe
   const centre = (p + (z * z) / (2 * n)) / denom;
   const half = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / denom;
   return { low: Math.max(0, centre - half), high: Math.min(1, centre + half) };
+}
+
+/**
+ * Écart p1 − p2 de deux proportions indépendantes et son intervalle de Newcombe
+ * (1998, méthode 10, hybride score), construit à partir des deux intervalles de Wilson.
+ * À n'utiliser que sur des échantillons disjoints (docs/01 §3, docs/04 §6.4).
+ */
+export function newcombe(
+  s1: number,
+  n1: number,
+  s2: number,
+  n2: number,
+  z = 1.959964,
+): { diff: number; low: number; high: number } {
+  const p1 = n1 ? s1 / n1 : 0;
+  const p2 = n2 ? s2 / n2 : 0;
+  const w1 = wilson(s1, n1, z);
+  const w2 = wilson(s2, n2, z);
+  const diff = p1 - p2;
+  return {
+    diff,
+    low: diff - Math.hypot(p1 - w1.low, w2.high - p2),
+    high: diff + Math.hypot(w1.high - p1, p2 - w2.low),
+  };
 }
 
 /** Générateur pseudo-aléatoire à graine (mulberry32), pour des simulations reproductibles. */
