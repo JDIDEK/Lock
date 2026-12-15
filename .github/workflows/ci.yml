@@ -87,6 +87,22 @@ jobs:
         run: |
           sudo apt-get install -y ./src-tauri/target/release/bundle/deb/*.deb
           LOCKIQ_SMOKE=1 xvfb-run -a timeout 120 lockiq
+      # Entrée du menu des applications, icônes aux tailles standard, puis
+      # désinstallation complète (README, « Installer et désinstaller sous Linux »).
+      - name: Menu, icônes et désinstallation du .deb
+        run: |
+          sudo apt-get install -y desktop-file-utils
+          desktop-file-validate /usr/share/applications/LockIQ.desktop
+          grep -qx 'Icon=lockiq' /usr/share/applications/LockIQ.desktop
+          for size in 32 48 64 128 256 512; do
+            test -f /usr/share/icons/hicolor/${size}x${size}/apps/lockiq.png
+          done
+          sudo apt-get purge -y lock-iq
+          # `! commande` ne fait pas échouer un script `bash -e` : tests explicites.
+          if dpkg -s lock-iq >/dev/null 2>&1; then echo "paquet encore installé"; exit 1; fi
+          if compgen -G '/usr/share/icons/hicolor/*/apps/lockiq.png' >/dev/null; then echo "icônes restantes"; exit 1; fi
+          test ! -e /usr/bin/lockiq
+          test ! -e /usr/share/applications/LockIQ.desktop
       - name: Test de fumée de l'AppImage
         run: |
           chmod +x src-tauri/target/release/bundle/appimage/*.AppImage

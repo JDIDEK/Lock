@@ -47,3 +47,9 @@ Josselin exige que l'appli fonctionne sous Linux autant que sous Windows. L'ADR 
 - Détection Steam complétée (`XDG_DATA_HOME`, Snap).
 - Données de l'appli dans `~/.local/share/app.lockiq.desktop/` (dossier standard donné par Tauri).
 - Hors périmètre : ARM, RPM, Flatpak, signature des paquets Linux.
+
+## Complément du 15/12/2026 : menu, icônes et désinstallation
+
+**Constat.** Le `.deb` rangeait l'icône 256 px dans `hicolor/256x256@2`, un dossier absent du thème hicolor : le menu ne trouvait que les icônes 32 et 128 px, floues sur un écran HiDPI. Tauri déduit le dossier du nom de fichier (`128x128@2x.png`).
+
+**Décision.** Icônes PNG aux tailles du thème (32, 48, 64, 128, 256, 512 px), sans suffixe `@2x`. La CI vérifie après installation l'entrée de menu (`desktop-file-validate`), la présence de chaque taille, puis que `apt purge lock-iq` ne laisse aucun fichier du paquet. Les données de l'utilisateur ne sont jamais supprimées par le paquet (règle Debian) : la commande est dans le README.

@@ -31,14 +31,19 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
+    "targets": [
+      "nsis"
+    ],
     "category": "Utility",
     "shortDescription": "Analyse personnelle de vos parties Deadlock",
     "copyright": "© 2026 Josselin DIDEK. Non officiel, sans affiliation avec Valve.",
     "icon": [
       "icons/32x32.png",
+      "icons/48x48.png",
+      "icons/64x64.png",
       "icons/128x128.png",
-      "icons/128x128@2x.png",
+      "icons/256x256.png",
+      "icons/512x512.png",
       "icons/icon.icns",
       "icons/icon.ico"
     ],
@@ -46,6 +51,7 @@
       "nsis": {
         "installMode": "currentUser"
       }
-    }
+    },
+    "longDescription": "LockIQ analyse vos parties Deadlock en local : taux de victoire avec intervalles de confiance, adversaires et alliés comparés à une population de référence, Data Lab pour poser vos propres questions. Aucune donnée n'est envoyée ailleurs que vers l'API publique deadlock-api.com. Non officiel, sans affiliation avec Valve."
   }
 }
