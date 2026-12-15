@@ -1,110 +1,27 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import type { Dictionary } from '../i18n/fr';
-import { DURATION_BUCKETS } from '../lab/compile';
 import { describeSpec } from '../lab/describe';
+import {
+  type Draft,
+  type DraftCondition,
+  type DraftKind,
+  emptyDraft,
+  newCondition,
+  toSpec,
+} from '../lab/draft';
 import { type LabResult, type LabRow, matchIdsOf, runQuery } from '../lab/run';
 import {
-  type Condition,
   GROUP_BY,
   type GroupBy,
-  type Node,
   NUMBER_FIELDS,
   type NumberField,
   type QuerySpec,
-  querySpec,
 } from '../lab/spec';
+import { CompareView, useComparison } from './LabCompare';
+import { LabToolbar, SavedList, useSaved } from './LabFiles';
+import { FEW_MATCHES, keyLabel, locale, num, pct, RateBar } from './labShared';
 import { type Assets, useAssets } from './useAssets';
 import { appDb, type ImportState } from './useImport';
-
-/** Un regroupement de moins de 10 matchs est grisé : son intervalle dit l'essentiel. */
-const FEW_MATCHES = 10;
-
-type Kind = 'hero' | 'enemy' | 'ally' | 'result' | 'number';
-interface DraftCondition {
-  id: number;
-  kind: Kind;
-  negate: boolean;
-  hero: number | null;
-  result: 'win' | 'loss';
-  field: NumberField;
-  op: 'gt' | 'lt' | 'eq' | 'ne' | 'between';
-  value: string;
-  value2: string;
-}
-interface Draft {
-  mode: 'normal' | 'all';
-  lastN: string;
-  conditions: DraftCondition[];
-  groupBy: (GroupBy | '')[];
-}
-
-/** Gardé entre deux visites du Lab (retour depuis un drilldown, Alt+←). */
-let savedDraft: Draft = { mode: 'normal', lastN: '', conditions: [], groupBy: ['hero', ''] };
-let nextId = 1;
-
-const newCondition = (kind: Kind): DraftCondition => ({
-  id: nextId++,
-  kind,
-  negate: false,
-  hero: null,
-  result: 'win',
-  field: 'duration_min',
-  op: 'gt',
-  value: '',
-  value2: '',
-});
-
-/** Conditions incomplètes ignorées : la requête reste valide pendant la saisie. */
-function toCondition(c: DraftCondition): Condition | null {
-  switch (c.kind) {
-    case 'hero':
-    case 'enemy':
-    case 'ally':
-      return c.hero === null ? null : { kind: c.kind, op: 'in', heroes: [c.hero] };
-    case 'result':
-      return { kind: 'result', value: c.result };
-    case 'number': {
-      const value = Number.parseFloat(c.value.replace(',', '.'));
-      const value2 = Number.parseFloat(c.value2.replace(',', '.'));
-      if (!Number.isFinite(value)) return null;
-      if (c.op === 'between')
-        return Number.isFinite(value2) && value2 >= value
-          ? { kind: 'number', field: c.field, op: 'between', value, value2 }
-          : null;
-      return { kind: 'number', field: c.field, op: c.op, value };
-    }
-  }
-}
-
-function toSpec(draft: Draft, accountId: number): QuerySpec | null {
-  const children: Node[] = draft.conditions.flatMap((c) => {
-    const cond = toCondition(c);
-    if (!cond) return [];
-    return [
-      c.negate ? { kind: 'group' as const, op: 'and' as const, not: true, children: [cond] } : cond,
-    ];
-  });
-  const lastN = Number.parseInt(draft.lastN, 10);
-  const groupBy = [...new Set(draft.groupBy.filter((g): g is GroupBy => g !== ''))];
-  const parsed = querySpec.safeParse({
-    version: 1,
-    population: {
-      accountId,
-      mode: draft.mode,
-      from: null,
-      to: null,
-      lastN: Number.isFinite(lastN) && lastN > 0 ? lastN : null,
-    },
-    where: { kind: 'group', op: 'and', children },
-    groupBy,
-  });
-  return parsed.success ? parsed.data : null;
-}
-
-const locale = () => document.documentElement.lang || undefined;
-const num = (v: number, digits = 0) =>
-  v.toLocaleString(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits });
-const pct = (v: number) => `${num(100 * v)} %`;
 
 export interface Drilldown {
   ids: number[];
@@ -133,6 +50,19 @@ export function LabView({ t, importState, onDrill }: Props) {
   );
 }
 
+export type Cohort = 'a' | 'b';
+export interface LabState {
+  a: Draft;
+  /** `null` : pas de comparaison. */
+  b: Draft | null;
+  active: Cohort;
+  /** Nom de la requête de chaque cohorte (enregistrer B ne remplace jamais A). */
+  names: Record<Cohort, string>;
+}
+
+/** Gardé entre deux visites du Lab (retour depuis un drilldown, Alt+←). */
+let savedState: LabState = { a: emptyDraft(), b: null, active: 'a', names: { a: '', b: '' } };
+
 function LabBody({
   t,
   accountId,
@@ -144,50 +74,144 @@ function LabBody({
   dataVersion: string;
   onDrill: (d: Drilldown) => void;
 }) {
-  const [draft, setDraftState] = useState<Draft>(savedDraft);
-  const setDraft = (d: Draft) => {
-    savedDraft = d;
-    setDraftState(d);
+  const [state, setStateRaw] = useState<LabState>(savedState);
+  const setState = (s: LabState) => {
+    savedState = s;
+    setStateRaw(s);
   };
-  const assets = useAssets();
-  const spec = useMemo(() => toSpec(draft, accountId), [draft, accountId]);
-  const result = useLabResult(spec, dataVersion);
+  const cohort: Cohort = state.active === 'b' && state.b ? 'b' : 'a';
+  const active = cohort === 'b' && state.b ? state.b : state.a;
+  const setActive = (d: Draft) => setState({ ...state, [cohort]: d });
+  /** Ouvre une requête (enregistrée ou importée) dans la cohorte active. */
+  const openIn = (name: string, draft: Draft) =>
+    setState({ ...state, [cohort]: draft, names: { ...state.names, [cohort]: name } });
 
-  const heroName = (id: number) => assets.heroes.get(id)?.name ?? t.meta.unknownHero(String(id));
-  const sentence = spec
-    ? describeSpec(spec, {
-        p: t.lab.phrases,
-        heroName,
-        date: (s) => new Date(s * 1000).toLocaleDateString(locale()),
-        number: (v) => num(v, Number.isInteger(v) ? 0 : 1),
-      })
-    : '';
+  const assets = useAssets();
+  const saved = useSaved(accountId);
+  const specA = useMemo(() => toSpec(state.a, accountId), [state.a, accountId]);
+  const specB = useMemo(() => (state.b ? toSpec(state.b, accountId) : null), [state.b, accountId]);
+  const comparing = state.b !== null;
+  const activeSpec = state.active === 'b' && comparing ? specB : specA;
+  const result = useLabResult(comparing ? null : specA, dataVersion);
+  const comparison = useComparison(comparing ? specA : null, specB, dataVersion);
+
+  const describe = (spec: QuerySpec | null) =>
+    spec
+      ? describeSpec(spec, {
+          p: t.lab.phrases,
+          heroName: (id) => assets.heroes.get(id)?.name ?? t.meta.unknownHero(String(id)),
+          date: (s) => new Date(s * 1000).toLocaleDateString(locale()),
+          number: (v) => num(v, Number.isInteger(v) ? 0 : 1),
+        })
+      : '';
+  const sentence = describe(specA);
+  const drillTo = async (spec: QuerySpec, keys: (number | null)[], label: string) => {
+    const db = await appDb();
+    onDrill({ ids: await matchIdsOf(db, spec, keys), label });
+  };
 
   return (
     <div className="mt-8 grid grid-cols-[16rem_minmax(0,1fr)] gap-8">
-      <Builder t={t} draft={draft} onChange={setDraft} assets={assets} />
+      <div className="space-y-8">
+        <SavedList t={t} saved={saved} accountId={accountId} onOpen={openIn} />
+        {comparing && (
+          <fieldset>
+            <legend className="sr-only">{t.lab.compare}</legend>
+            <div className="flex gap-2">
+              {(['a', 'b'] as const).map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={state.active === c}
+                  onClick={() => setState({ ...state, active: c })}
+                  className="flex-1 rounded border border-border-strong px-3 py-1.5 text-sm transition-colors duration-150 hover:bg-surface aria-pressed:border-jade aria-pressed:bg-surface aria-pressed:text-jade"
+                >
+                  {t.lab.cohort(c.toUpperCase())}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        )}
+        <Builder
+          key={state.active}
+          t={t}
+          draft={active}
+          onChange={setActive}
+          assets={assets}
+          comparing={comparing}
+        />
+      </div>
       <section aria-labelledby="lab-result" className="min-w-0">
         <h2 id="lab-result" className="sr-only">
           {t.lab.result}
         </h2>
-        <p className="max-w-3xl text-lg">{sentence}</p>
-        {result && spec && (
-          <ResultView
+        <LabToolbar
+          t={t}
+          saved={saved}
+          accountId={accountId}
+          name={state.names[cohort]}
+          onName={(name) => setState({ ...state, names: { ...state.names, [cohort]: name } })}
+          spec={activeSpec}
+          csv={
+            !comparing && specA
+              ? { spec: specA, sentence, keyLabel: (g, k) => keyLabel(g, k, t, assets) }
+              : null
+          }
+          comparing={comparing}
+          onToggleCompare={() =>
+            setState(
+              comparing
+                ? { ...state, b: null, active: 'a' }
+                : {
+                    ...state,
+                    b: structuredClone(state.a),
+                    active: 'b',
+                    names: { ...state.names, b: '' },
+                  },
+            )
+          }
+          onImported={openIn}
+        />
+        {comparing ? (
+          <CompareView
             t={t}
-            spec={spec}
-            result={result}
-            assets={assets}
-            onDrill={async (row) => {
-              const db = await appDb();
-              const ids = await matchIdsOf(db, spec, row.keys);
-              const label = row.keys.length
-                ? row.keys
-                    .map((k, i) => keyLabel(spec.groupBy[i] as GroupBy, k, t, assets))
-                    .join(' · ')
-                : t.lab.allRetained;
-              onDrill({ ids, label: t.lab.drillLabel(sentence.replace(/\.$/, ''), label) });
+            sentenceA={describe(specA && { ...specA, groupBy: [] })}
+            sentenceB={describe(specB && { ...specB, groupBy: [] })}
+            comparison={comparison}
+            onDrill={(c, sentenceOf) => {
+              const spec = c === 'a' ? specA : specB;
+              if (spec)
+                void drillTo(
+                  { ...spec, groupBy: [] },
+                  [],
+                  t.lab.cmp.drill(c.toUpperCase(), sentenceOf.replace(/\.$/, '')),
+                );
             }}
           />
+        ) : (
+          <>
+            <p className="mt-6 max-w-3xl text-lg">{sentence}</p>
+            {result && specA && (
+              <ResultView
+                t={t}
+                spec={specA}
+                result={result}
+                assets={assets}
+                onDrill={(row) => {
+                  const label = row.keys.length
+                    ? row.keys
+                        .map((k, i) => keyLabel(specA.groupBy[i] as GroupBy, k, t, assets))
+                        .join(' · ')
+                    : t.lab.allRetained;
+                  void drillTo(
+                    specA,
+                    row.keys,
+                    t.lab.drillLabel(sentence.replace(/\.$/, ''), label),
+                  );
+                }}
+              />
+            )}
+          </>
         )}
       </section>
     </div>
@@ -204,13 +228,14 @@ function useLabResult(spec: QuerySpec | null, dataVersion: string): LabResult | 
     key ? (memo.get(key) ?? null) : null,
   );
   useEffect(() => {
+    // Toute transition (y compris cache ou requête vide) invalide les réponses en vol.
+    const id = ++requestSeq;
     if (!spec || !key) return;
     const hit = memo.get(key);
     if (hit) {
       setResult(hit);
       return;
     }
-    const id = ++requestSeq;
     void appDb()
       .then((db) => runQuery(db, spec))
       .then((r) => {
@@ -221,37 +246,18 @@ function useLabResult(spec: QuerySpec | null, dataVersion: string): LabResult | 
   return result;
 }
 
-function keyLabel(g: GroupBy, k: number | null, t: Dictionary, assets: Assets): string {
-  if (k === null) return t.lab.unknown;
-  switch (g) {
-    case 'hero':
-    case 'enemy':
-    case 'ally':
-      return assets.heroes.get(k)?.name ?? t.meta.unknownHero(String(k));
-    case 'week':
-      return t.lab.weekOf(new Date(k * 1000).toLocaleDateString(locale(), { timeZone: 'UTC' }));
-    case 'duration': {
-      const i = DURATION_BUCKETS.indexOf(k as (typeof DURATION_BUCKETS)[number]);
-      const next = DURATION_BUCKETS[i + 1];
-      return next === undefined
-        ? t.lab.minutesFrom(String(k))
-        : t.lab.minutesRange(String(k), String(next));
-    }
-    case 'badge_tier':
-      return assets.ranks.get(k) ?? String(k);
-  }
-}
-
 function Builder({
   t,
   draft,
   onChange,
   assets,
+  comparing,
 }: {
   t: Dictionary;
   draft: Draft;
   onChange: (d: Draft) => void;
   assets: Assets;
+  comparing: boolean;
 }) {
   const id = useId();
   const field =
@@ -262,6 +268,21 @@ function Builder({
       ...draft,
       conditions: draft.conditions.map((c) => (c.id === cid ? { ...c, ...patch } : c)),
     });
+
+  if (draft.fixed) {
+    return (
+      <div className="space-y-3">
+        <p className="text-sm text-muted">{t.lab.fixed}</p>
+        <button
+          type="button"
+          onClick={() => onChange(emptyDraft())}
+          className="rounded border border-border-strong px-3 py-1.5 text-sm transition-colors duration-150 hover:bg-surface"
+        >
+          {t.lab.startOver}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <form aria-label={t.lab.builder} onSubmit={(e) => e.preventDefault()} className="space-y-6">
@@ -406,7 +427,7 @@ function Builder({
           className={field}
           value=""
           onChange={(e) => {
-            const kind = e.target.value as Kind;
+            const kind = e.target.value as DraftKind;
             if (kind) onChange({ ...draft, conditions: [...draft.conditions, newCondition(kind)] });
           }}
         >
@@ -421,11 +442,13 @@ function Builder({
 
       <fieldset>
         <legend className="text-sm font-medium">{t.lab.groupBy}</legend>
+        {comparing && <p className="mt-1 text-xs text-muted">{t.lab.groupByIgnored}</p>}
         {[0, 1].map((i) => (
           <select
             key={i}
             aria-label={t.lab.groupByN(String(i + 1))}
             className={`${field} mt-2`}
+            disabled={comparing}
             value={draft.groupBy[i] ?? ''}
             onChange={(e) => {
               const groupBy = [...draft.groupBy];
@@ -565,34 +588,5 @@ function ResultView({
         {` ${t.lab.fewMatches(String(FEW_MATCHES))}`}
       </p>
     </>
-  );
-}
-
-/** Taux de victoire sur 0–100 %, intervalle de Wilson, repère au taux d'ensemble. */
-function RateBar({ row, reference }: { row: LabRow; reference: number | null }) {
-  const W = 120;
-  const x = (v: number) => v * W;
-  return (
-    <svg width={W} height={14} viewBox={`0 0 ${W} 14`} aria-hidden="true" className="block">
-      <line x1={0} x2={W} y1={7} y2={7} stroke="var(--color-border)" />
-      {reference !== null && (
-        <line
-          x1={x(reference)}
-          x2={x(reference)}
-          y1={0}
-          y2={14}
-          stroke="var(--color-border-strong)"
-        />
-      )}
-      <line
-        x1={x(row.low)}
-        x2={x(row.high)}
-        y1={7}
-        y2={7}
-        stroke="var(--color-muted)"
-        strokeWidth={2}
-      />
-      <circle cx={x(row.winRate)} cy={7} r={3.5} fill="var(--color-ivory)" />
-    </svg>
   );
 }

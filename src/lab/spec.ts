@@ -7,20 +7,23 @@ const heroIds = z.array(z.number().int().nonnegative()).min(1).max(64);
 export const NUMBER_FIELDS = ['duration_min', 'kills', 'deaths', 'assists', 'net_worth'] as const;
 export type NumberField = (typeof NUMBER_FIELDS)[number];
 
-const heroCondition = z.object({
+const heroCondition = z.strictObject({
   kind: z.literal('hero'),
   op: z.enum(['in', 'not_in']),
   heroes: heroIds,
 });
 /** `in` : au moins un de ces héros présent ; `not_in` : aucun d'eux présent. */
-const presenceCondition = z.object({
+const presenceCondition = z.strictObject({
   kind: z.enum(['enemy', 'ally']),
   op: z.enum(['in', 'not_in']),
   heroes: heroIds,
 });
-const resultCondition = z.object({ kind: z.literal('result'), value: z.enum(['win', 'loss']) });
+const resultCondition = z.strictObject({
+  kind: z.literal('result'),
+  value: z.enum(['win', 'loss']),
+});
 const numberCondition = z
-  .object({
+  .strictObject({
     kind: z.literal('number'),
     field: z.enum(NUMBER_FIELDS),
     op: z.enum(['eq', 'ne', 'gt', 'lt', 'between']),
@@ -53,7 +56,7 @@ const MAX_CONDITIONS = 32;
 export const node: z.ZodType<Node> = z.lazy(() =>
   z.union([
     condition,
-    z.object({
+    z.strictObject({
       kind: z.literal('group'),
       op: z.enum(['and', 'or']),
       not: z.boolean().optional(),
@@ -65,28 +68,68 @@ export const node: z.ZodType<Node> = z.lazy(() =>
 export const GROUP_BY = ['hero', 'enemy', 'ally', 'week', 'duration', 'badge_tier'] as const;
 export type GroupBy = (typeof GROUP_BY)[number];
 
-export const querySpec = z
-  .object({
-    version: z.literal(1),
-    population: z.object({
-      accountId: z.number().int().nonnegative(),
-      mode: z.enum(['normal', 'all']),
-      /** Secondes Unix, bornes incluses ; `null` = sans borne. */
-      from: z.number().int().nullable(),
-      to: z.number().int().nullable(),
-      /** Appliqué avant les conditions (cahier §8.3). */
-      lastN: z.number().int().positive().max(100_000).nullable(),
-    }),
-    where: node,
-    groupBy: z.array(z.enum(GROUP_BY)).max(2),
-  })
-  .refine((s) => new Set(s.groupBy).size === s.groupBy.length, {
-    message: 'deux regroupements identiques',
-  })
-  .refine((s) => depth(s.where) <= MAX_DEPTH && countConditions(s.where) <= MAX_CONDITIONS, {
-    message: 'requête trop imbriquée',
-  });
+const populationFields = {
+  mode: z.enum(['normal', 'all']),
+  /** Secondes Unix, bornes incluses ; `null` = sans borne. */
+  from: z.number().int().nullable(),
+  to: z.number().int().nullable(),
+  /** Appliqué avant les conditions (cahier §8.3). */
+  lastN: z.number().int().positive().max(100_000).nullable(),
+};
+
+interface SpecBody {
+  population: { from: number | null; to: number | null };
+  where: Node;
+  groupBy: GroupBy[];
+}
+
+// Objets stricts à tous les niveaux : un champ inconnu est refusé, pas ignoré
+// (fichiers .lockiq venus d'ailleurs, docs/04-lab.md §6.2).
+function checked<T extends z.ZodType<SpecBody>>(schema: T) {
+  return schema
+    .refine((s) => new Set(s.groupBy).size === s.groupBy.length, {
+      message: 'deux regroupements identiques',
+    })
+    .refine((s) => depth(s.where) <= MAX_DEPTH && countConditions(s.where) <= MAX_CONDITIONS, {
+      message: 'requête trop imbriquée',
+    })
+    .refine(
+      (s) =>
+        s.population.from === null ||
+        s.population.to === null ||
+        s.population.from <= s.population.to,
+      { message: 'période inversée' },
+    );
+}
+
+const specFields = {
+  version: z.literal(1),
+  where: node,
+  groupBy: z.array(z.enum(GROUP_BY)).max(2),
+};
+
+export const querySpec = checked(
+  z.strictObject({
+    ...specFields,
+    population: z.strictObject({ accountId: z.number().int().nonnegative(), ...populationFields }),
+  }),
+);
 export type QuerySpec = z.infer<typeof querySpec>;
+
+/** QuerySpec sans compte : ce qui se partage dans un fichier .lockiq. */
+export const portableSpec = checked(
+  z.strictObject({ ...specFields, population: z.strictObject(populationFields) }),
+);
+export type PortableSpec = z.infer<typeof portableSpec>;
+
+export function toPortable(spec: QuerySpec): PortableSpec {
+  const { accountId: _, ...population } = spec.population;
+  return { ...spec, population };
+}
+
+export function forAccount(spec: PortableSpec, accountId: number): QuerySpec {
+  return { ...spec, population: { accountId, ...spec.population } };
+}
 
 function depth(n: Node): number {
   return n.kind === 'group' ? 1 + Math.max(0, ...n.children.map(depth)) : 0;

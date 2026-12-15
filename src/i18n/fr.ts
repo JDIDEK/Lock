@@ -113,6 +113,57 @@ export const fr = {
       'Intervalle de Wilson à 95 % ; le trait vertical marque le taux de l’ensemble des matchs retenus. KDA = (kills + assists) / morts, sommés sur les matchs. Exploratoire : avec beaucoup de lignes, certaines sortent de l’intervalle par hasard ; les écarts testés sont dans la vue Meta.',
     multiCount:
       'Un match compte une fois par héros présent : la somme des lignes dépasse le nombre de matchs.',
+    files: {
+      title: 'Mes requêtes',
+      none: 'Aucune requête enregistrée.',
+      unreadable: 'illisible',
+      open: (name: string) => `Ouvrir « ${name} »`,
+      remove: 'Supprimer',
+      confirm: 'Confirmer',
+      removeLabel: (name: string) => `Supprimer « ${name} »`,
+      confirmLabel: (name: string) => `Confirmer la suppression de « ${name} »`,
+      name: 'Nom de la requête',
+      save: 'Enregistrer',
+      replace: 'Remplacer',
+      untitled: 'Requête LockIQ',
+      saved: (name: string) => `« ${name} » enregistrée.`,
+      removed: (name: string) => `« ${name} » supprimée.`,
+      exportLockiq: 'Exporter .lockiq',
+      importLockiq: 'Importer .lockiq',
+      exportCsv: 'Exporter CSV',
+      exported: 'Fichier enregistré.',
+      imported: (name: string) => `« ${name} » importée et enregistrée.`,
+      invalidName: 'Nom vide, trop long (80 caractères) ou avec des caractères de contrôle.',
+      error: {
+        too_large: 'Fichier refusé : il dépasse 64 Kio.',
+        not_utf8: 'Fichier refusé : ce n’est pas du texte.',
+        not_json: 'Fichier refusé : ce n’est pas du JSON.',
+        not_lockiq: 'Ce fichier n’est pas une requête LockIQ.',
+        unsupported: (field: string) =>
+          `Fichier créé par une version plus récente de LockIQ (${field}).`,
+        invalid: (path: string) => `Fichier refusé : champ inattendu ou invalide (${path}).`,
+        io: 'Lecture ou écriture du fichier impossible.',
+      },
+    },
+    fixed:
+      'Cette requête utilise des conditions que l’éditeur ne sait pas encore modifier (groupes « ou », plusieurs héros, dates). Elle reste exécutable, enregistrable et exportable telle quelle.',
+    startOver: 'Nouvelle requête',
+    compare: 'Comparer deux cohortes',
+    stopCompare: 'Arrêter la comparaison',
+    cohort: (x: string) => `Cohorte ${x}`,
+    groupByIgnored: 'Ignoré en comparaison : on compare l’ensemble de chaque cohorte.',
+    cmp: {
+      caption: 'Comparaison des deux cohortes',
+      retained: 'Retenus / population',
+      difference: (d: string, low: string, high: string) =>
+        `Écart de taux de victoire A − B : ${d} points, IC 95 % [${low} ; ${high}].`,
+      overlap: (n: string) =>
+        `${n} matchs sont dans les deux cohortes : les deux taux ne sont pas indépendants, donc l’écart et son intervalle ne sont pas calculés. Rendez les cohortes disjointes, par exemple avec une condition inversée.`,
+      empty: 'Une cohorte ne contient aucun match : pas d’écart à calculer.',
+      method:
+        'Intervalle de Newcombe (hybride score) à 95 %, valable seulement pour deux cohortes sans match commun. Les matchs d’un même joueur ne sont pas parfaitement indépendants (forme, sessions) : l’intervalle est un ordre de grandeur, pas un verdict.',
+      drill: (x: string, sentence: string) => `Cohorte ${x} : ${sentence}`,
+    },
     fewMatches: (n: string) => `Lignes grisées : moins de ${n} matchs.`,
     phrases: {
       intro: (scope: string) => `Taux de victoire sur ${scope}`,
@@ -125,7 +176,8 @@ export const fr = {
       until: (to: string) => `jusqu’au ${to}`,
       and: ' et ',
       or: ' ou ',
-      not: (inner: string) => `sauf si ${inner}`,
+      // « sauf quand Haze est adverse », « sauf en défaite », « sauf si durée (min) > 25 ».
+      not: (inner: string) => (/^(quand|en) /.test(inner) ? `sauf ${inner}` : `sauf si ${inner}`),
       heroIn: (h: string) => `quand vous jouez ${h}`,
       heroNotIn: (h: string) => `quand vous ne jouez pas ${h}`,
       enemyIn: (h: string) => `quand ${h} est adverse`,

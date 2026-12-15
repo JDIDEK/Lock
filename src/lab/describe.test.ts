@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { en } from '../i18n/en';
 import { fr } from '../i18n/fr';
 import { type DescribeContext, describeSpec } from './describe';
-import { type QuerySpec, querySpec } from './spec';
+import { type Condition, type QuerySpec, querySpec } from './spec';
 
 const names: Record<number, string> = { 13: 'Haze', 50: 'Pocket', 7: 'Wraith' };
 const ctx = (p: DescribeContext['p']): DescribeContext => ({
@@ -51,6 +51,33 @@ describe('phrase en langage naturel', () => {
     });
     expect(describeSpec(plain, ctx(en.lab.phrases))).toBe(
       'Win rate over your last 100 matches in normal mode.',
+    );
+  });
+
+  it('une condition inversée se lit sans « si quand »', () => {
+    const negated = (inner: Condition) =>
+      querySpec.parse({
+        ...example,
+        where: {
+          kind: 'group',
+          op: 'and',
+          children: [{ kind: 'group', op: 'and', not: true, children: [inner] }],
+        },
+        groupBy: [],
+      });
+    const haze: Condition = { kind: 'enemy', op: 'in', heroes: [13] };
+    const long: Condition = { kind: 'number', field: 'duration_min', op: 'gt', value: 25 };
+    expect(describeSpec(negated(haze), ctx(fr.lab.phrases))).toContain(
+      ', sauf quand Haze est adverse.',
+    );
+    expect(describeSpec(negated(long), ctx(fr.lab.phrases))).toContain(
+      ', sauf si durée (min) > 25.',
+    );
+    expect(describeSpec(negated(haze), ctx(en.lab.phrases))).toContain(
+      ', except when Haze is an enemy.',
+    );
+    expect(describeSpec(negated({ kind: 'result', value: 'loss' }), ctx(en.lab.phrases))).toContain(
+      ', except in losses.',
     );
   });
 });
