@@ -62,21 +62,45 @@ fn with_extension(path: PathBuf, kind: Kind) -> PathBuf {
     }
 }
 
-/// Écriture atomique : fichier temporaire à côté, synchronisé, puis renommé.
+/// Écriture atomique : fichier temporaire propre à cet export (créé en exclusif,
+/// jamais un fichier existant), synchronisé, puis renommé sur la destination.
 fn write_atomic(path: &Path, contents: &[u8]) -> std::io::Result<()> {
-    let mut tmp_name = path.file_name().unwrap_or_default().to_os_string();
-    tmp_name.push(".tmp");
-    let tmp = path.with_file_name(tmp_name);
+    let (tmp, mut file) = create_unique_tmp(path)?;
     let result = (|| {
-        let mut file = fs::File::create(&tmp)?;
         file.write_all(contents)?;
         file.sync_all()?;
+        drop(file);
         fs::rename(&tmp, path)
     })();
     if result.is_err() {
         let _ = fs::remove_file(&tmp);
     }
     result
+}
+
+fn create_unique_tmp(path: &Path) -> std::io::Result<(PathBuf, fs::File)> {
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos());
+    for attempt in 0..16u32 {
+        let mut name = std::ffi::OsString::from(".");
+        name.push(path.file_name().unwrap_or_default());
+        name.push(format!(".{}-{stamp}-{attempt}.tmp", std::process::id()));
+        let tmp = path.with_file_name(name);
+        match fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp)
+        {
+            Ok(file) => return Ok((tmp, file)),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        }
+    }
+    Err(std::io::Error::new(
+        std::io::ErrorKind::AlreadyExists,
+        "aucun nom temporaire libre",
+    ))
 }
 
 /// Lit un fichier .lockiq en refusant d'abord ce qui dépasse le plafond.
@@ -175,6 +199,18 @@ mod tests {
         write_atomic(&path, b"nouveau").unwrap();
         assert_eq!(fs::read_to_string(&path).unwrap(), "nouveau");
         assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn un_fichier_tmp_existant_n_est_ni_ecrase_ni_supprime() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("q.lockiq");
+        let theirs = dir.path().join("q.lockiq.tmp");
+        fs::write(&theirs, "à quelqu'un d'autre").unwrap();
+        write_atomic(&path, b"export").unwrap();
+        assert_eq!(fs::read_to_string(&theirs).unwrap(), "à quelqu'un d'autre");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "export");
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 2);
     }
 
     #[test]
