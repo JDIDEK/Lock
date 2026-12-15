@@ -15,7 +15,13 @@ use serde_json::Value as JsonValue;
 
 /// Migrations générées par drizzle-kit, dans l'ordre. `PRAGMA user_version`
 /// mémorise combien ont été appliquées.
-const MIGRATIONS: &[(&str, &str)] = &[("0000_init", include_str!("../migrations/0000_init.sql"))];
+const MIGRATIONS: &[(&str, &str)] = &[
+    ("0000_init", include_str!("../migrations/0000_init.sql")),
+    (
+        "0001_saved_query",
+        include_str!("../migrations/0001_saved_query.sql"),
+    ),
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
