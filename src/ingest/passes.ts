@@ -1,7 +1,7 @@
 // Passes 1 et 2 de l'import (ADR 0003, révisée par le spike). Chaque passe :
 // télécharge, valide élément par élément, normalise, écrit en lot atomique et
 // consigne les rejets. Aucune reprise ici : la file d'import s'en charge.
-import { type ApiResponse, apiGet, type Fetch, type Params } from '../api/client';
+import { ApiError, type ApiResponse, apiGet, type Fetch, type Params } from '../api/client';
 import {
   type BulkMatch,
   bulkMatch,
@@ -134,11 +134,19 @@ async function fetchBulk(
   range: MatchRange,
   extra: Params,
 ): Promise<{ response: ApiResponse; valid: BulkMatch[]; rejected: Rejected[] }> {
-  const response = await get(ctx, '/v1/matches/metadata', {
-    account_ids: ctx.accountId,
-    ...rangeParams(range),
-    ...extra,
-  });
+  let response: ApiResponse;
+  try {
+    response = await get(ctx, '/v1/matches/metadata', {
+      account_ids: ctx.accountId,
+      ...rangeParams(range),
+      ...extra,
+    });
+  } catch (error) {
+    // Tranche vide (aucun nouveau match depuis la dernière synchro) : l'API répond
+    // 404 « No matches found » au lieu d'une liste vide (constaté le 15/12/2026).
+    if (!(error instanceof ApiError && error.status === 404)) throw error;
+    response = { body: [], costBytes: null, cacheStatus: null };
+  }
   const parsed = parseEach(bulkMatch, response.body, matchKey);
   return { response, ...parsed };
 }

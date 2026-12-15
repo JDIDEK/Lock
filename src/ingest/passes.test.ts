@@ -54,6 +54,17 @@ const total = async (db: Db, table: SQLiteTable) =>
   (await db.select({ n: count() }).from(table).get())?.n ?? 0;
 
 describe("passes 1 et 2 sur l'extrait réel", () => {
+  it('passe 2 : une tranche vide (404 « No matches found ») est un succès sans match', async () => {
+    const { ctx } = await setup();
+    const empty = async () =>
+      new Response(JSON.stringify({ status: 404, error: 'No matches found' }), { status: 404 });
+    for (const pass of [runBulkPlayersPass, runBulkSelfPass]) {
+      const report = await pass({ ...ctx, fetch: empty }, { minMatchId: 999_999_999 });
+      expect(report).toMatchObject({ received: 0, stored: 0, full: false });
+    }
+  });
+
+
   it('passe 1 : un match et un résultat par entrée, avec la source du résultat', async () => {
     const { db, ctx, calls } = await setup();
     const report = await runHistoryPass(ctx);
