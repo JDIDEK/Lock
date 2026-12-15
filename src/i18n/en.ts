@@ -46,7 +46,7 @@ export const en: Dictionary = {
     refreshHint: 'Ctrl+R',
     pause: 'Pause',
     resume: 'Resume',
-    idle: 'Up to date',
+    idle: 'Up to date.',
     waiting: (n: string) => `${n} tasks waiting, will resume automatically.`,
     paused: (n: string) => `Paused: ${n} tasks waiting.`,
     lastSync: (d: string) => `Last sync: ${d}.`,

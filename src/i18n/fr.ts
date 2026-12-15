@@ -45,7 +45,7 @@ export const fr = {
     refreshHint: 'Ctrl+R',
     pause: 'Mettre en pause',
     resume: 'Reprendre',
-    idle: 'À jour',
+    idle: 'À jour.',
     waiting: (n: string) => `${n} tâches en attente, reprise automatique.`,
     paused: (n: string) => `En pause : ${n} tâches en attente.`,
     lastSync: (d: string) => `Dernière synchronisation : ${d}.`,
