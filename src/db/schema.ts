@@ -235,3 +235,21 @@ export const refCache = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.route, t.params] })],
 );
+
+/** Requêtes nommées du Data Lab, propres à un profil (docs/04-lab.md §6.1). */
+export const savedQuery = sqliteTable(
+  'saved_query',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    accountId: integer('account_id')
+      .notNull()
+      .references(() => account.accountId, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    // QuerySpec en JSON, revalidée par Zod à chaque lecture.
+    spec: text('spec').notNull(),
+    methodVersion: text('method_version').notNull(),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (t) => [unique('saved_query_account_name_uq').on(t.accountId, t.name)],
+);
