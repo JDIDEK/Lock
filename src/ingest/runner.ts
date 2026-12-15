@@ -3,7 +3,7 @@
 import { and, desc, eq, gte, max, or, sql } from 'drizzle-orm';
 import { ApiError, type Fetch } from '../api/client';
 import type { Db } from '../db/client';
-import { match, myFinalStats, myMatch } from '../db/schema';
+import { account, match, myFinalStats, myMatch } from '../db/schema';
 import {
   ANALYTICS_QUOTA,
   BULK_COST_MULTIPLIER,
@@ -155,6 +155,11 @@ export class ImportRunner {
     try {
       if (job.kind === 'history') {
         const report = await runHistoryPass(ctx);
+        // Gardée hors de la file : relancer la synchro ne doit pas effacer cette date.
+        await this.db
+          .update(account)
+          .set({ lastSyncAt: Math.floor(this.now() / 1000) })
+          .where(eq(account.accountId, job.accountId));
         await this.enqueueBulk(job.accountId);
         await this.enqueueDetails(job.accountId);
         await this.done(job, report.stored, report.rejected.length);

@@ -5,7 +5,7 @@ import bulkSelfFixture from '../api/fixtures/bulk-self.json';
 import detailFixture from '../api/fixtures/match-detail.json';
 import historyFixture from '../api/fixtures/match-history.json';
 import { createDb, type Db } from '../db/client';
-import { ingestJob, match, myDeath, myFinalStats } from '../db/schema';
+import { account, ingestJob, match, myDeath, myFinalStats } from '../db/schema';
 import { createTestDriver } from '../db/test-driver';
 import { bulkKey, requeue } from './queue';
 import { ImportRunner, type RunnerEvent } from './runner';
@@ -72,6 +72,24 @@ async function setup(override?: Responder) {
 const jobs = (db: Db) => db.select().from(ingestJob).orderBy(asc(ingestJob.id)).all();
 
 describe("moteur d'import", () => {
+  it('une synchro qui échoue garde la date de la dernière synchro réussie', async () => {
+    let offline = false;
+    const { db, runner, clock } = await setup(() =>
+      offline ? new Response('', { status: 400 }) : null,
+    );
+    const lastSync = async () =>
+      (await db.select().from(account).where(eq(account.accountId, ACCOUNT)).get())?.lastSyncAt;
+    await runner.startImport(ACCOUNT);
+    await runner.run();
+    const first = await lastSync();
+    expect(first).toBeGreaterThan(0);
+    expect(first).toBeLessThanOrEqual(Math.floor(clock() / 1000));
+    offline = true;
+    await runner.startImport(ACCOUNT); // remet la tâche « history » en attente
+    await runner.run();
+    expect(await lastSync()).toBe(first);
+  });
+
   it("enchaîne historique, composition et détail personnel jusqu'à file vide", async () => {
     const { db, runner, events } = await setup();
     await runner.startImport(ACCOUNT);
