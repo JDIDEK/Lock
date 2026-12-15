@@ -12,6 +12,18 @@ const MAX_ROUNDS = 6;
 /** Deux à la fois : à quatre, l'API répondait en 504 aux heures chargées (14/12/2026). */
 const PARALLEL_DOWNLOADS = 2;
 
+/** Filtres de la vue Meta (docs/05-fin-mvp.md §2) : seulement ce que la référence conditionne. */
+export interface MetaFilter {
+  /** Héros que je joue ; `null` = tous. */
+  hero: number | null;
+  /** Palier du badge moyen du match ; `null` = tous. */
+  tier: number | null;
+}
+
+export const NO_FILTER: MetaFilter = { hero: null, tier: null };
+
+export const tierOf = (badge: number) => Math.floor(badge / 10);
+
 export interface MetaResult extends RelationResult {
   relation: Relation;
   /** Matchs distincts analysés. */
@@ -19,15 +31,21 @@ export interface MetaResult extends RelationResult {
   fallbacks: number;
   /** Matchs de la période écartés faute de composition ou de badge. */
   excluded: number;
+  /** Matchs qui composent chaque ligne (drilldown F10), du plus récent au plus ancien. */
+  matchIds: Map<number, number[]>;
+  /** Choix des filtres : héros joués et paliers rencontrés sur la période, filtres ignorés. */
+  options: { heroes: number[]; tiers: number[] };
 }
 
-/** Mes matchs de la période, vus depuis chaque autre héros (adversaire ou allié). */
+type PairRow = MyPairMatch & { startTime: number };
+
+/** Mes matchs depuis `since`, vus depuis chaque autre héros (adversaire ou allié). */
 async function myPairMatches(
   db: Db,
   accountId: number,
   relation: Relation,
   since: number,
-): Promise<MyPairMatch[]> {
+): Promise<PairRow[]> {
   const rows = await db
     .select({
       matchId: myMatch.matchId,
@@ -54,9 +72,11 @@ async function myPairMatches(
           : eq(matchPlayer.team, myMatch.team),
       ),
     )
+    .orderBy(sql`${myMatch.startTime} desc`)
     .all();
   return rows.map((r) => ({
     matchId: r.matchId,
+    startTime: r.startTime,
     month: monthOf(r.startTime),
     badge: r.badge as number,
     hero: r.hero,
@@ -66,7 +86,13 @@ async function myPairMatches(
   }));
 }
 
-async function countExcluded(db: Db, accountId: number, since: number): Promise<number> {
+/** Matchs de la période et des filtres que le calcul ne peut pas utiliser. */
+async function countExcluded(
+  db: Db,
+  accountId: number,
+  since: number,
+  filter: MetaFilter,
+): Promise<number> {
   const row = await db
     .select({ n: sql<number>`count(*)` })
     .from(myMatch)
@@ -75,11 +101,22 @@ async function countExcluded(db: Db, accountId: number, since: number): Promise<
       and(
         eq(myMatch.accountId, accountId),
         gte(myMatch.startTime, since),
+        filter.hero === null ? undefined : eq(myMatch.heroId, filter.hero),
+        // Un badge inconnu ne peut pas être rangé dans un palier : il reste compté.
+        filter.tier === null
+          ? undefined
+          : sql`(${match.averageBadge} is null or ${match.averageBadge} / 10 = ${filter.tier})`,
         sql`(${match.hasPlayers} = 0 or ${match.averageBadge} is null or ${match.gameMode} != 1)`,
       ),
     )
     .get();
   return Number(row?.n ?? 0);
+}
+
+/** Début (UTC) du mois de `unixSeconds` : les références sont mensuelles. */
+export function monthStart(unixSeconds: number): number {
+  const d = new Date(unixSeconds * 1000);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 1000;
 }
 
 export async function computeMeta(
@@ -90,15 +127,30 @@ export async function computeMeta(
     now?: number;
     fetch?: Fetch;
     sleep?: (ms: number) => Promise<void>;
+    /** Début de la période (secondes Unix) ; sinon les DEFAULT_PERIOD_DAYS derniers jours. */
+    since?: number;
     days?: number;
+    filter?: MetaFilter;
     /** Références chargées / à charger, pour une barre de progression. */
     onProgress?: (done: number, pending: number) => void;
   } = {},
 ): Promise<MetaResult> {
   const now = options.now ?? Date.now();
-  const since = Math.floor(now / 1000) - (options.days ?? DEFAULT_PERIOD_DAYS) * 86_400;
-  const mine = await myPairMatches(db, accountId, relation, since);
-  const months = [...new Set(mine.map((m) => m.month))].sort();
+  const since =
+    options.since ?? Math.floor(now / 1000) - (options.days ?? DEFAULT_PERIOD_DAYS) * 86_400;
+  const filter = options.filter ?? NO_FILTER;
+  // Le retrait de mes matchs porte sur des mois entiers : on lit donc tout le premier
+  // mois, même avant `since`, et tous les héros et paliers, même hors filtre.
+  const all = await myPairMatches(db, accountId, relation, monthStart(since));
+  const inPeriod = (m: PairRow) => m.startTime >= since;
+  const observed = (m: PairRow) =>
+    inPeriod(m) &&
+    (filter.hero === null || m.hero === filter.hero) &&
+    (filter.tier === null || tierOf(m.badge) === filter.tier);
+  const mine = all.filter(observed);
+  // Mois de la période, filtres ignorés : le repli « période entière » ne dépend pas
+  // des filtres, donc une ligne filtrée est la restriction exacte de la ligne complète.
+  const months = [...new Set(all.filter(inPeriod).map((m) => m.month))].sort();
   const store = new PopulationStore(relation);
   const loadOptions = {
     now,
@@ -107,7 +159,7 @@ export async function computeMeta(
   };
 
   // On télécharge d'abord les badges exacts, puis seulement ce que l'élargissement demande.
-  let cells = buildCells(mine, months, store);
+  let cells = buildCells(all, months, store, observed);
   for (let round = 0; round < MAX_ROUNDS && cells.missing.length > 0; round++) {
     const todo = cells.missing.filter(({ month, badge }) => !store.has(month, badge));
     // Quelques requêtes à la fois (0,4 à 10 s et ≈ 40 Mo lus côté serveur chacune).
@@ -121,14 +173,27 @@ export async function computeMeta(
       });
       options.onProgress?.(store.size, store.size + todo.length - i - batch.length);
     }
-    cells = buildCells(mine, months, store);
+    cells = buildCells(all, months, store, observed);
   }
   const result = computeExcess(cells.observations, cells.cells);
+  // Construite depuis les observations du calcul : même effectif que la ligne (§3).
+  const matchIds = new Map<number, number[]>();
+  for (const o of cells.observations) {
+    const ids = matchIds.get(o.group) ?? [];
+    ids.push(o.matchId);
+    matchIds.set(o.group, ids);
+  }
+  const period = all.filter(inPeriod);
   return {
     ...result,
     relation,
     matches: new Set(mine.filter((m) => m.eligible).map((m) => m.matchId)).size,
     fallbacks: cells.fallbacks,
-    excluded: await countExcluded(db, accountId, since),
+    excluded: await countExcluded(db, accountId, since, filter),
+    matchIds,
+    options: {
+      heroes: [...new Set(period.map((m) => m.hero))],
+      tiers: [...new Set(period.map((m) => tierOf(m.badge)))].sort((a, b) => a - b),
+    },
   };
 }
