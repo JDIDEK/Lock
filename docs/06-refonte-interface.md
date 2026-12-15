@@ -1,0 +1,91 @@
+# Refonte de l'interface
+
+Date : 15/12/2026. Demande de josselin : « une interface bien meilleure, au niveau de ce qui se fait de mieux (DPM.lol, etc.) ». Ordre habituel : constat, références, critique, décision. Décision résumée dans l'ADR 0007.
+
+## 1. Constat sur l'interface actuelle
+
+Captures du 15/12 (`lockiq/*.png` dans les fichiers du projet) :
+
+- **Chaque vue commence par un titre de 36 px et une phrase.** Environ 140 px de hauteur perdus avant la première donnée, sur un écran de 800 px. Les outils de référence donnent cette place aux chiffres.
+- **Hiérarchie plate.** Tous les nombres ont la même taille et la même graisse. Dans la vue Matchs, le résultat, le K/D/A et la date pèsent autant. L'œil n'a pas de point d'entrée.
+- **Portraits minuscules** (20 px). Le portrait est le repère le plus rapide pour identifier un héros. Ici il sert de décoration.
+- **Listes déroulantes natives** : fond gris clair et chevron de WebKitGTK sous Linux, rendu différent sous Windows. C'est ce qui fait le plus « pas fini ».
+- **Texte répété** : la colonne « Statut » de la vue Meta écrit « exploratoire » sur presque toutes les lignes. Le mot reste nécessaire (la couleur ne doit jamais porter seule l'information), mais il ne doit pas occuper une colonne.
+- **Vue d'ensemble pauvre** : cinq chiffres, puis le panneau d'import. Aucun héros, aucune forme récente.
+- **Barre d'état** : l'identifiant brut du compte (`743387086`), qui ne dit rien à l'utilisateur.
+
+Ce qui marche et qu'on garde : la palette encre et jade (identité propre, contrastes mesurés), les tableaux sémantiques, le graphe en forêt, la navigation au clavier, le tiroir de détail dans la vue Matchs.
+
+## 2. Références étudiées
+
+Pages ouvertes le 15/12 dans un navigateur sans extension, à 1440 × 900 : OP.GG (profil, liste des champions, page d'un champion), Statlocker (profil Deadlock), Blitz (liste par paliers LoL, accueil Deadlock), DPM.lol (accueil). U.GG, Mobalytics (profil), Porofessor, Tracklock et deadlock.blast ont refusé l'accès automatisé (403 ou connexion refusée). Pour eux, l'analyse se limite à ce qui est commun aux autres. Rien n'est repris tel quel : ni code, ni image, ni icône.
+
+Techniques observées :
+
+1. **Ligne de match à trois niveaux** (OP.GG, Statlocker). Le résultat est porté par une bande colorée à gauche et répété en texte. Un portrait de 40 à 48 px sert de point d'entrée. Le K/D/A est en gras, et le ratio en petit et en gris dessous. Le contexte (mode, durée, date) passe en petit sur deux lignes. On lit une ligne en une seconde sans lire les colonnes.
+2. **Regroupement par jour** (Statlocker) : un en-tête « sam. 12 déc. » suivi du bilan du jour (11 V, 4 D). La session devient visible sans graphique.
+3. **Profil en tête** (OP.GG, Statlocker) : identité, puis trois ou quatre chiffres clés en grand (taux de victoire, KDA), puis les héros les plus joués avec leur portrait, leur effectif et leur taux.
+4. **Densité maîtrisée** : 13 px pour les données, 11 à 12 px pour les libellés secondaires, chiffres tabulaires, alignés à droite. Beaucoup d'information, mais un seul élément saillant par ligne.
+5. **Barre d'outils compacte** (Blitz, OP.GG) : filtres sur une seule ligne, en contrôles segmentés pour les petits choix (rôle, résultat) et en listes pour les longs (héros).
+6. **Couleur sémantique** des taux (OP.GG colore les taux selon des seuils, Blitz colore les paliers S, A, B).
+7. **Panneau latéral de synthèse** (Statlocker) : listes libellé et valeur en deux colonnes, groupées par thème (combat, économie).
+
+## 3. Critique : ce qu'on prend, ce qu'on refuse
+
+| Technique | Verdict | Raison |
+|---|---|---|
+| Ligne à trois niveaux, portrait 32 px, bande de résultat | **Pris** | Gain de lecture net, aucun coût. La bande fait 3 px : OP.GG teinte toute la carte, c'est lourd et ça baisse le contraste du texte. |
+| Regroupement par jour avec bilan V/D | **Pris** | Donnée exacte, sans interprétation. Prépare les sessions (F25). |
+| Profil en tête avec héros principaux | **Pris** | Comble le trou de la vue d'ensemble. Le taux de chaque héros garde son intervalle et son N, comme partout (méthodologie §2). |
+| Paliers S, A, B, C (Blitz, OP.GG) | **Refusé** | Sur 15 à 60 matchs par héros, un palier affirme un classement que les intervalles ne permettent pas. Notre méthode ne connaît que « signal » et « exploratoire » (docs/02 §6). Les signaux sont mis en avant, mais sans paliers. |
+| Couleur des taux par seuils fixes (OP.GG : bleu au-dessus de 50 %) | **Refusé** | 55 % sur 9 matchs n'est pas un résultat. **Chez nous, la couleur se mérite** : jade ou rose seulement quand l'intervalle à 95 % exclut la référence (Meta : signal après Benjamini-Hochberg). Le reste est en ivoire. C'est la seule différence visuelle entre un fait et du bruit. |
+| Résultat d'un match en couleur | **Pris** | Un résultat est un fait, pas une estimation. Toujours doublé du mot. |
+| Graphe en radar (Statlocker) | **Refusé** | On compare mal des angles et des aires, et l'ordre des axes change la forme. Des barres alignées disent la même chose mieux. |
+| Anneau de taux de victoire (OP.GG) | **Refusé** | Un nombre en grand avec son intervalle se lit plus vite et plus juste. |
+| Cartes encadrées, bandeaux, dégradés, lueurs, néons | **Refusé** | Préférences de josselin, et bruit visuel. Les sections sont séparées par l'espace et un filet, pas par des boîtes. |
+| Note en lettre par match (Statlocker : S, A, B) | **Refusé** | Score opaque, non défini dans notre méthode. |
+| Barre d'icônes à la place des libellés | **Refusé** | Cinq vues seulement : les libellés tiennent et se lisent sans infobulle. |
+
+## 4. Décisions
+
+### Système visuel
+
+- **Polices** : deux, inchangées. Inter pour toutes les données et l'interface. Fraunces seulement pour le titre de vue et les grands chiffres du profil. Les chiffres des tableaux restent en Inter tabulaire : une serif dans une colonne de nombres gêne l'alignement visuel.
+- **Échelle** : 12 px (libellés secondaires), 13 px (tableaux), 14 px (texte), 15 px (valeur principale d'une ligne), 22 px (titre de vue), 32 px (chiffres clés du profil). Interligne serré dans les tableaux.
+- **Couleurs** : palette existante, plus deux tons. Contrastes mesurés (WCAG 2.2, texte normal ≥ 4,5:1) :
+
+| Token | Valeur | Sur encre | Sur surface | Sur surélevé |
+|---|---|---|---|---|
+| ivory | #f4ebdd | 15,1 | 13,1 | 11,5 |
+| muted | #a4b3aa | 8,2 | 7,1 | 6,2 |
+| faint (nouveau) | #7f9188 | 5,4 | 4,6 | 4,1, **interdit** |
+| jade | #78c3a6 | 8,6 | 7,5 | 6,6 |
+| rose | #e28d88 | 7,1 | 6,2 | 5,4 |
+| raised (nouveau, fond) | #22312d | | | |
+
+  `faint` sert aux libellés tertiaires (unités, en-têtes de colonnes), jamais sur `raised`.
+
+- **Surfaces** : trois niveaux seulement. Encre pour le fond, surface pour la barre latérale et le tiroir, surélevé pour le survol et la ligne sélectionnée. Pas d'ombre.
+- **Portraits** : 32 px dans les lignes, 24 px dans les compositions, 40 px dans le profil, coins de 6 px. Sans portrait chargé, une pastille avec l'initiale.
+- **Contrôles** : listes natives gardées (clavier, lecteurs d'écran, aucune dépendance), mais redessinées (`appearance: none`, chevron SVG, bordure `border-strong` à 3,7:1). Contrôle segmenté (boutons radio natifs) pour les choix de deux à quatre options.
+- **Mouvement** : une animation par vue au plus, l'entrée du contenu (160 ms, expo.out), déjà en place. Le survol change la couleur sans transition de taille. `prefers-reduced-motion` coupe tout.
+
+### Coque
+
+- Titre de vue en 22 px sur une seule ligne, phrase d'aide en dessous en `muted`. On récupère environ 70 px.
+- Barre latérale : indicateur actif en barre jade de 2 px, raccourcis en `faint`. En bas, le compte actif (nom Steam si connu, sinon identifiant) et l'état de l'import, qui remplacent la barre d'état du bas.
+
+### Vues, dans l'ordre de réalisation
+
+1. **Matchs** (vitrine du nouveau système) : lignes à trois niveaux, groupes par jour avec bilan, barre de filtres compacte, tiroir avec en-tête à portrait et compositions avec portraits.
+2. **Vue d'ensemble** : profil en tête (chiffres clés en Fraunces, intervalle sous le taux), héros principaux (portrait, matchs, taux et intervalle en barre), 20 derniers résultats, puis l'import, plus discret.
+3. **Meta** : synthèse compacte en tête. Les signaux, s'il y en a, sont mis en avant au-dessus du tableau. Colonne « Statut » remplacée par un marqueur dans la ligne : « Signal » écrit en couleur, sinon rien de répété, et la légende dit que les autres lignes sont exploratoires. Graphe en forêt plus large, avec graduations en en-tête.
+4. **Lab** : mêmes contrôles et même tableau, panneau de requête sur fond `surface`.
+
+Chaque étape est vérifiée dans l'appli réelle sous Linux (captures), puis montrée à josselin avant la suivante.
+
+### Vérifications à chaque étape
+
+- Contrastes recalculés pour toute nouvelle couleur (script, pas à l'œil).
+- Parcours au clavier de la vue : ordre de focus, focus visible, tiroir fermable par Échap.
+- Lint, types, tests existants verts.

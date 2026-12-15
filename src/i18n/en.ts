@@ -245,6 +245,7 @@ export const en: Dictionary = {
       netWorth: 'Souls',
       duration: 'Duration',
       badge: 'Average badge',
+      time: 'Time',
     },
     outcome: {
       win: 'Win',
@@ -261,6 +262,7 @@ export const en: Dictionary = {
       result: 'Result',
       allResults: 'All',
       otherResults: 'Other (abandons, penalties…)',
+      otherShort: 'Other',
       mode: 'Mode',
       normal: 'Normal',
       allModes: 'All',
@@ -282,6 +284,13 @@ export const en: Dictionary = {
     noPlayers: 'Lineup unknown: the API does not have it for this match.',
     bansUnknown: 'Bans unknown for this match.',
     noBans: 'No hero banned.',
+    day: (wins: string, losses: string, others: string) =>
+      `${wins} W · ${losses} L${others === '0' ? '' : ` · ${others} other`}`,
+    dayLabel: (wins: string, losses: string) => `${wins} wins, ${losses} losses`,
+    kdaRatio: (v: string) => `KDA ${v}`,
+    deathless: 'no deaths',
+    perMin: (v: string) => `${v} /min`,
+    teamTotals: (kills: string, souls: string) => `${kills} kills · ${souls} souls`,
     bans: (list: string) => `Banned: ${list}.`,
   },
   meta: {
@@ -345,6 +354,13 @@ export const en: Dictionary = {
     fallbacks: (n: string) =>
       `${n} cases too rare were compared with the hero against all heroes, for lack of a sufficient baseline.`,
   },
-  status: { noProfile: 'No profile imported' },
+  status: {
+    noProfile: 'No profile imported',
+    account: 'Account',
+    running: 'Importing',
+    waiting: 'Tasks pending',
+    paused: 'Import paused',
+    error: 'Import stopped',
+  },
   shortcut: 'Shortcut',
 };

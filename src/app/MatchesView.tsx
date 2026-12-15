@@ -18,9 +18,12 @@ import {
   type MatchRow,
   type Participant,
 } from '../matches/data';
-import { scrollToShow, visibleRows } from '../matches/virtual';
+import { groupByDay } from '../matches/days';
+import { offsetsOf, scrollToShowAt, visibleRange } from '../matches/virtual';
 import { badgeLabel } from '../meta/heroes';
 import type { Drilldown } from './LabView';
+import { HeroPortrait } from './ui/HeroPortrait';
+import { Segmented } from './ui/Segmented';
 import { type Assets, useAssets } from './useAssets';
 import { appDb, type ImportState } from './useImport';
 import { useMatches } from './useMatches';
@@ -32,7 +35,6 @@ type Props = {
   onClearDrill: () => void;
 };
 
-const ROW_HEIGHT = 36;
 const OVERSCAN = 10;
 
 const locale = () => document.documentElement.lang || undefined;
@@ -55,6 +57,27 @@ const badgeText = (b: number | null, ranks: ReadonlyMap<number, string>) =>
   b === null || b <= 0 ? '–' : badgeLabel(b, ranks);
 const outcomeTone = (o: Outcome) =>
   o === 'win' ? 'text-jade' : o === 'loss' ? 'text-rose' : 'text-muted';
+/** Bande de résultat à gauche de la ligne, doublée du mot (la couleur ne porte rien seule). */
+const outcomeEdge = (o: Outcome) =>
+  o === 'win'
+    ? 'shadow-[inset_3px_0_0_var(--color-jade)]'
+    : o === 'loss'
+      ? 'shadow-[inset_3px_0_0_var(--color-rose)]'
+      : 'shadow-[inset_3px_0_0_var(--color-border-strong)]';
+const clock = (s: number) =>
+  new Date(s * 1000).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+/** « samedi 12 décembre », année ajoutée si ce n'est pas l'année en cours. */
+const dayTitle = (s: number) => {
+  const d = new Date(s * 1000);
+  const text = d.toLocaleDateString(locale(), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}),
+  });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+const thousands = (v: number) => `${num(Math.round(v / 100) / 10)}k`;
 
 export function MatchesView({ t, importState, drill, onClearDrill }: Props) {
   const version = useRef('');
@@ -126,7 +149,7 @@ function MatchesBody({
   };
 
   return (
-    <div className={`mt-8 grid gap-8 ${open ? 'grid-cols-[minmax(0,1fr)_20rem]' : 'grid-cols-1'}`}>
+    <div className={`mt-6 grid gap-8 ${open ? 'grid-cols-[minmax(0,1fr)_20rem]' : 'grid-cols-1'}`}>
       <div className="min-w-0">
         {drill ? (
           <div className="flex items-start justify-between gap-6">
@@ -136,11 +159,7 @@ function MatchesBody({
               </span>{' '}
               {drill.label}
             </p>
-            <button
-              type="button"
-              onClick={onClearDrill}
-              className="shrink-0 rounded border border-border-strong px-3 py-1.5 text-sm transition-colors duration-150 hover:bg-surface"
-            >
+            <button type="button" onClick={onClearDrill} className="btn shrink-0">
               {t.matches.clearLab}
             </button>
           </div>
@@ -153,7 +172,7 @@ function MatchesBody({
             assets={assets}
           />
         )}
-        <p className="mt-4 text-sm text-muted" role="status">
+        <p className="mt-4 text-xs text-muted" role="status">
           {t.matches.count(num(filtered.length), num(rows.length))}
         </p>
         <MatchTable
@@ -187,17 +206,15 @@ function Filters({
   assets: Assets;
 }) {
   const id = useId();
-  const select =
-    'mt-1 block rounded border border-border-strong bg-surface px-2 py-1.5 text-sm text-ivory';
   return (
-    <div className="flex flex-wrap gap-6">
+    <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
       <div>
-        <label htmlFor={`${id}-hero`} className="text-xs text-muted">
+        <label htmlFor={`${id}-hero`} className="field-label">
           {t.matches.filter.hero}
         </label>
         <select
           id={`${id}-hero`}
-          className={select}
+          className="field-select min-w-44"
           value={filters.hero ?? ''}
           onChange={(e) =>
             onChange({ ...filters, hero: e.target.value === '' ? null : Number(e.target.value) })
@@ -211,41 +228,32 @@ function Filters({
           ))}
         </select>
       </div>
-      <div>
-        <label htmlFor={`${id}-result`} className="text-xs text-muted">
-          {t.matches.filter.result}
-        </label>
-        <select
-          id={`${id}-result`}
-          className={select}
-          value={filters.result}
-          onChange={(e) =>
-            onChange({ ...filters, result: e.target.value as MatchFilters['result'] })
-          }
-        >
-          <option value="all">{t.matches.filter.allResults}</option>
-          <option value="win">{t.matches.outcome.win}</option>
-          <option value="loss">{t.matches.outcome.loss}</option>
-          <option value="other">{t.matches.filter.otherResults}</option>
-        </select>
-      </div>
-      <div>
-        <label htmlFor={`${id}-mode`} className="text-xs text-muted">
-          {t.matches.filter.mode}
-        </label>
-        <select
-          id={`${id}-mode`}
-          className={select}
-          value={filters.mode}
-          onChange={(e) => onChange({ ...filters, mode: e.target.value as MatchFilters['mode'] })}
-        >
-          <option value="normal">{t.matches.filter.normal}</option>
-          <option value="all">{t.matches.filter.allModes}</option>
-        </select>
-      </div>
+      <Segmented
+        label={t.matches.filter.result}
+        value={filters.result}
+        onChange={(result) => onChange({ ...filters, result })}
+        options={[
+          { value: 'all', label: t.matches.filter.allResults },
+          { value: 'win', label: t.matches.outcome.win },
+          { value: 'loss', label: t.matches.outcome.loss },
+          { value: 'other', label: t.matches.filter.otherShort },
+        ]}
+      />
+      <Segmented
+        label={t.matches.filter.mode}
+        value={filters.mode}
+        onChange={(mode) => onChange({ ...filters, mode })}
+        options={[
+          { value: 'normal', label: t.matches.filter.normal },
+          { value: 'all', label: t.matches.filter.allModes },
+        ]}
+      />
     </div>
   );
 }
+
+const ROW_H = 52;
+const DAY_H = 40;
 
 function MatchTable({
   t,
@@ -259,7 +267,7 @@ function MatchTable({
   rows: MatchRow[];
   assets: Assets;
   selected: number | null;
-  /** Tiroir ouvert : seules date, héros et résultat restent (le reste est dans le tiroir). */
+  /** Tiroir ouvert : héros, résultat et K/D/A seulement (le reste est dans le tiroir). */
   compact: boolean;
   onOpen: (row: MatchRow, from: HTMLElement) => void;
 }) {
@@ -268,6 +276,20 @@ function MatchTable({
   const [viewport, setViewport] = useState(600);
   const [active, setActive] = useState(0);
   const pendingFocus = useRef<number | null>(null);
+
+  // En-têtes de jour et lignes de match, hauteurs fixes par type.
+  const { items, offsets, itemOf } = useMemo(() => {
+    const items = groupByDay(rows);
+    const itemOf: number[] = [];
+    items.forEach((it, i) => {
+      if (it.kind === 'match') itemOf[it.index] = i;
+    });
+    return {
+      items,
+      offsets: offsetsOf(items.map((it) => (it.kind === 'day' ? DAY_H : ROW_H))),
+      itemOf,
+    };
+  }, [rows]);
 
   useEffect(() => {
     const el = scroller.current;
@@ -284,8 +306,9 @@ function MatchTable({
     if (scroller.current) scroller.current.scrollTop = 0;
   }, [rows]);
 
-  const columns = compact ? 3 : 7;
-  const { start, end } = visibleRows(scrollTop, viewport, ROW_HEIGHT, rows.length, OVERSCAN);
+  const columns = compact ? 3 : 6;
+  const { start, end } = visibleRange(offsets, scrollTop, viewport, OVERSCAN);
+  const total = offsets[offsets.length - 1] ?? 0;
 
   // La ligne ciblée au clavier est rendue au tour suivant : le focus suit alors.
   useEffect(() => {
@@ -306,14 +329,16 @@ function MatchTable({
       const target = Math.max(0, Math.min(rows.length - 1, index));
       setActive(target);
       pendingFocus.current = target;
-      const top = scrollToShow(target, el.scrollTop, el.clientHeight - ROW_HEIGHT, ROW_HEIGHT);
+      // L'en-tête collant des colonnes masque le haut : on le retranche.
+      const item = itemOf[target] ?? 0;
+      const top = scrollToShowAt(offsets, item, el.scrollTop, el.clientHeight - HEAD_H);
       if (top !== el.scrollTop) el.scrollTop = top;
     },
-    [rows.length],
+    [rows.length, itemOf, offsets],
   );
 
   const onKey = (e: KeyboardEvent<HTMLTableSectionElement>) => {
-    const page = Math.max(1, Math.floor(viewport / ROW_HEIGHT) - 1);
+    const page = Math.max(1, Math.floor(viewport / ROW_H) - 1);
     const moves: Record<string, number> = {
       ArrowDown: active + 1,
       ArrowUp: active - 1,
@@ -335,119 +360,169 @@ function MatchTable({
     }
   };
 
-  const th = 'sticky top-0 z-10 h-9 bg-ink py-2 pr-4 text-left text-xs font-normal text-muted';
+  const th = 'sticky top-0 z-10 h-8 bg-ink pr-4 text-left text-xs font-normal text-faint';
+  const before = offsets[start] ?? 0;
+  const after = total - (offsets[end] ?? total);
   return (
     <div
       ref={scroller}
       onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
-      className="mt-3 h-[calc(100vh-21rem)] min-h-64 overflow-y-auto border-t border-border"
+      className="mt-3 h-[calc(100vh-12.75rem)] min-h-64 overflow-y-auto"
     >
-      <table className="w-full table-fixed border-collapse" aria-rowcount={rows.length + 1}>
+      <table className="w-full table-fixed border-collapse" aria-rowcount={items.length + 1}>
         <caption className="sr-only">{t.matches.caption}</caption>
+        {/* Fenêtre large : le héros garde une largeur fixe et la colonne du badge
+            prend le reste, pour que les chiffres restent près du portrait. */}
         <colgroup>
-          <col className="w-36" />
-          <col />
-          <col className="w-24" />
+          <col className={compact ? undefined : 'w-60'} />
+          <col className="w-28" />
+          <col className="w-32" />
           {!compact && (
             <>
-              <col className="w-28" />
-              <col className="w-24" />
+              <col className="w-32" />
+              <col />
               <col className="w-20" />
-              <col className="w-36" />
             </>
           )}
         </colgroup>
         <thead>
-          <tr aria-rowindex={1}>
-            <th scope="col" className={th}>
-              {t.matches.col.date}
-            </th>
-            <th scope="col" className={th}>
+          <tr aria-rowindex={1} className="shadow-[inset_0_-1px_0_var(--color-border)]">
+            <th scope="col" className={`${th} pl-4`}>
               {t.matches.col.hero}
             </th>
             <th scope="col" className={th}>
               {t.matches.col.result}
             </th>
+            <th scope="col" className={`${th} text-right`}>
+              {t.matches.col.kda}
+            </th>
             {!compact && (
               <>
                 <th scope="col" className={`${th} text-right`}>
-                  {t.matches.col.kda}
-                </th>
-                <th scope="col" className={`${th} text-right`}>
                   {t.matches.col.netWorth}
                 </th>
-                <th scope="col" className={`${th} text-right`}>
-                  {t.matches.col.duration}
-                </th>
-                <th scope="col" className={`${th} pl-4`}>
+                <th scope="col" className={`${th} pl-6`}>
                   {t.matches.col.badge}
+                </th>
+                <th scope="col" className={`${th} text-right`}>
+                  {t.matches.col.time}
                 </th>
               </>
             )}
           </tr>
         </thead>
         <tbody onKeyDown={onKey}>
-          {start > 0 && <Spacer height={start * ROW_HEIGHT} columns={columns} />}
-          {rows.slice(start, end).map((row, i) => {
-            const index = start + i;
+          {before > 0 && <Spacer height={before} columns={columns} />}
+          {items.slice(start, end).map((item, i) => {
+            const rowIndex = start + i + 2;
+            if (item.kind === 'day') {
+              const s = item.summary;
+              return (
+                <tr key={`d${s.day}`} aria-rowindex={rowIndex} className="h-10 align-bottom">
+                  <th
+                    scope="colgroup"
+                    colSpan={columns}
+                    className="pb-2 pl-4 text-left text-[13px] font-medium"
+                  >
+                    {dayTitle(s.day)}
+                    <span className="ml-3 font-normal text-muted">
+                      <span aria-hidden="true">
+                        {t.matches.day(num(s.wins), num(s.losses), num(s.others))}
+                      </span>
+                      <span className="sr-only">
+                        {t.matches.dayLabel(num(s.wins), num(s.losses))}
+                      </span>
+                    </span>
+                  </th>
+                </tr>
+              );
+            }
+            const { row, index } = item;
             const hero = assets.heroes.get(row.heroId);
+            const isSelected = selected === row.matchId;
             return (
               <tr
                 key={row.matchId}
                 data-index={index}
-                aria-rowindex={index + 2}
-                aria-selected={selected === row.matchId}
+                aria-rowindex={rowIndex}
+                aria-selected={isSelected}
                 tabIndex={index === active ? 0 : -1}
                 onClick={(e) => {
                   setActive(index);
                   onOpen(row, e.currentTarget);
                 }}
                 onFocus={() => setActive(index)}
-                className={`h-9 cursor-pointer border-b border-border transition-colors duration-150 hover:bg-surface/60 ${
-                  selected === row.matchId ? 'bg-surface' : ''
+                className={`h-[52px] cursor-pointer border-t border-border transition-colors duration-150 focus-visible:-outline-offset-2 ${
+                  isSelected ? 'bg-raised' : 'hover:bg-surface'
                 }`}
               >
-                <td className="truncate pr-4 text-muted">{dateTime(row.startTime)}</td>
-                <td className="truncate pr-4">
-                  <span className="flex items-center gap-2">
-                    {hero?.icon ? (
-                      <img
-                        src={hero.icon}
-                        alt=""
-                        width={20}
-                        height={20}
-                        className="size-5 rounded-sm"
-                      />
-                    ) : (
-                      <span className="size-5 rounded-sm bg-surface" aria-hidden="true" />
-                    )}
-                    <span className="truncate">
+                <td className={`truncate pr-4 pl-4 ${outcomeEdge(row.outcome)}`}>
+                  <span className="flex items-center gap-3">
+                    <HeroPortrait hero={hero} />
+                    <span className="truncate text-[15px] font-medium">
                       {hero?.name ?? t.meta.unknownHero(String(row.heroId))}
                     </span>
                   </span>
                 </td>
-                <td className={`truncate pr-4 ${outcomeTone(row.outcome)}`}>
-                  {t.matches.outcome[row.outcome]}
+                <td className="pr-4 leading-tight">
+                  <span className={`block text-[13px] font-medium ${outcomeTone(row.outcome)}`}>
+                    {t.matches.outcome[row.outcome]}
+                  </span>
+                  <span className="block text-xs text-muted">{duration(row.durationS)}</span>
+                </td>
+                <td className="pr-4 text-right leading-tight">
+                  <span className="block text-[15px] font-semibold tracking-[-0.01em]">
+                    {row.kills}
+                    <Slash />
+                    {row.deaths}
+                    <Slash />
+                    {row.assists}
+                  </span>
+                  <span className="block text-xs text-muted">{ratio(t, row)}</span>
                 </td>
                 {!compact && (
                   <>
-                    <td className="pr-4 text-right">{kda(row.kills, row.deaths, row.assists)}</td>
-                    <td className="pr-4 text-right">{num(row.netWorth)}</td>
-                    <td className="pr-4 text-right">{duration(row.durationS)}</td>
-                    <td className="truncate pl-4 text-muted">
+                    <td className="pr-4 text-right leading-tight">
+                      <span className="block text-[13px]">{num(row.netWorth)}</span>
+                      <span className="block text-xs text-muted">
+                        {t.matches.perMin(
+                          num(Math.round((row.netWorth * 60) / Math.max(1, row.durationS))),
+                        )}
+                      </span>
+                    </td>
+                    <td className="truncate pr-4 pl-6 text-[13px] text-muted">
                       {badgeText(row.averageBadge, assets.ranks)}
+                    </td>
+                    <td className="pr-4 text-right text-[13px] text-muted">
+                      {clock(row.startTime)}
                     </td>
                   </>
                 )}
               </tr>
             );
           })}
-          {end < rows.length && (
-            <Spacer height={(rows.length - end) * ROW_HEIGHT} columns={columns} />
-          )}
+          {after > 0 && <Spacer height={after} columns={columns} />}
         </tbody>
       </table>
     </div>
+  );
+}
+
+const HEAD_H = 32;
+
+/** Séparateur discret du K/D/A : le chiffre reste le point d'entrée. */
+function Slash() {
+  return <span className="px-1 font-normal text-faint">/</span>;
+}
+
+/** KDA du match ; sans mort, on le dit au lieu d'afficher un infini. */
+function ratio(t: Dictionary, r: { kills: number; deaths: number; assists: number }) {
+  if (r.deaths === 0) return t.matches.deathless;
+  return t.matches.kdaRatio(
+    ((r.kills + r.assists) / r.deaths).toLocaleString(locale(), {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }),
   );
 }
 
@@ -507,39 +582,46 @@ function MatchDrawer({
           onClose();
         }
       }}
-      className="view-enter h-[calc(100vh-14rem)] min-h-64 overflow-y-auto border-l border-border pl-6"
+      className="view-enter fixed top-0 right-0 bottom-0 z-20 w-[22rem] overflow-y-auto border-l border-border bg-surface px-6 py-6"
     >
-      <div className="flex items-start justify-between gap-4">
-        <h2
-          id={titleId}
-          ref={heading}
-          tabIndex={-1}
-          className="font-display text-2xl font-semibold tracking-[-0.02em]"
-        >
-          {hero?.name ?? t.meta.unknownHero(String(row.heroId))}
-        </h2>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-keyshortcuts="Escape"
-          className="rounded border border-border-strong px-2.5 py-1 text-sm transition-colors duration-150 hover:bg-surface"
-        >
+      <div className="flex items-start gap-4">
+        <HeroPortrait hero={hero} size="lg" />
+        <div className="min-w-0 flex-1">
+          <h2
+            id={titleId}
+            ref={heading}
+            tabIndex={-1}
+            className="truncate font-display text-2xl font-semibold tracking-[-0.02em]"
+          >
+            {hero?.name ?? t.meta.unknownHero(String(row.heroId))}
+          </h2>
+          <p className="text-[13px]">
+            <span className={`font-medium ${outcomeTone(row.outcome)}`}>
+              {t.matches.outcome[row.outcome]}
+            </span>
+            <span className="text-muted">
+              {' · '}
+              {dateTime(row.startTime)}
+            </span>
+          </p>
+          {row.derived && <p className="text-xs text-muted">{t.matches.derived}</p>}
+        </div>
+        <button type="button" onClick={onClose} aria-keyshortcuts="Escape" className="btn shrink-0">
           {t.matches.close}
         </button>
       </div>
-      <p className={`mt-1 ${outcomeTone(row.outcome)}`}>
-        {t.matches.outcome[row.outcome]}
-        {row.derived && <span className="text-muted"> · {t.matches.derived}</span>}
-      </p>
-      <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm">
-        <dt className="text-muted">{t.matches.col.date}</dt>
-        <dd>{dateTime(row.startTime)}</dd>
-        <dt className="text-muted">{t.matches.col.duration}</dt>
-        <dd>{duration(row.durationS)}</dd>
-        <dt className="text-muted">{t.matches.col.kda}</dt>
-        <dd>{kda(row.kills, row.deaths, row.assists)}</dd>
-        <dt className="text-muted">{t.matches.col.netWorth}</dt>
-        <dd>{num(row.netWorth)}</dd>
+
+      <dl className="mt-6 grid grid-cols-3 gap-x-4 border-y border-border py-4">
+        <Stat
+          label={t.matches.col.kda}
+          value={kda(row.kills, row.deaths, row.assists)}
+          detail={ratio(t, row)}
+        />
+        <Stat label={t.matches.col.netWorth} value={num(row.netWorth)} />
+        <Stat label={t.matches.col.duration} value={duration(row.durationS)} />
+      </dl>
+
+      <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-[13px]">
         <dt className="text-muted">{t.matches.col.badge}</dt>
         <dd>{badgeText(row.averageBadge, assets.ranks)}</dd>
         {detail?.averageBadgeTeams.some((b) => b !== null && b > 0) && (
@@ -550,16 +632,18 @@ function MatchDrawer({
         )}
         <dt className="text-muted">{t.matches.matchId}</dt>
         <dd>{row.matchId}</dd>
+        <dt className="text-muted">{t.matches.available}</dt>
+        <dd>
+          <ul className="flex flex-wrap gap-x-3">
+            {available.map(([label, ok]) => (
+              <li key={label} className={ok ? '' : 'text-faint line-through'}>
+                {label}
+                <span className="sr-only"> : {ok ? t.matches.yes : t.matches.no}</span>
+              </li>
+            ))}
+          </ul>
+        </dd>
       </dl>
-
-      <h3 className="mt-6 text-sm font-medium">{t.matches.available}</h3>
-      <ul className="mt-2 text-sm">
-        {available.map(([label, ok]) => (
-          <li key={label} className={ok ? '' : 'text-muted'}>
-            {label} : {ok ? t.matches.yes : t.matches.no}
-          </li>
-        ))}
-      </ul>
 
       {detail && detail.teams.length > 0 && (
         <>
@@ -580,11 +664,11 @@ function MatchDrawer({
         </>
       )}
       {detail && detail.teams.length === 0 && (
-        <p className="mt-6 text-sm text-muted">{t.matches.noPlayers}</p>
+        <p className="mt-6 text-[13px] text-muted">{t.matches.noPlayers}</p>
       )}
 
       {detail && (
-        <p className="mt-6 text-sm text-muted">
+        <p className="mt-6 text-[13px] text-muted">
           {detail.bans === null
             ? t.matches.bansUnknown
             : detail.bans.length === 0
@@ -595,6 +679,16 @@ function MatchDrawer({
         </p>
       )}
     </aside>
+  );
+}
+
+function Stat({ label, value, detail }: { label: string; value: string; detail?: string }) {
+  return (
+    <div>
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="mt-0.5 text-lg font-semibold tracking-[-0.01em]">{value}</dd>
+      {detail && <dd className="text-xs text-muted">{detail}</dd>}
+    </div>
   );
 }
 
@@ -611,18 +705,25 @@ function TeamTable({
   assets: Assets;
   me: MatchRow;
 }) {
+  const kills = players.reduce((s, p) => s + p.kills, 0);
+  const souls = players.reduce((s, p) => s + p.netWorth, 0);
   return (
-    <table className="mt-6 w-full table-fixed border-collapse text-sm">
-      <caption className="mb-2 text-left font-medium">{title}</caption>
-      <thead className="text-xs text-muted">
-        <tr className="border-b border-border">
-          <th scope="col" className="py-1.5 pr-2 text-left font-normal">
+    <table className="mt-6 w-full table-fixed border-collapse text-[13px]">
+      <caption className="mb-1.5 text-left">
+        <span className="font-medium">{title}</span>
+        <span className="ml-2 text-xs text-muted">
+          {t.matches.teamTotals(num(kills), thousands(souls))}
+        </span>
+      </caption>
+      <thead className="text-xs text-faint">
+        <tr>
+          <th scope="col" className="pb-1 pr-2 text-left font-normal">
             {t.matches.col.hero}
           </th>
-          <th scope="col" className="w-24 py-1.5 pr-2 text-right font-normal">
+          <th scope="col" className="w-24 pb-1 pr-2 text-right font-normal">
             {t.matches.col.kda}
           </th>
-          <th scope="col" className="w-16 py-1.5 text-right font-normal">
+          <th scope="col" className="w-14 pb-1 text-right font-normal">
             {t.matches.col.netWorth}
           </th>
         </tr>
@@ -630,14 +731,20 @@ function TeamTable({
       <tbody>
         {players.map((p) => {
           const isMe = p.heroId === me.heroId && p.team === me.team;
+          const hero = assets.heroes.get(p.heroId);
           return (
-            <tr key={p.playerSlot} className="border-b border-border">
-              <th scope="row" className="truncate py-1.5 pr-2 text-left font-normal">
-                {assets.heroes.get(p.heroId)?.name ?? t.meta.unknownHero(String(p.heroId))}
-                {isMe && <span className="text-muted"> · {t.matches.you}</span>}
+            <tr key={p.playerSlot} className={`border-t border-border ${isMe ? 'bg-raised' : ''}`}>
+              <th scope="row" className="h-9 truncate pr-2 pl-1 text-left font-normal">
+                <span className="flex items-center gap-2">
+                  <HeroPortrait hero={hero} size="sm" />
+                  <span className="truncate">
+                    {hero?.name ?? t.meta.unknownHero(String(p.heroId))}
+                    {isMe && <span className="text-muted"> · {t.matches.you}</span>}
+                  </span>
+                </span>
               </th>
-              <td className="py-1.5 pr-2 text-right">{kda(p.kills, p.deaths, p.assists)}</td>
-              <td className="py-1.5 text-right">{num(Math.round(p.netWorth / 100) / 10)}k</td>
+              <td className="pr-2 text-right">{kda(p.kills, p.deaths, p.assists)}</td>
+              <td className="pr-1 text-right">{thousands(p.netWorth)}</td>
             </tr>
           );
         })}
