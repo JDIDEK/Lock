@@ -17,7 +17,7 @@ LockIQ est une application PC. L'objectif premier est une interface extrêmement
 ## Critique
 
 - Le surcoût de Tauri, c'est le Rust. On le contient : le natif ne contient que le shell, la détection des comptes Steam et les plugins officiels. Toute la logique métier est en TypeScript.
-- WebView2 est un Chromium à jour sous Windows : aucune limite pratique pour notre usage. Le risque est sur Linux (WebKitGTK), d'où Linux en P1 avec des budgets mesurés séparément.
+- WebView2 est un Chromium à jour sous Windows : aucune limite pratique pour notre usage. Le risque est sur Linux (WebKitGTK), d'où Linux en P1 avec des budgets mesurés séparément.  *Révisé par l’ADR 0006 : Linux au même niveau que Windows.*
 
 ## Décision
 

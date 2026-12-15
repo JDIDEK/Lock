@@ -20,7 +20,7 @@ Date : 08/12/2026. Met en œuvre les §4 à §6 de `docs/01-methodologie-statist
 - **Paires rares masquées.** `min_matches` vaut 20 par défaut : les paires rares disparaissent de la réponse, ce qui sélectionne les cellules. On demande `min_matches=1`.
 - **Additivité.** Le filtre de badge porte sur le badge moyen du match. Vérifié : la somme des réponses badge par badge (111 à 116) égale exactement la réponse de la bande 111–116 (176 328 paires-matchs dans les deux cas). On peut donc télécharger **badge par badge et par mois**, puis construire n'importe quelle bande localement, sans nouvel appel.
 - **Je suis dans la population.** Mes propres matchs font partie de la référence. Au milieu du classement c'est négligeable (milliers de matchs par paire), mais à Eternus, avec 79 matchs par paire, 5 de mes matchs pèsent 6 % de la cellule et tirent l'attendu vers mon propre résultat : l'écart serait sous-estimé. **Correction exacte** : on retire mes matchs de la cellule, nₖ' = nₖ − mₖ et victoires' = victoiresₖ − mes victoiresₖ, calculés depuis la base locale.
-- **Effectifs.** Médiane par paire sur 30 jours, sans filtre de voie : 79 à Eternus, 2 701 à Emissary (71–76), 9 341 à Ritualist (41–46).
+- **Effectifs.** Médiane par paire sur 30 jours, sans filtre de voie : 79 à Eternus, 2 701 à Emissary (71–76), 9 341 à Sentinel (41–46).
 
 **Décision.**
 

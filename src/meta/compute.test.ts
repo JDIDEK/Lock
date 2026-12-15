@@ -8,7 +8,7 @@ import { createTestDriver } from '../db/test-driver';
 import { runBulkPlayersPass, runHistoryPass } from '../ingest/passes';
 import { ensureAccount } from '../ingest/store';
 import { computeMeta } from './compute';
-import { loadHeroes } from './heroes';
+import { badgeLabel, loadHeroes, loadRanks } from './heroes';
 
 const ACCOUNT = 1001;
 const NOW = 1_800_000_000_000; // janvier 2027 : les extraits (juillet 2026) sont dans l'année
@@ -96,6 +96,39 @@ describe('computeMeta de bout en bout', () => {
   });
 });
 
+describe('références : reprise après erreur', () => {
+  it('relance un 504 ou une coupure, abandonne sur un 4xx', async () => {
+    const { db, api } = await setup(1000);
+    let failures = 2;
+    const flaky = async (input: string) => {
+      if (new URL(input).pathname.includes('analytics') && failures-- > 0) {
+        if (failures === 1) return new Response('', { status: 504 });
+        throw new TypeError('Load failed');
+      }
+      return api.fetch(input);
+    };
+    const waits: number[] = [];
+    const sleep = async (ms: number) => {
+      waits.push(ms);
+    };
+    const result = await computeMeta(db, ACCOUNT, 'enemy', {
+      now: NOW,
+      fetch: flaky,
+      sleep,
+      days: 365,
+    });
+    expect(result.groups.length).toBeGreaterThan(0);
+    // Les deux premières requêtes (lancées ensemble) échouent une fois chacune.
+    expect(waits).toEqual([2000, 2000]);
+
+    const refused = async () => new Response('', { status: 400 });
+    const fresh = await setup(1000);
+    await expect(
+      computeMeta(fresh.db, ACCOUNT, 'enemy', { now: NOW, fetch: refused, sleep, days: 365 }),
+    ).rejects.toThrow();
+  });
+});
+
 describe('loadHeroes', () => {
   it('garde nom et portrait, puis sert le cache même hors ligne', async () => {
     const db = createDb(createTestDriver());
@@ -123,5 +156,16 @@ describe('loadHeroes', () => {
     expect((await loadHeroes(db, { now: later, fetch: offline })).get(1)?.name).toBe('Infernus');
     await loadHeroes(db, { now: NOW + 1000, fetch: online });
     expect(calls).toBe(1);
+  });
+});
+
+describe('rangs', () => {
+  it('nomme un badge par son palier et son sous-rang', async () => {
+    const db = createDb(createTestDriver());
+    const fetch = async () =>
+      new Response(JSON.stringify([{ tier: 7, name: 'Emissary' }, { tier: 'x' }]), { status: 200 });
+    const ranks = await loadRanks(db, { now: NOW, fetch });
+    expect(badgeLabel(74, ranks)).toBe('Emissary 4');
+    expect(badgeLabel(116, ranks)).toBe('116');
   });
 });

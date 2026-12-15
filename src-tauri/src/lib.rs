@@ -1,10 +1,14 @@
 mod db;
+mod platform;
+mod smoke;
 mod steam;
 
 use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    platform::apply();
+    smoke::arm_timeout();
     tauri::Builder::default()
         // Une seule instance : une deuxième ouverture ramène la fenêtre existante.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -35,7 +39,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             db::db_query,
             db::db_batch,
-            steam::steam_login_users
+            steam::steam_login_users,
+            smoke::smoke_mode,
+            smoke::smoke_report
         ])
         .run(tauri::generate_context!())
         .expect("échec du lancement de LockIQ");

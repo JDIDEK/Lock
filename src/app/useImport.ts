@@ -48,6 +48,7 @@ export function useImport() {
     isTauri() ? { status: 'loading' } : { status: 'unavailable' },
   );
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestActivity = useRef<string | null>(null);
 
   const refresh = useCallback(async (activity?: string | null, error?: string | null) => {
     const { db } = await connect();
@@ -71,7 +72,10 @@ export function useImport() {
     let unsubscribe: (() => void) | undefined;
     void connect().then(({ importer }) => {
       unsubscribe = importer.onEvent((event) => {
+        // La tâche en cours est suivie à chaque événement : un `job_started` reçu
+        // pendant l'attente du minuteur ne doit pas être perdu.
         const activity = activityOf(event);
+        if (activity !== undefined) latestActivity.current = activity;
         const error = event.type === 'crashed' ? event.error : undefined;
         // Au plus une relecture de la couverture toutes les 500 ms pendant l'import.
         if (event.type === 'idle' || event.type === 'crashed') {
@@ -79,7 +83,7 @@ export function useImport() {
         } else if (!refreshTimer.current) {
           refreshTimer.current = setTimeout(() => {
             refreshTimer.current = null;
-            void refresh(activity);
+            void refresh(latestActivity.current);
           }, 500);
         }
       });

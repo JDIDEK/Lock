@@ -1,4 +1,5 @@
-// Noms et portraits des héros (assets de l'API), gardés en cache compact.
+// Assets de l'API (noms et portraits des héros, noms des rangs), gardés en
+// cache compact dans `ref_cache` et relus une fois par semaine.
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { apiGet, type Fetch } from '../api/client';
@@ -12,10 +13,48 @@ export interface Hero {
   icon: string | null;
 }
 
-const ROUTE = '/v1/assets/heroes';
-const PARAMS = '{}';
-/** Les héros changent avec les patchs : une relecture par semaine suffit. */
+/** Les assets changent avec les patchs : une relecture par semaine suffit. */
 const MAX_AGE_MS = 7 * 86_400_000;
+const PARAMS = '{}';
+
+type AssetOptions = { now?: number; fetch?: Fetch };
+
+/** Lit un asset en cache, le télécharge s'il est absent ou périmé ; hors ligne, garde le cache. */
+async function cachedAsset<T>(
+  db: Db,
+  route: string,
+  parse: (body: unknown[]) => T[],
+  options: AssetOptions,
+): Promise<T[]> {
+  const now = options.now ?? Date.now();
+  const cached = await db
+    .select()
+    .from(refCache)
+    .where(and(eq(refCache.route, route), eq(refCache.params, PARAMS)))
+    .get();
+  if (cached && now - cached.fetchedAt * 1000 < MAX_AGE_MS) return JSON.parse(cached.body) as T[];
+  try {
+    const response = await apiGet(route, {}, options.fetch ? { fetch: options.fetch } : {});
+    const items = parse(Array.isArray(response.body) ? response.body : []);
+    const row = {
+      route,
+      params: PARAMS,
+      fetchedAt: Math.floor(now / 1000),
+      body: JSON.stringify(items),
+    };
+    await db
+      .insert(refCache)
+      .values(row)
+      .onConflictDoUpdate({
+        target: [refCache.route, refCache.params],
+        set: { fetchedAt: row.fetchedAt, body: row.body },
+      });
+    return items;
+  } catch {
+    // Hors ligne : un cache périmé vaut mieux que des numéros.
+    return cached ? (JSON.parse(cached.body) as T[]) : [];
+  }
+}
 
 const heroAsset = z.object({
   id: z.number(),
@@ -23,26 +62,12 @@ const heroAsset = z.object({
   images: z.object({ icon_image_small_webp: z.string().url().optional() }).optional(),
 });
 
-export async function loadHeroes(
-  db: Db,
-  options: { now?: number; fetch?: Fetch } = {},
-): Promise<Map<number, Hero>> {
-  const now = options.now ?? Date.now();
-  const cached = await db
-    .select()
-    .from(refCache)
-    .where(and(eq(refCache.route, ROUTE), eq(refCache.params, PARAMS)))
-    .get();
-  let heroes: Hero[] | null =
-    cached && now - cached.fetchedAt * 1000 < MAX_AGE_MS
-      ? (JSON.parse(cached.body) as Hero[])
-      : null;
-
-  if (!heroes) {
-    try {
-      const response = await apiGet(ROUTE, {}, options.fetch ? { fetch: options.fetch } : {});
-      const list = Array.isArray(response.body) ? response.body : [];
-      heroes = list.flatMap((raw) => {
+export async function loadHeroes(db: Db, options: AssetOptions = {}): Promise<Map<number, Hero>> {
+  const heroes = await cachedAsset(
+    db,
+    '/v1/assets/heroes',
+    (list) =>
+      list.flatMap((raw) => {
         const r = heroAsset.safeParse(raw);
         return r.success
           ? [
@@ -53,24 +78,31 @@ export async function loadHeroes(
               },
             ]
           : [];
-      });
-      const row = {
-        route: ROUTE,
-        params: PARAMS,
-        fetchedAt: Math.floor(now / 1000),
-        body: JSON.stringify(heroes),
-      };
-      await db
-        .insert(refCache)
-        .values(row)
-        .onConflictDoUpdate({
-          target: [refCache.route, refCache.params],
-          set: { fetchedAt: row.fetchedAt, body: row.body },
-        });
-    } catch {
-      // Hors ligne : un cache périmé vaut mieux que des numéros.
-      heroes = cached ? (JSON.parse(cached.body) as Hero[]) : [];
-    }
-  }
+      }),
+    options,
+  );
   return new Map(heroes.map((h) => [h.id, h]));
+}
+
+const rankAsset = z.object({ tier: z.number(), name: z.string() });
+
+/** Noms des paliers de rang (0 à 11). Un badge vaut palier × 10 + sous-rang. */
+export async function loadRanks(db: Db, options: AssetOptions = {}): Promise<Map<number, string>> {
+  const ranks = await cachedAsset(
+    db,
+    '/v1/assets/ranks',
+    (list) =>
+      list.flatMap((raw) => {
+        const r = rankAsset.safeParse(raw);
+        return r.success ? [{ tier: r.data.tier, name: r.data.name }] : [];
+      }),
+    options,
+  );
+  return new Map(ranks.map((r) => [r.tier, r.name]));
+}
+
+/** « Emissary 4 » ; le numéro seul si le nom du palier est inconnu. */
+export function badgeLabel(badge: number, ranks: ReadonlyMap<number, string>): string {
+  const name = ranks.get(Math.floor(badge / 10));
+  return name ? `${name} ${badge % 10}` : String(badge);
 }
