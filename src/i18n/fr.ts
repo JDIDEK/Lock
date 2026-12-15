@@ -238,6 +238,7 @@ export const fr = {
       netWorth: 'Âmes',
       duration: 'Durée',
       badge: 'Badge moyen',
+      time: 'Heure',
     },
     outcome: {
       win: 'Victoire',
@@ -254,6 +255,7 @@ export const fr = {
       result: 'Résultat',
       allResults: 'Tous',
       otherResults: 'Autres (abandons, pénalités…)',
+      otherShort: 'Autres',
       mode: 'Mode',
       normal: 'Normal',
       allModes: 'Tous',
@@ -280,6 +282,13 @@ export const fr = {
     noPlayers: 'Composition inconnue : l’API ne l’a pas pour ce match.',
     bansUnknown: 'Bans inconnus pour ce match.',
     noBans: 'Aucun héros banni.',
+    day: (wins: string, losses: string, others: string) =>
+      `${wins} V · ${losses} D${others === '0' ? '' : ` · ${others} autres`}`,
+    dayLabel: (wins: string, losses: string) => `${wins} victoires, ${losses} défaites`,
+    kdaRatio: (v: string) => `KDA ${v}`,
+    deathless: 'sans mort',
+    perMin: (v: string) => `${v} /min`,
+    teamTotals: (kills: string, souls: string) => `${kills} kills · ${souls} âmes`,
     bans: (list: string) => `Bannis : ${list}.`,
   },
   meta: {
@@ -344,7 +353,14 @@ export const fr = {
     fallbacks: (n: string) =>
       `${n} cas trop rares comparés au héros face à tous les héros, faute de référence suffisante.`,
   },
-  status: { noProfile: 'Aucun profil importé' },
+  status: {
+    noProfile: 'Aucun profil importé',
+    account: 'Compte',
+    running: 'Import en cours',
+    waiting: 'Tâches en attente',
+    paused: 'Import en pause',
+    error: 'Import arrêté',
+  },
   shortcut: 'Raccourci',
 } as const;
 

@@ -10,6 +10,8 @@
   --color-border-strong: #6b8176; /* contours de composants (3,7:1) */
   --color-ivory: #f4ebdd;
   --color-muted: #a4b3aa;
+  --color-faint: #7f9188; /* texte tertiaire : 5,4:1 sur encre, 4,6:1 sur surface, jamais sur raised */
+  --color-raised: #22312d; /* survol et sélection */
   --color-jade: #78c3a6;
   --color-copper: #d7ad70;
   --color-rose: #e28d88;
@@ -45,6 +47,54 @@
   ::selection {
     background: var(--color-jade);
     color: var(--color-ink);
+  }
+}
+
+@layer components {
+  /* Liste native redessinée : clavier et lecteurs d'écran intacts (ADR 0007). */
+  .field-select {
+    appearance: none;
+    height: 2rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    background: var(--color-surface)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a4b3aa' stroke-width='1.5'/%3E%3C/svg%3E")
+      no-repeat right 0.625rem center;
+    padding: 0 2rem 0 0.625rem;
+    color: var(--color-ivory);
+    font-size: 13px;
+  }
+  .field-select:hover {
+    background-color: var(--color-raised);
+  }
+  .field-select option {
+    background: var(--color-surface);
+    color: var(--color-ivory);
+  }
+
+  /* Bouton secondaire : contour, même hauteur que les listes. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    padding: 0 0.75rem;
+    font-size: 13px;
+    color: var(--color-ivory);
+    transition: background-color 150ms;
+  }
+  .btn:hover {
+    background: var(--color-raised);
+  }
+
+  /* Libellé de champ au-dessus d'un contrôle. */
+  .field-label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-size: 12px;
+    color: var(--color-muted);
   }
 }
 
