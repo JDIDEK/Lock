@@ -57,6 +57,18 @@ export const fr = {
     },
     crashed: 'L’import s’est arrêté : ',
   },
+  profile: {
+    title: 'Profil',
+    matches: 'Matchs exploitables',
+    winRate: 'Taux de victoire',
+    interval: (low: string, high: string) => `IC 95 % : ${low} à ${high}`,
+    kda3: 'Kills / morts / assists par match',
+    kda: 'KDA agrégé',
+    soulsPerMin: 'Âmes par minute',
+    scope:
+      'Mode normal, victoires et défaites, tout l’historique importé. Mêmes définitions que le Lab sans condition.',
+    none: 'Aucun match exploitable pour l’instant : le profil s’affichera après l’import.',
+  },
   coverage: {
     title: 'Couverture des données',
     matches: 'Matchs importés',

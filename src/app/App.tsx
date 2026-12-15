@@ -5,6 +5,7 @@ import { type Drilldown, LabView } from './LabView';
 import { MatchesView } from './MatchesView';
 import { MetaView } from './MetaView';
 import { currentView, initialNav, navReducer, PRIMARY_VIEWS, VIEWS, type View } from './navigation';
+import { ProfilePanel } from './ProfilePanel';
 import { useImport } from './useImport';
 
 type Props = { t: Dictionary };
@@ -70,6 +71,7 @@ export function App({ t, onReady }: Props & { onReady?: () => void }) {
               {t.nav.overview}
             </h1>
             <p className="mt-2 text-muted">{t.views.overview}</p>
+            {importState.status === 'ready' && <ProfilePanel t={t} state={importState} />}
             <ImportPanel
               t={t}
               state={importState}

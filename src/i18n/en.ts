@@ -58,6 +58,18 @@ export const en: Dictionary = {
     },
     crashed: 'Import stopped: ',
   },
+  profile: {
+    title: 'Profile',
+    matches: 'Usable matches',
+    winRate: 'Win rate',
+    interval: (low: string, high: string) => `95% CI: ${low} to ${high}`,
+    kda3: 'Kills / deaths / assists per match',
+    kda: 'Aggregate KDA',
+    soulsPerMin: 'Souls per minute',
+    scope:
+      'Normal mode, wins and losses, all imported history. Same definitions as the Lab with no condition.',
+    none: 'No usable match yet: the profile will appear after the import.',
+  },
   coverage: {
     title: 'Data coverage',
     matches: 'Matches imported',

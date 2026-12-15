@@ -68,10 +68,10 @@ Date : 15/12/2026. Exigences F04, F05, F07, F09, F10 et F11 du cahier v2. Ordre 
 
 **Décision.**
 
-- Bloc « Profil » au-dessus de la couverture : matchs exploitables (mode normal, victoire ou défaite), taux de victoire avec intervalle de Wilson, K/D/A moyens et KDA agrégé, âmes par minute, période couverte, dernière synchronisation.
+- Bloc « Profil » au-dessus de la couverture : matchs exploitables (mode normal, victoire ou défaite), taux de victoire avec intervalle de Wilson, K/D/A moyens et KDA agrégé, âmes par minute. La période couverte et la dernière synchronisation restent dans le bloc de couverture juste en dessous, à côté du bouton « Mettre à jour », pour ne pas les afficher deux fois.
 - Mêmes définitions que le Lab, calculées avec le même code (QuerySpec sans condition) pour que les deux vues ne divergent jamais.
 - La date de dernière synchronisation est celle de la dernière passe historique réussie.
-- Une valeur indisponible s'affiche « – » avec sa raison, jamais 0.
+- Une valeur indisponible s'affiche « – » avec sa raison, jamais 0 ; sans aucun match exploitable, le bloc le dit en une phrase au lieu d'afficher des zéros.
 
 ## 6. Ordre de réalisation
 
