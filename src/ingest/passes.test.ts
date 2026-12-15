@@ -64,7 +64,6 @@ describe("passes 1 et 2 sur l'extrait réel", () => {
     }
   });
 
-
   it('passe 1 : un match et un résultat par entrée, avec la source du résultat', async () => {
     const { db, ctx, calls } = await setup();
     const report = await runHistoryPass(ctx);
