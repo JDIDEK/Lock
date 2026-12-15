@@ -40,8 +40,13 @@ export interface MyPairMatch {
 
 export const MIN_REFERENCE = 100;
 
+/** Observation du calcul, avec son match : la liste du drilldown en découle (F10). */
+export interface MetaObservation extends Observation {
+  matchId: number;
+}
+
 export interface CellResult {
-  observations: Observation[];
+  observations: MetaObservation[];
   cells: Map<string, ReferenceCell>;
   /** Couples (mois, badge) qu'il faudrait télécharger pour aller plus loin. */
   missing: { month: string; badge: number }[];
@@ -53,15 +58,18 @@ export interface CellResult {
  * Pour chaque couple (mon match, autre héros) éligible, choisit la cellule :
  * bande élargie jusqu'à MIN_REFERENCE matchs (mes matchs retirés), puis période
  * entière, puis repli sur le héros contre tous. `allMine` contient tous mes
- * matchs connus de la population (éligibles ou non) pour l'auto-inclusion.
+ * matchs connus des mois concernés (éligibles ou non, filtrés ou non) pour
+ * l'auto-inclusion ; `observe` dit lesquels sont analysés (filtres de la vue,
+ * docs/05-fin-mvp.md §2). Le retrait de mes matchs ne dépend jamais des filtres.
  */
-export function buildCells(
-  allMine: readonly MyPairMatch[],
+export function buildCells<T extends MyPairMatch>(
+  allMine: readonly T[],
   months: readonly string[],
   counts: PopulationCounts,
+  observe: (m: T) => boolean = () => true,
 ): CellResult {
   const cells = new Map<string, ReferenceCell>();
-  const observations: Observation[] = [];
+  const observations: MetaObservation[] = [];
   const missing = new Map<string, { month: string; badge: number }>();
   let fallbacks = 0;
 
@@ -112,7 +120,7 @@ export function buildCells(
   };
 
   for (const m of allMine) {
-    if (!m.eligible) continue;
+    if (!m.eligible || !observe(m)) continue;
     let chosen: { key: string; wins: number; matches: number } | null = null;
     let incomplete = false;
     for (const width of BAND_STEPS) {
@@ -152,7 +160,7 @@ export function buildCells(
       const pLoss = Math.min(1, Math.max(0, 1 - chosen.wins / chosen.matches));
       cells.set(chosen.key, { pLoss, n: chosen.matches });
     }
-    observations.push({ group: m.other, loss: !m.won, cell: chosen.key });
+    observations.push({ group: m.other, loss: !m.won, cell: chosen.key, matchId: m.matchId });
   }
   return { observations, cells, missing: [...missing.values()], fallbacks };
 }

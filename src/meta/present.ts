@@ -1,6 +1,6 @@
 // Mise en forme de la vue Meta (docs/02-vue-meta.md §8) : en victoires, par
 // rapport au niveau général, triée par estimation prudente. Pur et testé.
-import type { RelationResult } from '../stats/excess';
+import { type RelationResult, SIGNAL_MIN_MATCHES } from '../stats/excess';
 
 /** z à 97,5 % : intervalle de confiance à 95 %. */
 const Z95 = 1.959964;
@@ -16,6 +16,8 @@ export interface MetaRow {
   low: number;
   high: number;
   signal: boolean;
+  /** Moins de SIGNAL_MIN_MATCHES matchs : grisé, jamais « Signal » (F11). */
+  few: boolean;
 }
 
 export interface MetaTable {
@@ -50,9 +52,25 @@ export function presentMeta(result: RelationResult): MetaTable {
       low: delta - half,
       high: delta + half,
       signal: g.signal,
+      few: g.matches < SIGNAL_MIN_MATCHES,
     };
   });
   const extent = rows.reduce((m, r) => Math.max(m, Math.abs(r.low), Math.abs(r.high)), 0);
   const axis = Math.min(60, Math.max(10, Math.ceil(extent / 10) * 10));
   return { level: -mu, rows, axis };
+}
+
+/** Tris de la tier list (docs/05-fin-mvp.md §4). */
+export type MetaSort = 'prudent' | 'raw' | 'matches';
+
+/**
+ * `prudent` garde l'ordre de presentMeta. `raw` met le pire écart brut en tête,
+ * faibles effectifs en dernier (déprioritisés, cahier F11). `matches` : volume décroissant.
+ */
+export function sortRows(rows: readonly MetaRow[], by: MetaSort): MetaRow[] {
+  if (by === 'prudent') return [...rows];
+  const rank = new Map(rows.map((r, i) => [r.hero, i]));
+  const tie = (a: MetaRow, b: MetaRow) => (rank.get(a.hero) ?? 0) - (rank.get(b.hero) ?? 0);
+  if (by === 'matches') return [...rows].sort((a, b) => b.matches - a.matches || tie(a, b));
+  return [...rows].sort((a, b) => Number(a.few) - Number(b.few) || a.delta - b.delta || tie(a, b));
 }

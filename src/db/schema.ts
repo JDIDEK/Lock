@@ -40,6 +40,11 @@ export const account = sqliteTable('account', {
   personaName: text('persona_name'),
   avatarUrl: text('avatar_url'),
   addedAt: integer('added_at').notNull(),
+  /**
+   * Dernière passe historique réussie (secondes Unix). Gardée ici et non lue dans
+   * la file : une nouvelle synchro remet la tâche « history » en attente.
+   */
+  lastSyncAt: integer('last_sync_at'),
 });
 
 export const match = sqliteTable(

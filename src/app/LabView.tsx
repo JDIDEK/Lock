@@ -26,6 +26,8 @@ import { appDb, type ImportState } from './useImport';
 export interface Drilldown {
   ids: number[];
   label: string;
+  /** Vue d'origine, pour le bandeau de la vue Matchs. */
+  source: 'lab' | 'meta';
 }
 
 type Props = { t: Dictionary; importState: ImportState; onDrill: (d: Drilldown) => void };
@@ -107,7 +109,7 @@ function LabBody({
   const sentence = describe(specA);
   const drillTo = async (spec: QuerySpec, keys: (number | null)[], label: string) => {
     const db = await appDb();
-    onDrill({ ids: await matchIdsOf(db, spec, keys), label });
+    onDrill({ ids: await matchIdsOf(db, spec, keys), label, source: 'lab' });
   };
 
   return (

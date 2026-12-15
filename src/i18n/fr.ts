@@ -42,7 +42,13 @@ export const fr = {
     },
     unavailable: 'L’import fonctionne dans l’application de bureau.',
     refresh: 'Mettre à jour',
-    idle: 'À jour',
+    refreshHint: 'Ctrl+R',
+    pause: 'Mettre en pause',
+    resume: 'Reprendre',
+    idle: 'À jour.',
+    waiting: (n: string) => `${n} tâches en attente, reprise automatique.`,
+    paused: (n: string) => `En pause : ${n} tâches en attente.`,
+    lastSync: (d: string) => `Dernière synchronisation : ${d}.`,
     activity: {
       history: 'Import de l’historique…',
       bulk_players: 'Import des compositions…',
@@ -50,6 +56,18 @@ export const fr = {
       detail: 'Import du détail des matchs récents…',
     },
     crashed: 'L’import s’est arrêté : ',
+  },
+  profile: {
+    title: 'Profil',
+    matches: 'Matchs exploitables',
+    winRate: 'Taux de victoire',
+    interval: (low: string, high: string) => `IC 95 % : ${low} à ${high}`,
+    kda3: 'Kills / morts / assists par match',
+    kda: 'KDA agrégé',
+    soulsPerMin: 'Âmes par minute',
+    scope:
+      'Mode normal, victoires et défaites, tout l’historique importé. Mêmes définitions que le Lab sans condition.',
+    none: 'Aucun match exploitable pour l’instant : le profil s’affichera après l’import.',
   },
   coverage: {
     title: 'Couverture des données',
@@ -242,6 +260,7 @@ export const fr = {
     },
     fromLab: 'Depuis le Lab :',
     clearLab: 'Tous les matchs',
+    fromMeta: 'Depuis la vue Meta :',
     close: 'Fermer',
     derived: 'résultat recalculé',
     badges: 'Badges par équipe',
@@ -277,14 +296,35 @@ export const fr = {
     waitingImport:
       'Import en cours : les compositions des matchs arrivent, la vue se remplira à la fin de l’import.',
     retry: 'Réessayer',
-    noMatches: (days: string) =>
-      `Aucun match exploitable sur les ${days} derniers jours (mode normal, composition et badge connus).`,
+    noMatches: (span: string, filtered: boolean) =>
+      `Aucun match exploitable ${span}${filtered ? ' avec ces filtres' : ''} (mode normal, composition et badge connus).`,
+    noPatch:
+      'Date du dernier gros patch inconnue : elle sera récupérée à la prochaine connexion à Internet.',
+    span: {
+      days: (days: string) => `sur les ${days} derniers jours`,
+      patch: (date: string) => `depuis le gros patch du ${date}`,
+    },
+    filters: {
+      label: 'Filtres de la vue Meta',
+      period: 'Période',
+      days: (days: string) => `${days} derniers jours`,
+      patch: 'Depuis le dernier gros patch',
+      hero: 'Héros joué',
+      tier: 'Rang du match',
+      all: 'Tous',
+      sort: 'Trier par',
+      note: 'Mode normal uniquement : la référence de population ne couvre que ce mode. La durée ne se filtre pas ici, car la référence n’en tient pas compte ; le Lab répond à cette question.',
+    },
+    sorts: { prudent: 'Estimation prudente', raw: 'Écart brut', matches: 'Nombre de matchs' },
+    few: 'faible effectif',
+    openMatches: (n: string, row: string) => `Voir les ${n} matchs : ${row}`,
+    drill: { enemy: (hero: string) => `Contre ${hero}`, ally: (hero: string) => `Avec ${hero}` },
     level: (points: string, even: boolean) =>
       even
         ? 'En général, vous gagnez autant que les joueurs de vos matchs, à niveau égal. Les écarts ci-dessous sont mesurés par rapport à ce niveau.'
         : `En général, vous gagnez ${points} points de pourcentage par rapport aux joueurs de vos matchs, à niveau égal. Les écarts ci-dessous sont mesurés par rapport à ce niveau habituel.`,
-    scope: (matches: string, days: string, excluded: string) =>
-      `${matches} matchs sur les ${days} derniers jours, ${excluded} écartés faute de composition ou de badge.`,
+    scope: (matches: string, span: string, excluded: string) =>
+      `${matches} matchs ${span}, ${excluded} écartés faute de composition ou de badge.`,
     noSignal: 'Aucun écart ne se distingue du hasard pour l’instant.',
     signals: (n: string) => `Écarts qui se distinguent du hasard : ${n}.`,
     col: {

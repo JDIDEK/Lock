@@ -60,6 +60,24 @@ describe('cellules de référence', () => {
     expect(cell?.pLoss).toBeCloseTo(0.45, 12);
   });
 
+  it('filtre : seuls les matchs retenus sont observés, mais tous mes matchs sont retirés', () => {
+    // 20 de mes matchs avec Haze en face ; le filtre n'en retient que 5.
+    const myMatches = Array.from({ length: 20 }, (_, i) => mine({ matchId: i, won: i < 5 }));
+    const counts = population(
+      { '2026-11|114|1|13': { wins: 60, matches: 120 } },
+      new Set(['2026-11|114']),
+    );
+    const { cells, observations } = buildCells(
+      myMatches,
+      ['2026-11'],
+      counts,
+      (m) => m.matchId < 5,
+    );
+    expect(observations.map((o) => o.matchId)).toEqual([0, 1, 2, 3, 4]);
+    // La référence reste « population moins mes 20 matchs », pas moins les 5 filtrés.
+    expect([...cells.values()][0]?.n).toBe(100);
+  });
+
   it('signale les badges à télécharger avant de conclure', () => {
     const counts = population({}, new Set());
     const result = buildCells([mine({})], ['2026-11'], counts);

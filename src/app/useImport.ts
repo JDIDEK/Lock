@@ -18,6 +18,8 @@ export type ImportState =
       coverage: Coverage;
       activity: string | null;
       error: string | null;
+      /** Pause demandée pour cette session (docs/05-fin-mvp.md §1). */
+      paused: boolean;
     };
 
 let shared: Promise<{ db: Db; importer: Importer }> | null = null;
@@ -36,10 +38,17 @@ export async function appDb(): Promise<Db> {
   return (await connect()).db;
 }
 
+/** Compte suivi : le premier ajouté (un seul profil pour l'instant). */
+async function trackedAccount(): Promise<number | null> {
+  const { db } = await connect();
+  const first = await db.select().from(account).orderBy(asc(account.addedAt)).limit(1).get();
+  return first?.accountId ?? null;
+}
+
 /** Tâche en cours à afficher ; `undefined` = inchangée. */
 function activityOf(event: ImportEvent): string | null | undefined {
   if (event.type === 'job_started') return event.job.kind;
-  if (event.type === 'idle' || event.type === 'crashed') return null;
+  if (event.type === 'idle' || event.type === 'crashed' || event.type === 'paused') return null;
   return undefined;
 }
 
@@ -49,21 +58,23 @@ export function useImport() {
   );
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestActivity = useRef<string | null>(null);
+  const paused = useRef(false);
 
   const refresh = useCallback(async (activity?: string | null, error?: string | null) => {
     const { db } = await connect();
-    const first = await db.select().from(account).orderBy(asc(account.addedAt)).limit(1).get();
-    if (!first) {
+    const accountId = await trackedAccount();
+    if (accountId === null) {
       setState({ status: 'no-account' });
       return;
     }
-    const coverage = await getCoverage(db, first.accountId);
+    const coverage = await getCoverage(db, accountId);
     setState((prev) => ({
       status: 'ready',
-      accountId: first.accountId,
+      accountId,
       coverage,
       activity: activity !== undefined ? activity : prev.status === 'ready' ? prev.activity : null,
       error: error !== undefined ? error : prev.status === 'ready' ? prev.error : null,
+      paused: paused.current,
     }));
   }, []);
 
@@ -78,7 +89,8 @@ export function useImport() {
         if (activity !== undefined) latestActivity.current = activity;
         const error = event.type === 'crashed' ? event.error : undefined;
         // Au plus une relecture de la couverture toutes les 500 ms pendant l'import.
-        if (event.type === 'idle' || event.type === 'crashed') {
+        if (event.type === 'paused') paused.current = true;
+        if (event.type === 'idle' || event.type === 'crashed' || event.type === 'paused') {
           void refresh(null, error);
         } else if (!refreshTimer.current) {
           refreshTimer.current = setTimeout(() => {
@@ -88,6 +100,10 @@ export function useImport() {
         }
       });
       void refresh();
+      // Au lancement : reprise de la file et synchro incrémentale du compte suivi (F04, F07).
+      void trackedAccount().then((accountId) => {
+        if (accountId !== null) importer.importAccount(accountId);
+      });
     });
     return () => unsubscribe?.();
   }, [refresh]);
@@ -95,14 +111,28 @@ export function useImport() {
   const importAccount = useCallback(
     async (accountId: number) => {
       const { importer } = await connect();
+      paused.current = false;
       importer.importAccount(accountId);
       setState((prev) =>
-        prev.status === 'ready' ? { ...prev, activity: 'history' } : { status: 'loading' },
+        prev.status === 'ready'
+          ? { ...prev, activity: 'history', paused: false, error: null }
+          : { status: 'loading' },
       );
       setTimeout(() => void refresh('history'), 300);
     },
     [refresh],
   );
 
-  return { state, importAccount };
+  /** Pause après la tâche en cours ; l'état passe à « en pause » quand le worker confirme. */
+  const pause = useCallback(async () => {
+    (await connect()).importer.stop();
+  }, []);
+
+  const resume = useCallback(async () => {
+    paused.current = false;
+    (await connect()).importer.resume();
+    void refresh();
+  }, [refresh]);
+
+  return { state, importAccount, pause, resume };
 }
