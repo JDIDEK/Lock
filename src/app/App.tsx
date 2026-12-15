@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import type { Dictionary } from '../i18n/fr';
 import { ImportPanel } from './ImportPanel';
 import { type Drilldown, LabView } from './LabView';
@@ -12,9 +12,15 @@ type Props = { t: Dictionary };
 export function App({ t, onReady }: Props & { onReady?: () => void }) {
   const [nav, dispatch] = useReducer(navReducer, undefined, () => initialNav());
   const view = currentView(nav);
-  const { state: importState, importAccount } = useImport();
+  const { state: importState, importAccount, pause, resume } = useImport();
   // Matchs ouverts depuis une ligne du Lab (F16) ; Alt+← ramène au Lab intact.
   const [drill, setDrill] = useState<Drilldown | null>(null);
+  // Lu par le raccourci Ctrl+R sans réabonner l'écouteur clavier à chaque état d'import.
+  const sync = useRef(() => {});
+  sync.current = () => {
+    if (importState.status === 'ready' && importState.activity === null)
+      void importAccount(importState.accountId);
+  };
 
   // Premier rendu inséré dans le DOM : la fenêtre native peut s'afficher.
   useEffect(() => {
@@ -23,7 +29,11 @@ export function App({ t, onReady }: Props & { onReady?: () => void }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey && !e.altKey && !e.shiftKey) {
+      if (e.ctrlKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'r') {
+        // Ctrl+R synchronise (cahier §3.4) au lieu de recharger la page.
+        e.preventDefault();
+        sync.current();
+      } else if (e.ctrlKey && !e.altKey && !e.shiftKey) {
         const target = PRIMARY_VIEWS[Number(e.key) - 1];
         if (target) {
           e.preventDefault();
@@ -60,7 +70,13 @@ export function App({ t, onReady }: Props & { onReady?: () => void }) {
               {t.nav.overview}
             </h1>
             <p className="mt-2 text-muted">{t.views.overview}</p>
-            <ImportPanel t={t} state={importState} onImport={(id) => void importAccount(id)} />
+            <ImportPanel
+              t={t}
+              state={importState}
+              onImport={(id) => void importAccount(id)}
+              onPause={() => void pause()}
+              onResume={() => void resume()}
+            />
           </div>
         ) : view === 'meta' ? (
           <div className="view-enter max-w-4xl">

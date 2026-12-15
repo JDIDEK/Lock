@@ -4,10 +4,17 @@ import { serveDriver } from '../db/remote-driver';
 import type { RunnerEvent } from './runner';
 import type { WorkerCommand } from './worker';
 
-export type ImportEvent = RunnerEvent | { type: 'crashed'; error: string };
+export type ImportEvent =
+  | RunnerEvent
+  | { type: 'crashed'; error: string }
+  /** La boucle s'est arrêtée sur demande, après la tâche en cours. */
+  | { type: 'paused' };
 
 export interface Importer {
   importAccount(accountId: number): void;
+  /** Reprend la file telle qu'elle est (tâches en attente ou interrompues). */
+  resume(): void;
+  /** Pause après la tâche en cours ; rien n'est coupé au milieu d'un lot. */
   stop(): void;
   onEvent(listener: (event: ImportEvent) => void): () => void;
 }
@@ -24,6 +31,7 @@ export async function startImporter(driver?: Driver): Promise<Importer> {
   const send = (command: WorkerCommand) => worker.postMessage(command);
   return {
     importAccount: (accountId) => send({ type: 'import', accountId }),
+    resume: () => send({ type: 'resume' }),
     stop: () => send({ type: 'stop' }),
     onEvent(listener) {
       listeners.add(listener);

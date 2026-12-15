@@ -42,7 +42,13 @@ export const fr = {
     },
     unavailable: 'L’import fonctionne dans l’application de bureau.',
     refresh: 'Mettre à jour',
+    refreshHint: 'Ctrl+R',
+    pause: 'Mettre en pause',
+    resume: 'Reprendre',
     idle: 'À jour',
+    waiting: (n: string) => `${n} tâches en attente, reprise automatique.`,
+    paused: (n: string) => `En pause : ${n} tâches en attente.`,
+    lastSync: (d: string) => `Dernière synchronisation : ${d}.`,
     activity: {
       history: 'Import de l’historique…',
       bulk_players: 'Import des compositions…',

@@ -6,37 +6,65 @@ import { type LocalSteamAccount, mergeLoginUsers } from '../domain/login-users';
 import { parseSteamInput } from '../domain/steam-id';
 import type { Dictionary } from '../i18n/fr';
 import type { Coverage } from '../ingest/coverage';
+import { type ImportStatus, importStatus } from '../ingest/status';
 import type { ImportState } from './useImport';
 
-type Props = { t: Dictionary; state: ImportState; onImport: (accountId: number) => void };
+type Props = {
+  t: Dictionary;
+  state: ImportState;
+  onImport: (accountId: number) => void;
+  onPause: () => void;
+  onResume: () => void;
+};
 
-export function ImportPanel({ t, state, onImport }: Props) {
+export function ImportPanel({ t, state, onImport, onPause, onResume }: Props) {
   if (state.status === 'unavailable')
     return <p className="mt-12 text-muted">{t.import.unavailable}</p>;
   if (state.status === 'loading') return null;
   if (state.status === 'no-account') return <AccountForm t={t} onImport={onImport} />;
   const busy = state.activity !== null;
+  const status = importStatus({
+    error: state.error,
+    paused: state.paused,
+    activity: state.activity,
+    jobs: state.coverage.jobs,
+  });
+  const button =
+    'rounded border border-border-strong px-3 py-1.5 text-sm transition-colors duration-150 hover:bg-surface disabled:opacity-60';
   return (
     <section className="mt-12 border-t border-border pt-6" aria-labelledby="coverage-title">
       <div className="flex items-baseline justify-between gap-6">
         <h2 id="coverage-title" className="font-medium">
           {t.coverage.title}
         </h2>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => onImport(state.accountId)}
-          className="rounded border border-border-strong px-3 py-1.5 text-sm transition-colors duration-150 hover:bg-surface disabled:opacity-60"
-        >
-          {t.import.refresh}
-        </button>
+        <div className="flex gap-2">
+          {status.kind === 'paused' ? (
+            <button type="button" onClick={onResume} className={button}>
+              {t.import.resume}
+            </button>
+          ) : (
+            (status.kind === 'running' || status.kind === 'waiting') && (
+              <button type="button" onClick={onPause} className={button}>
+                {t.import.pause}
+              </button>
+            )
+          )}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onImport(state.accountId)}
+            aria-keyshortcuts="Control+R"
+            className={button}
+          >
+            {t.import.refresh}
+            <span className="ml-2 text-xs text-muted">{t.import.refreshHint}</span>
+          </button>
+        </div>
       </div>
       <p className="mt-1 text-muted" role="status" aria-live="polite">
-        {state.error
-          ? `${t.import.crashed}${state.error}`
-          : state.activity
-            ? (t.import.activity[state.activity as keyof Dictionary['import']['activity']] ?? '…')
-            : t.import.idle}
+        {statusText(t, status)}
+        {state.coverage.lastSyncAt !== null &&
+          ` ${t.import.lastSync(dateTime(state.coverage.lastSyncAt))}`}
       </p>
       <CoverageList t={t} coverage={state.coverage} />
       {!busy &&
@@ -56,7 +84,24 @@ export function ImportPanel({ t, state, onImport }: Props) {
   );
 }
 
+function statusText(t: Dictionary, status: ImportStatus): string {
+  switch (status.kind) {
+    case 'error':
+      return `${t.import.crashed}${status.error}`;
+    case 'paused':
+      return t.import.paused(num(status.pending));
+    case 'running':
+      return t.import.activity[status.activity as keyof Dictionary['import']['activity']] ?? '…';
+    case 'waiting':
+      return t.import.waiting(num(status.pending));
+    case 'idle':
+      return t.import.idle;
+  }
+}
+
 const locale = () => document.documentElement.lang || undefined;
+const dateTime = (s: number) =>
+  new Date(s * 1000).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' });
 const num = (v: number) => v.toLocaleString(locale());
 const pct = (part: number, total: number) =>
   `${num(part)}${total === 0 ? '' : ` (${Math.round((100 * part) / total)} %)`}`;

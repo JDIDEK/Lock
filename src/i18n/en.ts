@@ -43,7 +43,13 @@ export const en: Dictionary = {
     },
     unavailable: 'Import works in the desktop app.',
     refresh: 'Update',
+    refreshHint: 'Ctrl+R',
+    pause: 'Pause',
+    resume: 'Resume',
     idle: 'Up to date',
+    waiting: (n: string) => `${n} tasks waiting, will resume automatically.`,
+    paused: (n: string) => `Paused: ${n} tasks waiting.`,
+    lastSync: (d: string) => `Last sync: ${d}.`,
     activity: {
       history: 'Importing match history…',
       bulk_players: 'Importing team compositions…',
