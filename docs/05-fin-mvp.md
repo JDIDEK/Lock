@@ -42,6 +42,12 @@ Date : 15/12/2026. Exigences F04, F05, F07, F09, F10 et F11 du cahier v2. Ordre 
 
 **Décision.** Trois filtres : héros joué, rang, période. Ils sont appliqués aux observations ; le retrait de mes matchs porte toujours sur l'ensemble. La correction pour comparaisons multiples (Benjamini-Hochberg) est refaite sur les héros restants.
 
+**Précisions de réalisation.**
+
+- Le retrait de mes matchs se fait par mois entier : le calcul lit donc tous mes matchs du premier mois de la période, y compris ceux d'avant son début. Avant cette correction, les matchs du début du premier mois restaient comptés dans la référence.
+- Le repli « période entière » (paires trop rares) porte sur les mois de la période, filtres ignorés. Ainsi une ligne filtrée est la restriction exacte de la ligne complète : un test vérifie qu'une partition par palier ou par héros additionne exactement l'observé et l'attendu.
+- Les dates des gros patchs sont relues une fois par jour et gardées hors ligne. Sans date connue, la vue le dit au lieu d'inventer une période.
+
 ## 3. Drilldown de la vue Meta (F10)
 
 **Décision.** Le nombre de matchs de chaque ligne est un bouton. Il ouvre la vue Matchs avec exactement les matchs qui composent l'écart : ceux de la période et des filtres, avec ce héros allié ou adverse, retenus pour le calcul (composition et badge connus). Même bandeau « Depuis la vue Meta » et même retour (Alt+←) que pour le Lab.
@@ -56,7 +62,8 @@ Date : 15/12/2026. Exigences F04, F05, F07, F09, F10 et F11 du cahier v2. Ordre 
 
 **Décision.**
 
-- En-têtes triables (`aria-sort`) : écart prudent (par défaut), écart brut, matchs.
+- Trois tris : écart prudent (par défaut), écart brut, matchs. L'estimation prudente n'a pas de colonne à elle : un en-tête cliquable ne peut donc pas porter les trois tris. Le choix se fait dans une liste « Trier par » à côté des filtres, et la colonne triée porte `aria-sort` (écart brut : croissant, le pire en tête ; matchs : décroissant).
+- En tri brut, les faibles effectifs passent en dernier (cahier : « signaler puis déprioriser »).
 - Les lignes de moins de 10 matchs sont grisées, comme dans le Lab, avec la mention « faible effectif ».
 - Une ligne peut avoir un intervalle qui ne recouvre pas zéro sans porter l'étiquette « Signal ». Cela arrive quand la correction pour comparaisons multiples ne la retient pas. La colonne « Statut » le dit déjà.
 

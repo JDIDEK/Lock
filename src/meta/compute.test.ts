@@ -7,7 +7,7 @@ import { refCache } from '../db/schema';
 import { createTestDriver } from '../db/test-driver';
 import { runBulkPlayersPass, runHistoryPass } from '../ingest/passes';
 import { ensureAccount } from '../ingest/store';
-import { computeMeta } from './compute';
+import { computeMeta, NO_FILTER } from './compute';
 import { badgeLabel, loadHeroes, loadRanks } from './heroes';
 
 const ACCOUNT = 1001;
@@ -93,6 +93,62 @@ describe('computeMeta de bout en bout', () => {
     expect(result.fallbacks).toBeGreaterThan(0);
     const badges = new Set(api.analytics.map((u) => u.searchParams.get('min_average_badge')));
     expect(badges.size).toBeGreaterThan(1);
+  });
+});
+
+describe('filtres et drilldown (docs/05-fin-mvp.md §2 et §3)', () => {
+  it('chaque ligne liste exactement ses matchs', async () => {
+    const { db, api } = await setup(1000);
+    const result = await computeMeta(db, ACCOUNT, 'enemy', {
+      now: NOW,
+      fetch: api.fetch,
+      days: 365,
+    });
+    expect(result.groups.length).toBeGreaterThan(0);
+    for (const g of result.groups) {
+      const ids = result.matchIds.get(g.group) ?? [];
+      expect(ids.length).toBe(g.matches);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+  });
+
+  it('une partition par palier ou par héros additionne observé et attendu : la référence ne dépend pas du filtre', async () => {
+    const { db, api } = await setup(1000);
+    const base = { now: NOW, fetch: api.fetch, days: 365 };
+    const full = await computeMeta(db, ACCOUNT, 'enemy', base);
+    for (const [key, values] of [
+      ['tier', full.options.tiers],
+      ['hero', full.options.heroes],
+    ] as const) {
+      const parts = await Promise.all(
+        values.map((v) =>
+          computeMeta(db, ACCOUNT, 'enemy', { ...base, filter: { ...NO_FILTER, [key]: v } }),
+        ),
+      );
+      expect(values.length).toBeGreaterThan(1); // sinon le test ne prouverait rien
+      expect(parts.reduce((s, p) => s + p.matches, 0)).toBe(full.matches);
+      for (const g of full.groups) {
+        const same = parts.flatMap((p) => p.groups.filter((x) => x.group === g.group));
+        expect(same.reduce((s, x) => s + x.matches, 0)).toBe(g.matches);
+        expect(same.reduce((s, x) => s + x.observed, 0)).toBe(g.observed);
+        expect(same.reduce((s, x) => s + x.expected, 0)).toBeCloseTo(g.expected, 9);
+      }
+    }
+  });
+
+  it('la période commence à `since`, les options ignorent les filtres', async () => {
+    const { db, api } = await setup(1000);
+    const base = { now: NOW, fetch: api.fetch, days: 365 };
+    const full = await computeMeta(db, ACCOUNT, 'enemy', base);
+    const hero = full.options.heroes[0] as number;
+    const filtered = await computeMeta(db, ACCOUNT, 'enemy', {
+      ...base,
+      filter: { hero, tier: null },
+    });
+    expect(filtered.options).toEqual(full.options);
+    const late = await computeMeta(db, ACCOUNT, 'enemy', { ...base, since: NOW / 1000 });
+    expect(late.matches).toBe(0);
+    expect(late.groups).toEqual([]);
   });
 });
 

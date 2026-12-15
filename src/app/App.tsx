@@ -86,7 +86,14 @@ export function App({ t, onReady }: Props & { onReady?: () => void }) {
               {t.nav.meta}
             </h1>
             <p className="mt-2 text-muted">{t.views.meta}</p>
-            <MetaView t={t} importState={importState} />
+            <MetaView
+              t={t}
+              importState={importState}
+              onDrill={(d) => {
+                setDrill(d);
+                dispatch({ type: 'go', view: 'matches' });
+              }}
+            />
           </div>
         ) : view === 'lab' ? (
           <div className="view-enter">
