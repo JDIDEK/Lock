@@ -1,6 +1,6 @@
 // Couverture des données d'un compte (ADR 0004 §6) : ce qui a été reçu, ce qui
 // est exploitable, ce qui manque et pourquoi. Affichée en permanence.
-import { count, eq, sql } from 'drizzle-orm';
+import { and, count, eq, sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import { ingestJob, ingestReject, match, myFinalStats, myMatch } from '../db/schema';
 
@@ -20,6 +20,8 @@ export interface Coverage {
   lastMatchAt: number | null;
   /** Date du plus récent match sans composition : situe le trou de données de l'API. */
   lastMissingPlayersAt: number | null;
+  /** Dernière passe historique réussie (secondes Unix) : la « dernière synchronisation ». */
+  lastSyncAt: number | null;
 }
 
 const n = (v: unknown) => Number(v ?? 0);
@@ -52,6 +54,18 @@ export async function getCoverage(db: Db, accountId: number): Promise<Coverage> 
     .where(eq(ingestJob.accountId, accountId))
     .groupBy(ingestJob.state)
     .all();
+  // Horodatages de la file en millisecondes (schema.ts).
+  const lastSync = await db
+    .select({ at: sql<number | null>`max(${ingestJob.updatedAt})` })
+    .from(ingestJob)
+    .where(
+      and(
+        eq(ingestJob.accountId, accountId),
+        eq(ingestJob.kind, 'history'),
+        eq(ingestJob.state, 'done'),
+      ),
+    )
+    .get();
   const rejected = await db
     .select({ n: count() })
     .from(ingestReject)
@@ -76,5 +90,6 @@ export async function getCoverage(db: Db, accountId: number): Promise<Coverage> 
     firstMatchAt: counts?.firstAt ?? null,
     lastMatchAt: counts?.lastAt ?? null,
     lastMissingPlayersAt: counts?.lastMissingAt ?? null,
+    lastSyncAt: lastSync?.at == null ? null : Math.floor(Number(lastSync.at) / 1000),
   };
 }
