@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GroupResult } from '../stats/excess';
-import { presentMeta } from './present';
+import { presentMeta, sortRows } from './present';
 
 const group = (over: Partial<GroupResult>): GroupResult => ({
   group: 1,
@@ -52,5 +52,30 @@ describe('presentMeta', () => {
   it('axe borné entre 10 et 60 points', () => {
     expect(presentMeta({ mu: 0, tau2: 0, groups: [group({ se: 1 })] }).axis).toBe(10);
     expect(presentMeta({ mu: 0, tau2: 0, groups: [group({ se: 80 })] }).axis).toBe(60);
+  });
+});
+
+describe('tri de la tier list', () => {
+  // Prudent : 1, 2, 3. Écarts bruts : 1 → −10, 2 → −30 sur 4 matchs, 3 → −20.
+  const table = presentMeta({
+    mu: 0,
+    tau2: 0,
+    groups: [
+      group({ group: 1, matches: 40, excess: 10, shrunk: 6 }),
+      group({ group: 2, matches: 4, excess: 30, shrunk: 2 }),
+      group({ group: 3, matches: 12, excess: 20, shrunk: 1 }),
+    ],
+  });
+
+  it('faible effectif sous 10 matchs', () => {
+    expect(table.rows.map((r) => r.few)).toEqual([false, true, false]);
+  });
+
+  it('prudent, brut (faibles effectifs en dernier) et volume', () => {
+    const order = (by: Parameters<typeof sortRows>[1]) =>
+      sortRows(table.rows, by).map((r) => r.hero);
+    expect(order('prudent')).toEqual([1, 2, 3]);
+    expect(order('raw')).toEqual([3, 1, 2]);
+    expect(order('matches')).toEqual([1, 3, 2]);
   });
 });

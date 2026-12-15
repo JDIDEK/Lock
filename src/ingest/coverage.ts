@@ -2,7 +2,7 @@
 // est exploitable, ce qui manque et pourquoi. Affichée en permanence.
 import { count, eq, sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
-import { ingestJob, ingestReject, match, myFinalStats, myMatch } from '../db/schema';
+import { account, ingestJob, ingestReject, match, myFinalStats, myMatch } from '../db/schema';
 
 export interface Coverage {
   matches: number;
@@ -20,6 +20,8 @@ export interface Coverage {
   lastMatchAt: number | null;
   /** Date du plus récent match sans composition : situe le trou de données de l'API. */
   lastMissingPlayersAt: number | null;
+  /** Dernière passe historique réussie (secondes Unix) : la « dernière synchronisation ». */
+  lastSyncAt: number | null;
 }
 
 const n = (v: unknown) => Number(v ?? 0);
@@ -52,6 +54,11 @@ export async function getCoverage(db: Db, accountId: number): Promise<Coverage> 
     .where(eq(ingestJob.accountId, accountId))
     .groupBy(ingestJob.state)
     .all();
+  const lastSync = await db
+    .select({ at: account.lastSyncAt })
+    .from(account)
+    .where(eq(account.accountId, accountId))
+    .get();
   const rejected = await db
     .select({ n: count() })
     .from(ingestReject)
@@ -76,5 +83,6 @@ export async function getCoverage(db: Db, accountId: number): Promise<Coverage> 
     firstMatchAt: counts?.firstAt ?? null,
     lastMatchAt: counts?.lastAt ?? null,
     lastMissingPlayersAt: counts?.lastMissingAt ?? null,
+    lastSyncAt: lastSync?.at ?? null,
   };
 }

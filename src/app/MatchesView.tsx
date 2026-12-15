@@ -99,7 +99,7 @@ function MatchesBody({
   const [open, setOpen] = useState<MatchRow | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
 
-  // Depuis le Lab : exactement les matchs de la ligne, sans autre filtre.
+  // Depuis le Lab ou la vue Meta : exactement les matchs de la ligne, sans autre filtre.
   const filtered = useMemo(() => {
     if (!rows) return [];
     if (drill) {
@@ -131,7 +131,10 @@ function MatchesBody({
         {drill ? (
           <div className="flex items-start justify-between gap-6">
             <p className="max-w-2xl">
-              <span className="text-muted">{t.matches.fromLab}</span> {drill.label}
+              <span className="text-muted">
+                {drill.source === 'meta' ? t.matches.fromMeta : t.matches.fromLab}
+              </span>{' '}
+              {drill.label}
             </p>
             <button
               type="button"

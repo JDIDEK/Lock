@@ -21,6 +21,10 @@ const MIGRATIONS: &[(&str, &str)] = &[
         "0001_saved_query",
         include_str!("../migrations/0001_saved_query.sql"),
     ),
+    (
+        "0002_last_sync",
+        include_str!("../migrations/0002_last_sync.sql"),
+    ),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]

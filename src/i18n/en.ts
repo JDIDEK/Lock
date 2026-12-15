@@ -43,7 +43,13 @@ export const en: Dictionary = {
     },
     unavailable: 'Import works in the desktop app.',
     refresh: 'Update',
-    idle: 'Up to date',
+    refreshHint: 'Ctrl+R',
+    pause: 'Pause',
+    resume: 'Resume',
+    idle: 'Up to date.',
+    waiting: (n: string) => `${n} tasks waiting, will resume automatically.`,
+    paused: (n: string) => `Paused: ${n} tasks waiting.`,
+    lastSync: (d: string) => `Last sync: ${d}.`,
     activity: {
       history: 'Importing match history…',
       bulk_players: 'Importing team compositions…',
@@ -51,6 +57,18 @@ export const en: Dictionary = {
       detail: 'Importing details of recent matches…',
     },
     crashed: 'Import stopped: ',
+  },
+  profile: {
+    title: 'Profile',
+    matches: 'Usable matches',
+    winRate: 'Win rate',
+    interval: (low: string, high: string) => `95% CI: ${low} to ${high}`,
+    kda3: 'Kills / deaths / assists per match',
+    kda: 'Aggregate KDA',
+    soulsPerMin: 'Souls per minute',
+    scope:
+      'Normal mode, wins and losses, all imported history. Same definitions as the Lab with no condition.',
+    none: 'No usable match yet: the profile will appear after the import.',
   },
   coverage: {
     title: 'Data coverage',
@@ -249,6 +267,7 @@ export const en: Dictionary = {
     },
     fromLab: 'From the Lab:',
     clearLab: 'All matches',
+    fromMeta: 'From the Meta view:',
     close: 'Close',
     derived: 'recomputed result',
     badges: 'Badges by team',
@@ -279,14 +298,34 @@ export const en: Dictionary = {
     waitingImport:
       'Import in progress: match lineups are arriving, this view will fill in when it ends.',
     retry: 'Try again',
-    noMatches: (days: string) =>
-      `No usable match in the last ${days} days (normal mode, known lineup and badge).`,
+    noMatches: (span: string, filtered: boolean) =>
+      `No usable match ${span}${filtered ? ' with these filters' : ''} (normal mode, known lineup and badge).`,
+    noPatch: 'Date of the last major patch unknown: it will be fetched next time you are online.',
+    span: {
+      days: (days: string) => `in the last ${days} days`,
+      patch: (date: string) => `since the major patch of ${date}`,
+    },
+    filters: {
+      label: 'Meta view filters',
+      period: 'Period',
+      days: (days: string) => `Last ${days} days`,
+      patch: 'Since the last major patch',
+      hero: 'Hero played',
+      tier: 'Match rank',
+      all: 'All',
+      sort: 'Sort by',
+      note: 'Normal mode only: the population baseline covers this mode alone. Duration cannot be filtered here because the baseline ignores it; the Lab answers that question.',
+    },
+    sorts: { prudent: 'Cautious estimate', raw: 'Raw gap', matches: 'Number of matches' },
+    few: 'small sample',
+    openMatches: (n: string, row: string) => `Show the ${n} matches: ${row}`,
+    drill: { enemy: (hero: string) => `Against ${hero}`, ally: (hero: string) => `With ${hero}` },
     level: (points: string, even: boolean) =>
       even
         ? 'Overall, you win as often as the players in your matches, at equal level. The gaps below are measured against that level.'
         : `Overall, you win ${points} percentage points compared with the players in your matches, at equal level. The gaps below are measured against that usual level.`,
-    scope: (matches: string, days: string, excluded: string) =>
-      `${matches} matches in the last ${days} days, ${excluded} left out for missing lineup or badge.`,
+    scope: (matches: string, span: string, excluded: string) =>
+      `${matches} matches ${span}, ${excluded} left out for missing lineup or badge.`,
     noSignal: 'No gap stands out from chance yet.',
     signals: (n: string) => `Gaps that stand out from chance: ${n}.`,
     col: {

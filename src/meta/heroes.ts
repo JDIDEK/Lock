@@ -17,10 +17,10 @@ export interface Hero {
 const MAX_AGE_MS = 7 * 86_400_000;
 const PARAMS = '{}';
 
-type AssetOptions = { now?: number; fetch?: Fetch };
+export type AssetOptions = { now?: number; fetch?: Fetch; maxAgeMs?: number };
 
 /** Lit un asset en cache, le télécharge s'il est absent ou périmé ; hors ligne, garde le cache. */
-async function cachedAsset<T>(
+export async function cachedAsset<T>(
   db: Db,
   route: string,
   parse: (body: unknown[]) => T[],
@@ -32,7 +32,8 @@ async function cachedAsset<T>(
     .from(refCache)
     .where(and(eq(refCache.route, route), eq(refCache.params, PARAMS)))
     .get();
-  if (cached && now - cached.fetchedAt * 1000 < MAX_AGE_MS) return JSON.parse(cached.body) as T[];
+  if (cached && now - cached.fetchedAt * 1000 < (options.maxAgeMs ?? MAX_AGE_MS))
+    return JSON.parse(cached.body) as T[];
   try {
     const response = await apiGet(route, {}, options.fetch ? { fetch: options.fetch } : {});
     const items = parse(Array.isArray(response.body) ? response.body : []);

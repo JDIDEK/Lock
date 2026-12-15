@@ -5,7 +5,10 @@ import { createRemoteDriver } from '../db/remote-driver';
 import { ImportRunner } from './runner';
 import { ensureAccount } from './store';
 
-export type WorkerCommand = { type: 'import'; accountId: number } | { type: 'stop' };
+export type WorkerCommand =
+  | { type: 'import'; accountId: number }
+  | { type: 'resume' }
+  | { type: 'stop' };
 
 const scope = self as unknown as {
   postMessage(message: unknown): void;
@@ -22,10 +25,17 @@ let controller: AbortController | null = null;
 let running: Promise<void> | null = null;
 
 async function runLoop(): Promise<void> {
+  // Une pause demandée mais pas encore effective : on attend la fin de la tâche en cours.
+  if (running && controller?.signal.aborted) await running;
   if (running) return;
-  controller = new AbortController();
+  const current = new AbortController();
+  controller = current;
   running = runner
-    .run(controller.signal)
+    .run(current.signal)
+    .then(() => {
+      if (current.signal.aborted)
+        scope.postMessage({ channel: 'import', event: { type: 'paused' } });
+    })
     .catch((error: unknown) => {
       scope.postMessage({ channel: 'import', event: { type: 'crashed', error: String(error) } });
     })
@@ -43,6 +53,8 @@ scope.addEventListener('message', async (event) => {
       addedAt: Math.floor(Date.now() / 1000),
     });
     await runner.startImport(command.accountId);
+    await runLoop();
+  } else if (command.type === 'resume') {
     await runLoop();
   } else if (command.type === 'stop') {
     controller?.abort();
