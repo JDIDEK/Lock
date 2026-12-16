@@ -63,9 +63,18 @@ export const fr = {
     colKda: 'KDA',
     winShort: 'V',
     lossShort: 'D',
-    level: 'Niveau de vos matchs',
-    levelHint: 'Badge médian de vos 20 derniers matchs',
-    noLevel: 'Niveau inconnu',
+    rank: 'Rang actuel',
+    noRank: 'Aucun match classé',
+    rankLive: (d: string | null) =>
+      d === null
+        ? 'D’après votre dernier match classé'
+        : `D’après votre dernier match classé, le ${d}`,
+    rankLocal: (d: string | null) =>
+      d === null
+        ? 'Hors ligne : dernier rang importé'
+        : `Hors ligne : rang de votre match classé du ${d}`,
+    rankChart: (n: string, from: string, to: string) =>
+      `Évolution de votre rang sur ${n} matchs classés, de ${from} à ${to}.`,
     span: (n: string, from: string, to: string) => `${n} matchs exploitables, du ${from} au ${to}`,
     heroes: 'Héros les plus joués',
     heroesCaption: 'Vos héros les plus joués : matchs, taux de victoire et intervalle à 95 %, KDA',

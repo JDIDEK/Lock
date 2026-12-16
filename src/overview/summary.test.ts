@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { NORMAL_GAME_MODE } from '../ingest/normalize';
 import type { MatchRow } from '../matches/data';
-import { medianBadge, recentDecided } from './summary';
+import { recentDecided } from './summary';
 
 const row = (p: Partial<MatchRow>): MatchRow => ({
   matchId: 1,
@@ -35,15 +35,5 @@ describe('recentDecided', () => {
     ];
     expect(recentDecided(rows, 2).map((r) => r.matchId)).toEqual([1, 4]);
     expect(recentDecided(rows, 10).map((r) => r.matchId)).toEqual([1, 4, 5]);
-  });
-});
-
-describe('medianBadge', () => {
-  it('médiane basse, badges inconnus ignorés', () => {
-    expect(medianBadge([{ averageBadge: 113 }, { averageBadge: 101 }, { averageBadge: 112 }])).toBe(
-      112,
-    );
-    expect(medianBadge([{ averageBadge: 114 }, { averageBadge: 111 }])).toBe(111);
-    expect(medianBadge([{ averageBadge: null }, { averageBadge: 0 }])).toBeNull();
   });
 });
