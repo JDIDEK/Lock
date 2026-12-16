@@ -62,7 +62,7 @@ function Figure({ label, value, detail }: { label: string; value: string; detail
   return (
     <div>
       <dt className="text-sm text-muted">{label}</dt>
-      <dd className="mt-1 font-display text-2xl font-semibold tracking-[-0.02em]">{value}</dd>
+      <dd className="mt-1 text-2xl font-semibold tracking-[-0.035em]">{value}</dd>
       {detail && <dd className="text-sm text-muted">{detail}</dd>}
     </div>
   );

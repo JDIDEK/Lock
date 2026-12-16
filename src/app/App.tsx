@@ -136,7 +136,7 @@ function Sidebar({
       aria-label={t.nav.label}
       className="flex flex-col border-r border-border bg-surface/40 py-5"
     >
-      <p className="mb-6 px-5 font-display text-lg font-semibold tracking-[-0.02em]">{t.appName}</p>
+      <p className="mb-6 px-5 text-lg font-semibold tracking-[-0.035em]">{t.appName}</p>
       <ul className="flex flex-1 flex-col">
         {VIEWS.map((v) => {
           const shortcut = (PRIMARY_VIEWS as readonly View[]).indexOf(v) + 1;
@@ -215,7 +215,7 @@ function AccountStatus({ t, state }: Props & { state: ImportState }) {
 function PageHeader({ t, view }: Props & { view: View }) {
   return (
     <header className="flex items-baseline gap-4">
-      <h1 id="view-title" className="font-display text-[22px] font-semibold tracking-[-0.02em]">
+      <h1 id="view-title" className="text-[22px] font-semibold tracking-[-0.035em]">
         {t.nav[view]}
       </h1>
       <p className="truncate text-[13px] text-muted">{t.views[view]}</p>

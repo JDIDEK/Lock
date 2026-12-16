@@ -1,23 +1,24 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter";
-@import "@fontsource-variable/fraunces";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
 
-/* Tokens de design (cahier v2.1, section 04). Contrastes mesurés sur Surface. */
+/* Tokens de design, direction « Précision » (ADR 0008). Contrastes WCAG mesurés
+   (ivory/muted/jade/rose/copper : texte ≥ 4,5:1 ; border-strong : composant ≥ 3:1). */
 @theme {
-  --color-ink: #111918;
-  --color-surface: #1b2724;
-  --color-border: #34443e; /* séparateurs décoratifs uniquement (1,5:1) */
-  --color-border-strong: #6b8176; /* contours de composants (3,7:1) */
-  --color-ivory: #f4ebdd;
-  --color-muted: #a4b3aa;
-  --color-faint: #7f9188; /* texte tertiaire : 5,4:1 sur encre, 4,6:1 sur surface, jamais sur raised */
-  --color-raised: #22312d; /* survol et sélection */
-  --color-jade: #78c3a6;
-  --color-copper: #d7ad70;
-  --color-rose: #e28d88;
+  --color-ink: #0c0d0f;
+  --color-surface: #141518;
+  --color-raised: #1c1d21; /* survol et sélection */
+  --color-border: #25272c; /* séparateurs décoratifs uniquement */
+  --color-border-strong: #6b6f79; /* contours de composants : 3,6:1 sur surface, 3,4:1 sur raised */
+  --color-ivory: #ededef; /* 16,6:1 sur encre */
+  --color-muted: #9a9ca3; /* 7,1:1 sur encre, 6,1:1 sur raised */
+  --color-faint: #7f818a; /* texte tertiaire : 5,0:1 sur encre, 4,7:1 sur surface, jamais sur raised */
+  --color-jade: #4fcf98; /* victoire, écart favorable : 9,9:1 */
+  --color-rose: #ff6b6b; /* défaite, écart défavorable : 7,0:1 */
+  --color-copper: #f5b544; /* attente, avertissement : 10,7:1 */
 
-  --font-sans: "Inter Variable", system-ui, sans-serif;
-  --font-display: "Fraunces Variable", Georgia, serif;
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -42,6 +43,16 @@
   :focus-visible {
     outline: 2px solid var(--color-jade);
     outline-offset: 2px;
+  }
+
+  /* Libellés de colonnes et de champs : Geist Mono en petites capitales espacées,
+     signature de la direction « Précision ». Les données restent en Geist. */
+  thead th,
+  .field-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
   }
 
   ::selection {
