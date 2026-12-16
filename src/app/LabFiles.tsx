@@ -67,9 +67,9 @@ export function SavedList({
 
   return (
     <section aria-labelledby={`${id}-title`}>
-      <h3 id={`${id}-title`} className="field-label text-ivory">
+      <h2 id={`${id}-title`} className="field-label text-ivory">
         {t.lab.files.title}
-      </h3>
+      </h2>
       {saved.entries.length === 0 ? (
         <>
           <p className="mt-1 text-xs text-muted">{t.lab.files.none}</p>
