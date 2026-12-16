@@ -56,3 +56,12 @@ téléchargement pourrait installer n'importe quoi chez les testeurs.
    discret dans la barre latérale (« Version 0.2.0 disponible ») ouvre le
    détail : notes, « Installer et redémarrer », « Plus tard ». Dans les
    Paramètres : version installée et « Rechercher une mise à jour ».
+
+## Clé de signature (16/12)
+
+Clé publique minisign `B2DC6D1519F8BE86`, générée par josselin sur son PC et
+inscrite dans `plugins.updater.pubkey`. La clé privée et son mot de passe ne
+vivent que sur son PC et dans les secrets GitHub `TAURI_SIGNING_PRIVATE_KEY` et
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. La vérification au lancement est donc
+active ; tant que le dépôt est privé, `latest.json` répond 404 et la recherche
+échoue sans bruit (seule la section Paramètres l'indique).
