@@ -1,14 +1,16 @@
 // Noms et portraits des héros, noms des rangs : chargés une fois pour toute l'application.
 import { useEffect, useState } from 'react';
-import { type Hero, loadHeroes, loadRanks } from '../meta/heroes';
+import { type Hero, loadHeroes, loadRankEmblems, loadRanks } from '../meta/heroes';
 import { appDb } from './useImport';
 
 export interface Assets {
   heroes: Map<number, Hero>;
   ranks: Map<number, string>;
+  /** Emblème de chaque palier de rang. */
+  emblems: Map<number, string>;
 }
 
-const EMPTY: Assets = { heroes: new Map(), ranks: new Map() };
+const EMPTY: Assets = { heroes: new Map(), ranks: new Map(), emblems: new Map() };
 let shared: Promise<Assets> | null = null;
 
 export function useAssets(): Assets {
@@ -16,8 +18,10 @@ export function useAssets(): Assets {
   useEffect(() => {
     let cancelled = false;
     shared ??= appDb().then(async (db) => {
+      // Les deux lectures des rangs partagent le même cache : la seconde ne télécharge rien.
       const [heroes, ranks] = await Promise.all([loadHeroes(db), loadRanks(db)]);
-      return { heroes, ranks };
+      const emblems = await loadRankEmblems(db);
+      return { heroes, ranks, emblems };
     });
     shared
       .then((a) => {

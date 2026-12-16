@@ -19,7 +19,7 @@ import {
 } from '../lab/spec';
 import { CompareView, useComparison } from './LabCompare';
 import { LabToolbar, SavedList, useSaved } from './LabFiles';
-import { FEW_MATCHES, keyLabel, locale, num, pct, RateBar } from './labShared';
+import { FEW_MATCHES, KeyIcon, keyLabel, locale, num, pct, RateBar } from './labShared';
 import { type Assets, useAssets } from './useAssets';
 import { appDb, type ImportState } from './useImport';
 
@@ -548,7 +548,14 @@ function ResultView({
                         scope="row"
                         className="py-2 pr-4 font-normal whitespace-nowrap"
                       >
-                        {l}
+                        <span className="flex items-center gap-2">
+                          <KeyIcon
+                            g={spec.groupBy[i] as GroupBy}
+                            k={row.keys[i] ?? null}
+                            assets={assets}
+                          />
+                          {l}
+                        </span>
                       </th>
                     ))}
                     <td className="py-2 pr-4 text-right">

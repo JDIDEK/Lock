@@ -20,9 +20,10 @@ import {
 } from '../matches/data';
 import { groupByDay } from '../matches/days';
 import { offsetsOf, scrollToShowAt, visibleRange } from '../matches/virtual';
-import { badgeLabel } from '../meta/heroes';
 import type { Drilldown } from './LabView';
+import { GameIcon, type GameIconName } from './ui/GameIcon';
 import { HeroPortrait } from './ui/HeroPortrait';
+import { RankBadge } from './ui/RankBadge';
 import { Segmented } from './ui/Segmented';
 import { type Assets, useAssets } from './useAssets';
 import { appDb, type ImportState } from './useImport';
@@ -52,9 +53,6 @@ const dateTime = (s: number) => {
     minute: '2-digit',
   });
 };
-/** Badge 0 = inconnu dans l'API (constaté pour les badges d'équipe). */
-const badgeText = (b: number | null, ranks: ReadonlyMap<number, string>) =>
-  b === null || b <= 0 ? '–' : badgeLabel(b, ranks);
 const outcomeTone = (o: Outcome) =>
   o === 'win' ? 'text-jade' : o === 'loss' ? 'text-rose' : 'text-muted';
 /** Bande de résultat à gauche de la ligne, doublée du mot (la couleur ne porte rien seule). */
@@ -399,10 +397,10 @@ function MatchTable({
             {!compact && (
               <>
                 <th scope="col" className={`${th} text-right`}>
-                  {t.matches.col.netWorth}
+                  <IconLabel icon="souls" label={t.matches.col.netWorth} />
                 </th>
                 <th scope="col" className={`${th} pl-6`}>
-                  {t.matches.col.badge}
+                  <IconLabel icon="ranked" label={t.matches.col.badge} />
                 </th>
                 <th scope="col" className={`${th} text-right`}>
                   {t.matches.col.time}
@@ -468,7 +466,10 @@ function MatchTable({
                   <span className={`block text-[13px] font-medium ${outcomeTone(row.outcome)}`}>
                     {t.matches.outcome[row.outcome]}
                   </span>
-                  <span className="block text-xs text-muted">{duration(row.durationS)}</span>
+                  <span className="flex items-center gap-1 text-xs text-muted">
+                    <GameIcon name="duration" className="size-2.5" />
+                    {duration(row.durationS)}
+                  </span>
                 </td>
                 <td className="pr-4 text-right leading-tight">
                   <span className="block text-[15px] font-semibold tracking-[-0.01em]">
@@ -483,15 +484,18 @@ function MatchTable({
                 {!compact && (
                   <>
                     <td className="pr-4 text-right leading-tight">
-                      <span className="block text-[13px]">{num(row.netWorth)}</span>
+                      <span className="flex items-center justify-end gap-1 text-[13px]">
+                        <GameIcon name="souls" className="h-3 w-2 text-muted" />
+                        {num(row.netWorth)}
+                      </span>
                       <span className="block text-xs text-muted">
                         {t.matches.perMin(
                           num(Math.round((row.netWorth * 60) / Math.max(1, row.durationS))),
                         )}
                       </span>
                     </td>
-                    <td className="truncate pr-4 pl-6 text-[13px] text-muted">
-                      {badgeText(row.averageBadge, assets.ranks)}
+                    <td className="pr-4 pl-6 text-[13px]">
+                      <RankBadge badge={row.averageBadge} assets={assets} />
                     </td>
                     <td className="pr-4 text-right text-[13px] text-muted">
                       {clock(row.startTime)}
@@ -509,6 +513,16 @@ function MatchTable({
 }
 
 const HEAD_H = 32;
+
+/** En-tête en icône du jeu ; le libellé reste lu par les lecteurs d'écran et en infobulle. */
+function IconLabel({ icon, label }: { icon: GameIconName; label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 align-middle" title={label}>
+      <GameIcon name={icon} className="size-3.5" />
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
 
 /** Séparateur discret du K/D/A : le chiffre reste le point d'entrée. */
 function Slash() {
@@ -617,17 +631,24 @@ function MatchDrawer({
           value={kda(row.kills, row.deaths, row.assists)}
           detail={ratio(t, row)}
         />
-        <Stat label={t.matches.col.netWorth} value={num(row.netWorth)} />
-        <Stat label={t.matches.col.duration} value={duration(row.durationS)} />
+        <Stat label={t.matches.col.netWorth} icon="souls" value={num(row.netWorth)} />
+        <Stat label={t.matches.col.duration} icon="duration" value={duration(row.durationS)} />
       </dl>
 
       <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-[13px]">
         <dt className="text-muted">{t.matches.col.badge}</dt>
-        <dd>{badgeText(row.averageBadge, assets.ranks)}</dd>
+        <dd>
+          <RankBadge badge={row.averageBadge} assets={assets} size="sm" withName />
+        </dd>
         {detail?.averageBadgeTeams.some((b) => b !== null && b > 0) && (
           <>
             <dt className="text-muted">{t.matches.badges}</dt>
-            <dd>{detail.averageBadgeTeams.map((b) => badgeText(b, assets.ranks)).join(' · ')}</dd>
+            <dd className="flex flex-wrap gap-x-4">
+              {detail.averageBadgeTeams.map((b, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: deux équipes, ordre fixe.
+                <RankBadge key={i} badge={b} assets={assets} size="sm" withName />
+              ))}
+            </dd>
           </>
         )}
         <dt className="text-muted">{t.matches.matchId}</dt>
@@ -682,10 +703,23 @@ function MatchDrawer({
   );
 }
 
-function Stat({ label, value, detail }: { label: string; value: string; detail?: string }) {
+function Stat({
+  label,
+  value,
+  detail,
+  icon,
+}: {
+  label: string;
+  value: string;
+  detail?: string;
+  icon?: GameIconName;
+}) {
   return (
     <div>
-      <dt className="text-xs text-muted">{label}</dt>
+      <dt className="flex items-center gap-1.5 text-xs text-muted">
+        {icon && <GameIcon name={icon} className="size-3" />}
+        {label}
+      </dt>
       <dd className="mt-0.5 text-lg font-semibold tracking-[-0.01em]">{value}</dd>
       {detail && <dd className="text-xs text-muted">{detail}</dd>}
     </div>
@@ -724,7 +758,7 @@ function TeamTable({
             {t.matches.col.kda}
           </th>
           <th scope="col" className="w-14 pb-1 text-right font-normal">
-            {t.matches.col.netWorth}
+            <IconLabel icon="souls" label={t.matches.col.netWorth} />
           </th>
         </tr>
       </thead>
