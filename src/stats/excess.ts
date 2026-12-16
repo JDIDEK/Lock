@@ -65,18 +65,31 @@ export function habitualLevel(observations: readonly { loss: boolean; q: number 
   // Toutes perdues ou toutes gagnées : pas de maximum fini, on borne.
   if (losses === 0) return -6;
   if (losses === observations.length) return 6;
-  let delta = 0;
-  for (let it = 0; it < 50; it++) {
+  // Newton protégé par un encadrement : le score décroît en δ, donc chaque
+  // évaluation resserre [lo, hi] ; un pas qui en sort est remplacé par la bissection.
+  const scoreAt = (d: number) => {
     let score = losses;
     let info = 0;
     for (const off of offsets) {
-      const p = sigmoid(off + delta);
+      const p = sigmoid(off + d);
       score -= p;
       info += p * (1 - p);
     }
-    const step = score / info;
-    delta = Math.max(-6, Math.min(6, delta + step));
-    if (Math.abs(step) < 1e-10) break;
+    return { score, info };
+  };
+  let lo = -6;
+  let hi = 6;
+  if (scoreAt(lo).score <= 0) return lo;
+  if (scoreAt(hi).score >= 0) return hi;
+  let delta = 0;
+  for (let it = 0; it < 100; it++) {
+    const { score, info } = scoreAt(delta);
+    if (score > 0) lo = delta;
+    else hi = delta;
+    const newton = delta + score / info;
+    const next = info > 0 && newton > lo && newton < hi ? newton : (lo + hi) / 2;
+    if (Math.abs(next - delta) < 1e-10 || hi - lo < 1e-10) return next;
+    delta = next;
   }
   return delta;
 }

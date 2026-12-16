@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { benjaminiHochberg, normalCdf, seededRandom, twoSidedP, wilson } from './core';
-import { computeExcess, type Observation, type ReferenceCell } from './excess';
+import { computeExcess, habitualLevel, type Observation, type ReferenceCell } from './excess';
 
 describe('briques de base', () => {
   it('loi normale', () => {
@@ -257,3 +257,11 @@ function pointsWitness(observations: readonly Observation[], cells: Map<string, 
     })),
   };
 }
+
+describe('niveau habituel : convergence', () => {
+  it('converge loin de la référence (Newton protégé)', () => {
+    // q = 0,1 partout, 50 défaites sur 100 : δ = logit(0,5) − logit(0,1) = ln 9.
+    const obs = Array.from({ length: 100 }, (_, i) => ({ loss: i < 50, q: 0.1 }));
+    expect(habitualLevel(obs)).toBeCloseTo(Math.log(9), 8);
+  });
+});
