@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import type { Dictionary } from '../i18n/fr';
 import { importStatus } from '../ingest/status';
+import { BenchmarksView } from './BenchmarksView';
 import { ImportPanel } from './ImportPanel';
 import { type Drilldown, LabView } from './LabView';
 import { MatchesView } from './MatchesView';
@@ -88,6 +89,11 @@ export function App({ t, onReady }: Props & { onReady?: () => void }) {
               onPause={() => void pause()}
               onResume={() => void resume()}
             />
+          </div>
+        ) : view === 'benchmarks' ? (
+          <div className="view-enter">
+            <PageHeader t={t} view="benchmarks" />
+            <BenchmarksView t={t} state={importState} />
           </div>
         ) : view === 'meta' ? (
           <div className="view-enter max-w-4xl">

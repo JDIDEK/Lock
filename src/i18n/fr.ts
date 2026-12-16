@@ -4,6 +4,7 @@ export const fr = {
   nav: {
     label: 'Navigation principale',
     overview: 'Vue d’ensemble',
+    benchmarks: 'Repères',
     meta: 'Meta',
     lab: 'Lab',
     matches: 'Matchs',
@@ -15,6 +16,7 @@ export const fr = {
   },
   views: {
     overview: 'Votre niveau, vos héros et vos derniers matchs.',
+    benchmarks: 'Vos statistiques face aux joueurs du même héros, au même niveau.',
     meta: 'Vos alliés, vos adversaires et les héros absents.',
     lab: 'Interrogez vos parties sans écrire de code.',
     matches: 'Historique filtré et détail de chaque match.',
@@ -320,6 +322,77 @@ export const fr = {
     perMin: (v: string) => `${v} /min`,
     teamTotals: (kills: string, souls: string) => `${kills} kills · ${souls} âmes`,
     bans: (list: string) => `Bannis : ${list}.`,
+  },
+  bench: {
+    hero: 'Héros',
+    allHeroes: 'Tous les héros',
+    heroOption: (name: string, n: string) => `${name} (${n})`,
+    period: 'Période',
+    days: (d: string) => `${d} derniers jours`,
+    loading: (done: string, total: string) =>
+      `Téléchargement des références : ${done} sur ${total}. Les calculs suivants seront immédiats.`,
+    error: 'Les références n’ont pas pu être téléchargées.',
+    retry: 'Réessayer',
+    none: 'Aucun match comparable sur cette période (mode normal, badge connu, référence disponible).',
+    strengths: 'Points forts',
+    weaknesses: 'Points faibles',
+    noSignal:
+      'Aucune statistique ne s’écarte de la médiane des joueurs au-delà du hasard pour l’instant.',
+    caption: 'Vos statistiques comparées aux joueurs du même héros, au même palier et le même mois',
+    col: {
+      metric: 'Statistique',
+      value: 'Votre médiane',
+      better: 'Mieux que',
+      chart: 'Percentile',
+      matches: 'Matchs',
+    },
+    betterThan: (p: string) => `${p} %`,
+    interval: (lo: string, hi: string) => `${lo} à ${hi}`,
+    signal: 'Signal',
+    show: (metric: string) => `Afficher le détail : ${metric}`,
+    metric: {
+      net_worth_per_min: 'Âmes par minute',
+      player_damage_per_min: 'Dégâts aux héros par minute',
+      kills: 'Kills',
+      deaths: 'Morts',
+      assists: 'Assists',
+      kda: 'KDA',
+      accuracy: 'Précision',
+      crit_shot_rate: 'Tirs critiques',
+      boss_damage_per_min: 'Dégâts aux objectifs par minute',
+      last_hits: 'Last hits',
+    },
+    metricShort: {
+      net_worth_per_min: 'Âmes/min',
+      player_damage_per_min: 'Dégâts héros/min',
+      kills: 'Kills',
+      deaths: 'Morts',
+      assists: 'Assists',
+      kda: 'KDA',
+      accuracy: 'Précision',
+      crit_shot_rate: 'Tirs critiques',
+      boss_damage_per_min: 'Dégâts objectifs/min',
+      last_hits: 'Last hits',
+    },
+    fewer: 'moins = mieux',
+    timeTitle: (metric: string) => `${metric} : match par match`,
+    timeLabel: (metric: string, n: string) =>
+      `Percentile de chacun de vos ${n} matchs pour ${metric}, avec la médiane glissante sur 10 matchs.`,
+    timeNote:
+      'Point : un match. Ligne : médiane des 10 derniers matchs. Trait horizontal : la médiane des joueurs (50).',
+    distTitle: (metric: string) => `${metric} : vos matchs dans la distribution`,
+    distLabel: (metric: string, cell: string) =>
+      `Distribution de ${metric} chez les joueurs du même héros (${cell}), avec vos matchs.`,
+    distNote: (cell: string, n: string, total: string) =>
+      `Référence : ${cell}. Traits sous la courbe : ${n} de vos ${total} matchs, ceux de cette tranche. Trait plein : votre médiane ; pointillés : celle des joueurs.`,
+    pickHero: 'Choisissez un héros pour voir la distribution des joueurs.',
+    method:
+      'Chaque match est situé parmi les matchs du même héros, au même palier de badge moyen et le même mois (données deadlock-api, mode normal). On résume par la médiane de vos percentiles, avec son intervalle exact à 95 %. « Signal » : au moins 10 matchs, au moins 10 points d’écart à 50, et un test des signes qui résiste à la correction pour comparaisons multiples (q < 0,10). Les autres lignes sont exploratoires. Un percentile élevé peut venir du style de jeu autant que du niveau.',
+    matchTitle: 'Repères du match',
+    matchNote: (cell: string) =>
+      `Chiffre de droite : mieux que ce pourcentage des joueurs du même héros (${cell}).`,
+    matchNone: 'Pas de référence pour ce match (badge inconnu ou héros absent des données).',
+    matchLoading: 'Chargement des références…',
   },
   meta: {
     tabsLabel: 'Relation analysée',

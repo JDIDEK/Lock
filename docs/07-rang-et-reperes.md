@@ -35,14 +35,14 @@ Date : 16/12/2026. Demande de josselin : afficher le vrai rang, et des repères 
 - *Effectif non renvoyé.* L'endpoint ne donne pas le nombre de matchs par héros. Un héros sans données renvoie des valeurs nulles : il est alors marqué « pas de référence », sans repli silencieux.
 - *Interpolation.* Entre deux percentiles connus, interpolation linéaire. Sous P1 ou au-dessus de P99 on ne sait rien de plus : la valeur est bornée (0,5 ou 99,5) et affichée « < P1 » ou « > P99 ».
 - *Sens.* Pour les morts et les dégâts subis, moins vaut mieux. Tout est affiché comme « mieux que X % des joueurs », retourné quand il le faut, pour qu'une barre à droite veuille toujours dire mieux.
-- *Comparaisons multiples.* 10 statistiques par héros : test des signes, puis Benjamini-Hochberg sur les statistiques affichées, comme la Meta. « Signal » si q < 0,10 et au moins 10 matchs. La couleur se mérite (ADR 0007) : jade ou rose seulement sur un signal.
+- *Comparaisons multiples.* 10 statistiques par héros : test des signes, puis Benjamini-Hochberg sur les statistiques affichées, comme la Meta. « Signal » si q < 0,10, au moins 10 matchs et une médiane à au moins 10 points de 50 (avec 140 matchs, un écart de 3 points serait « significatif » sans rien vouloir dire). La couleur se mérite (ADR 0007) : jade ou rose seulement sur un signal.
 - *Ce que ça ne dit pas.* Un percentile élevé en âmes peut venir du style (farmer) plutôt que du niveau. Ce sont des repères, pas une note globale : pas de score agrégé, pas de radar (un radar invente une aire qui dépend de l'ordre des axes).
 
 **Statistiques retenues (10).** Âmes par minute, dégâts aux héros par minute, kills, morts, assists, KDA, précision, taux de tirs critiques (headshots), dégâts aux objectifs par minute, last hits. Les soins par minute sont écartés pour l'instant : la plupart des héros n'en font presque pas, la distribution est surtout faite de zéros.
 
 **Décision : trois vues.**
 
-1. **Vue « Repères »** (nouvelle, Ctrl+2) : choix du héros et de la période. Tableau : statistique, ma valeur médiane, bande de percentile 0–100 (repère à 50, point = médiane de mes percentiles, trait = intervalle), « mieux que X % », nombre de matchs. Une statistique choisie ouvre deux graphes : la distribution de la population (silhouette tracée depuis les percentiles) avec mes matchs en points ; mes percentiles match par match dans le temps, avec la médiane glissante sur 10 matchs.
+1. **Vue « Repères »** (nouvelle, Ctrl+2 ; Meta, Lab et Matchs passent à Ctrl+3, 4 et 5) : choix du héros et de la période. Tableau : statistique, ma valeur médiane, bande de percentile 0–100 (repère à 50, point = médiane de mes percentiles, trait = intervalle), « mieux que X % », nombre de matchs. Une statistique choisie ouvre deux graphes : la distribution de la population (silhouette tracée depuis les percentiles) avec mes matchs en points ; mes percentiles match par match dans le temps, avec la médiane glissante sur 10 matchs.
 2. **Tiroir d'un match** (Matchs) : les percentiles de ce match, une barre par statistique, comparés à son palier et son mois.
 3. **Vue d'ensemble** : rang réel et courbe de rang (§2) ; une ligne « points forts / points faibles » listant seulement les signaux, avec un lien vers Repères.
 

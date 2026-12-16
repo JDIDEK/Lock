@@ -1,27 +1,11 @@
 // Courbe de rang (docs/07 §2) : rang affiché à chaque match classé, en escalier,
 // sur l'axe ordinal des badges. Un fait, sans estimation : aucune couleur.
-import { useLayoutEffect, useRef, useState } from 'react';
 import { fromOrdinal, toOrdinal } from '../../meta/badges';
 import type { RankPoint } from '../../overview/rank';
+import { useWidth } from './useWidth';
 
 const H = 132;
 const PAD = { top: 10, right: 12, bottom: 22, left: 88 };
-
-/** Largeur réelle du conteneur, pour un SVG net à toute taille. */
-function useWidth<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setWidth(Math.floor(entry.contentRect.width));
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width] as const;
-}
 
 export function RankChart({
   points,
