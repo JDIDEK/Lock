@@ -20,7 +20,7 @@ export const fr = {
   views: {
     overview: 'Votre niveau, vos héros et vos derniers matchs.',
     benchmarks: 'Vos statistiques face aux joueurs du même héros, au même niveau.',
-    meta: 'Vos alliés, vos adversaires et les héros absents.',
+    meta: 'Contre qui et avec qui vous gagnez moins, ou plus, que d’habitude.',
     lab: 'Interrogez vos parties sans écrire de code.',
     matches: 'Historique filtré et détail de chaque match.',
     settings: 'Langue, données, export et suppression.',
@@ -207,6 +207,12 @@ export const fr = {
     multiCount:
       'Un match compte une fois par héros présent : la somme des lignes dépasse le nombre de matchs.',
     files: {
+      templates: 'Pour commencer :',
+      template: {
+        enemies: 'Contre quels héros, sur 100 matchs',
+        duration: 'Selon la durée de la partie',
+        weeks: 'Semaine par semaine, sur 200 matchs',
+      },
       title: 'Mes requêtes',
       none: 'Aucune requête enregistrée.',
       unreadable: 'illisible',
@@ -246,6 +252,14 @@ export const fr = {
     cohort: (x: string) => `Cohorte ${x}`,
     groupByIgnored: 'Ignoré en comparaison : on compare l’ensemble de chaque cohorte.',
     cmp: {
+      diffLabel: 'Écart A − B',
+      pts: 'pts',
+      ci: (low: string, high: string) => `IC 95 % [${low} ; ${high}]`,
+      aBetter: 'A gagne plus →',
+      bBetter: '← B gagne plus',
+      includesZero: 'L’intervalle contient 0 : avec ces effectifs, aucun écart n’est établi.',
+      excludesZero:
+        'L’intervalle exclut 0 : l’écart dépasse le bruit d’échantillonnage, à confirmer sur d’autres matchs.',
       caption: 'Comparaison des deux cohortes',
       retained: 'Retenus / population',
       difference: (d: string, low: string, high: string) =>
@@ -458,6 +472,14 @@ export const fr = {
     matchLoading: 'Chargement des références…',
   },
   meta: {
+    methodTitle: 'Méthode et définitions',
+    sortsShort: { prudent: 'Prudent', raw: 'Brut', matches: 'Matchs' },
+    tipDelta: (d: string, lo: string, hi: string) => `Écart ${d} pts, IC 95 % ${lo} à ${hi}`,
+    tipWins: (w: string, e: string, n: string) =>
+      `${w} victoires pour ${e} attendues, sur ${n} matchs`,
+    tipSignal: 'Signal : l’écart résiste à la correction pour comparaisons multiples.',
+    tipNoSignal: 'Exploratoire : l’écart peut venir du hasard.',
+    tipFew: 'Faible effectif : moins de 10 matchs, jamais un signal.',
     tabsLabel: 'Relation analysée',
     tabs: { enemy: 'Adversaires', ally: 'Alliés' },
     caption: {
@@ -483,6 +505,7 @@ export const fr = {
       label: 'Filtres de la vue Meta',
       period: 'Période',
       days: (days: string) => `${days} derniers jours`,
+      patchShort: 'Gros patch',
       patch: 'Depuis le dernier gros patch',
       hero: 'Héros joué',
       tier: 'Rang du match',

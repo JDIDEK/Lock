@@ -18,6 +18,7 @@ import { BenchRadar, THEMES } from './BenchRadar';
 import { ChartTooltip, chartKey } from './ui/ChartTooltip';
 import { HeroPortrait } from './ui/HeroPortrait';
 import { Segmented } from './ui/Segmented';
+import { SignalBadge } from './ui/SignalBadge';
 import { useWidth } from './ui/useWidth';
 import { type Assets, useAssets } from './useAssets';
 import { appDb, type ImportState } from './useImport';
@@ -153,7 +154,7 @@ function Benchmarks({ t, state }: { t: Dictionary; state: Ready }) {
   return (
     <div className="@container mt-5 space-y-4">
       <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
-        <label className="field-label" htmlFor={`${id}-hero`}>
+        <label className="field-label mb-0" htmlFor={`${id}-hero`}>
           {t.bench.hero}
           <span className="mt-1.5 flex items-center gap-2">
             {hero !== null && <HeroPortrait hero={assets.heroes.get(hero)} />}
@@ -291,20 +292,6 @@ const STRIP_PAD = 8;
 const stripX = (p: number) => STRIP_PAD + (p / 100) * (STRIP_W - 2 * STRIP_PAD);
 const TICKS = [0, 25, 50, 75, 100];
 
-/** Badge « Signal » : mérité seulement (BH, seuil pratique, N ≥ 10), jamais la couleur seule. */
-function SignalBadge({ t, up }: { t: Dictionary; up: boolean }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded px-1.5 py-px font-mono text-[10px] tracking-[0.06em] uppercase ${
-        up ? 'bg-jade-tint text-jade' : 'bg-rose-tint text-rose'
-      }`}
-    >
-      <span aria-hidden="true">{up ? '▲' : '▼'}</span>
-      {t.bench.signal}
-    </span>
-  );
-}
-
 function BenchTable({
   t,
   rows,
@@ -400,7 +387,9 @@ function BenchTable({
                     >
                       <span className="block leading-tight font-medium">{name}</span>
                       <span className="mt-0.5 flex items-center gap-2">
-                        {r.signal && <SignalBadge t={t} up={r.pct.median > 50} />}
+                        {r.signal && (
+                          <SignalBadge up={r.pct.median > 50}>{t.bench.signal}</SignalBadge>
+                        )}
                         {LOWER_IS_BETTER.has(r.metric) && (
                           <span className="text-[11px] text-muted">{t.bench.fewer}</span>
                         )}

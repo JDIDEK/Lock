@@ -21,7 +21,7 @@ export const en: Dictionary = {
   views: {
     overview: 'Your level, your heroes and your latest matches.',
     benchmarks: 'Your stats against players of the same hero, at the same level.',
-    meta: 'Your allies, your opponents and absent heroes.',
+    meta: 'Against and alongside whom you win less, or more, than usual.',
     lab: 'Query your matches without writing code.',
     matches: 'Filtered history and details of every match.',
     settings: 'Language, data, export and deletion.',
@@ -208,6 +208,12 @@ export const en: Dictionary = {
     multiCount:
       'A match counts once per hero present: rows add up to more than the number of matches.',
     files: {
+      templates: 'To get started:',
+      template: {
+        enemies: 'Against which heroes, over 100 matches',
+        duration: 'By match length',
+        weeks: 'Week by week, over 200 matches',
+      },
       title: 'My queries',
       none: 'No saved query.',
       unreadable: 'unreadable',
@@ -246,6 +252,14 @@ export const en: Dictionary = {
     cohort: (x: string) => `Cohort ${x}`,
     groupByIgnored: 'Ignored when comparing: each cohort is compared as a whole.',
     cmp: {
+      diffLabel: 'Gap A − B',
+      pts: 'pts',
+      ci: (low: string, high: string) => `95% CI [${low}; ${high}]`,
+      aBetter: 'A wins more →',
+      bBetter: '← B wins more',
+      includesZero: 'The interval contains 0: with these sample sizes, no gap is established.',
+      excludesZero:
+        'The interval excludes 0: the gap exceeds sampling noise, to be confirmed on other matches.',
       caption: 'Comparison of the two cohorts',
       retained: 'Retained / population',
       difference: (d: string, low: string, high: string) =>
@@ -453,6 +467,13 @@ export const en: Dictionary = {
     matchLoading: 'Loading baselines…',
   },
   meta: {
+    methodTitle: 'Method and definitions',
+    sortsShort: { prudent: 'Cautious', raw: 'Raw', matches: 'Matches' },
+    tipDelta: (d: string, lo: string, hi: string) => `Gap ${d} pts, 95% CI ${lo} to ${hi}`,
+    tipWins: (w: string, e: string, n: string) => `${w} wins for ${e} expected, over ${n} matches`,
+    tipSignal: 'Signal: the gap survives the multiple-comparison correction.',
+    tipNoSignal: 'Exploratory: the gap may be chance.',
+    tipFew: 'Small sample: under 10 matches, never a signal.',
     tabsLabel: 'Relation',
     tabs: { enemy: 'Opponents', ally: 'Allies' },
     caption: {
@@ -477,6 +498,7 @@ export const en: Dictionary = {
       label: 'Meta view filters',
       period: 'Period',
       days: (days: string) => `Last ${days} days`,
+      patchShort: 'Big patch',
       patch: 'Since the last major patch',
       hero: 'Hero played',
       tier: 'Match rank',
