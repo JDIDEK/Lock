@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { matchBenchmarks } from '../benchmarks/compute';
 import type { Outcome } from '../db/schema';
 import type { Dictionary } from '../i18n/fr';
 import {
@@ -20,6 +21,7 @@ import {
 } from '../matches/data';
 import { groupByDay } from '../matches/days';
 import { offsetsOf, scrollToShowAt, visibleRange } from '../matches/virtual';
+import { cellLabel, formatMetric, formatPct } from './BenchmarksView';
 import type { Drilldown } from './LabView';
 import { GameIcon, type GameIconName } from './ui/GameIcon';
 import { HeroPortrait } from './ui/HeroPortrait';
@@ -185,7 +187,16 @@ function MatchesBody({
           }}
         />
       </div>
-      {open && <MatchDrawer key={open.matchId} t={t} row={open} assets={assets} onClose={close} />}
+      {open && (
+        <MatchDrawer
+          key={open.matchId}
+          t={t}
+          row={open}
+          accountId={accountId}
+          assets={assets}
+          onClose={close}
+        />
+      )}
     </div>
   );
 }
@@ -554,11 +565,13 @@ function Spacer({ height, columns }: { height: number; columns: number }) {
 function MatchDrawer({
   t,
   row,
+  accountId,
   assets,
   onClose,
 }: {
   t: Dictionary;
   row: MatchRow;
+  accountId: number;
   assets: Assets;
   onClose: () => void;
 }) {
@@ -635,6 +648,8 @@ function MatchDrawer({
         <Stat label={t.matches.col.duration} icon="duration" value={duration(row.durationS)} />
       </dl>
 
+      <MatchBenchmarks t={t} accountId={accountId} matchId={row.matchId} assets={assets} />
+
       <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-[13px]">
         <dt className="text-muted">{t.matches.col.badge}</dt>
         <dd>
@@ -700,6 +715,72 @@ function MatchDrawer({
         </p>
       )}
     </aside>
+  );
+}
+
+/** Repères du match (docs/07 §3) : chaque statistique située parmi les joueurs du même héros. */
+function MatchBenchmarks({
+  t,
+  accountId,
+  matchId,
+  assets,
+}: {
+  t: Dictionary;
+  accountId: number;
+  matchId: number;
+  assets: Assets;
+}) {
+  const [state, setState] = useState<
+    { status: 'loading' } | { status: 'done'; value: Awaited<ReturnType<typeof matchBenchmarks>> }
+  >({ status: 'loading' });
+  useEffect(() => {
+    let cancelled = false;
+    void appDb()
+      .then((db) => matchBenchmarks(db, accountId, matchId, { now: Date.now() }))
+      .then(
+        (value) => !cancelled && setState({ status: 'done', value }),
+        () => !cancelled && setState({ status: 'done', value: null }),
+      );
+    return () => {
+      cancelled = true;
+    };
+  }, [accountId, matchId]);
+
+  return (
+    <section aria-label={t.bench.matchTitle} className="border-b border-border py-4">
+      <h3 className="field-label">{t.bench.matchTitle}</h3>
+      {state.status === 'loading' ? (
+        <p className="text-[13px] text-muted">{t.bench.matchLoading}</p>
+      ) : state.value === null ? (
+        <p className="text-[13px] text-muted">{t.bench.matchNone}</p>
+      ) : (
+        <>
+          <ul className="mt-1 space-y-1.5 text-[13px]">
+            {state.value.points.map((p) => (
+              <li
+                key={p.metric}
+                className="grid grid-cols-[minmax(0,1fr)_4.5rem_4rem_2.25rem] items-center gap-x-2"
+              >
+                <span className="truncate text-muted">{t.bench.metricShort[p.metric]}</span>
+                <span className="text-right tabular-nums">{formatMetric(p.metric, p.value)}</span>
+                <svg width="64" height="10" aria-hidden="true" className="block">
+                  <line x1="0" x2="64" y1="5" y2="5" stroke="var(--color-border)" strokeWidth="2" />
+                  <line x1="32" x2="32" y1="0" y2="10" stroke="var(--color-border-strong)" />
+                  <circle cx={(p.pct / 100) * 60 + 2} cy="5" r="3" fill="var(--color-ivory)" />
+                </svg>
+                <span className="text-right tabular-nums">
+                  <span className="sr-only">{t.bench.col.better} </span>
+                  {formatPct(p.pct)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-muted">
+            {t.bench.matchNote(cellLabel(state.value.cell, assets))}
+          </p>
+        </>
+      )}
+    </section>
   );
 }
 

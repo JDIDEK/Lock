@@ -5,6 +5,7 @@ export const en: Dictionary = {
   nav: {
     label: 'Main navigation',
     overview: 'Overview',
+    benchmarks: 'Benchmarks',
     meta: 'Meta',
     lab: 'Lab',
     matches: 'Matches',
@@ -16,6 +17,7 @@ export const en: Dictionary = {
   },
   views: {
     overview: 'Your level, your heroes and your latest matches.',
+    benchmarks: 'Your stats against players of the same hero, at the same level.',
     meta: 'Your allies, your opponents and absent heroes.',
     lab: 'Query your matches without writing code.',
     matches: 'Filtered history and details of every match.',
@@ -317,6 +319,77 @@ export const en: Dictionary = {
     perMin: (v: string) => `${v} /min`,
     teamTotals: (kills: string, souls: string) => `${kills} kills · ${souls} souls`,
     bans: (list: string) => `Banned: ${list}.`,
+  },
+  bench: {
+    hero: 'Hero',
+    allHeroes: 'All heroes',
+    heroOption: (name: string, n: string) => `${name} (${n})`,
+    period: 'Period',
+    days: (d: string) => `Last ${d} days`,
+    loading: (done: string, total: string) =>
+      `Downloading baselines: ${done} of ${total}. Later runs will be instant.`,
+    error: 'The baselines could not be downloaded.',
+    retry: 'Try again',
+    none: 'No comparable match in this period (normal mode, known badge, baseline available).',
+    strengths: 'Strengths',
+    weaknesses: 'Weaknesses',
+    noSignal: 'No stat stands out from the players’ median beyond chance yet.',
+    caption:
+      'Your stats compared with players of the same hero, at the same tier and in the same month',
+    col: {
+      metric: 'Stat',
+      value: 'Your median',
+      better: 'Better than',
+      chart: 'Percentile',
+      matches: 'Matches',
+    },
+    betterThan: (p: string) => `${p}%`,
+    interval: (lo: string, hi: string) => `${lo} to ${hi}`,
+    signal: 'Signal',
+    show: (metric: string) => `Show details: ${metric}`,
+    metric: {
+      net_worth_per_min: 'Souls per minute',
+      player_damage_per_min: 'Hero damage per minute',
+      kills: 'Kills',
+      deaths: 'Deaths',
+      assists: 'Assists',
+      kda: 'KDA',
+      accuracy: 'Accuracy',
+      crit_shot_rate: 'Critical shots',
+      boss_damage_per_min: 'Objective damage per minute',
+      last_hits: 'Last hits',
+    },
+    metricShort: {
+      net_worth_per_min: 'Souls/min',
+      player_damage_per_min: 'Hero damage/min',
+      kills: 'Kills',
+      deaths: 'Deaths',
+      assists: 'Assists',
+      kda: 'KDA',
+      accuracy: 'Accuracy',
+      crit_shot_rate: 'Critical shots',
+      boss_damage_per_min: 'Objective damage/min',
+      last_hits: 'Last hits',
+    },
+    fewer: 'lower = better',
+    timeTitle: (metric: string) => `${metric}: match by match`,
+    timeLabel: (metric: string, n: string) =>
+      `Percentile of each of your ${n} matches for ${metric}, with the rolling median over 10 matches.`,
+    timeNote:
+      'Dot: one match. Line: median of the last 10 matches. Horizontal line: the players’ median (50).',
+    distTitle: (metric: string) => `${metric}: your matches in the distribution`,
+    distLabel: (metric: string, cell: string) =>
+      `Distribution of ${metric} among players of the same hero (${cell}), with your matches.`,
+    distNote: (cell: string, n: string, total: string) =>
+      `Baseline: ${cell}. Ticks under the curve: ${n} of your ${total} matches, those in this slice. Solid line: your median; dashed: the players’ median.`,
+    pickHero: 'Pick a hero to see the players’ distribution.',
+    method:
+      'Each match is placed among matches of the same hero, at the same average badge tier and in the same month (deadlock-api data, normal mode). The summary is the median of your percentiles, with its exact 95% interval. “Signal”: at least 10 matches, at least 10 points away from 50, and a sign test that survives correction for multiple comparisons (q < 0.10). Other rows are exploratory. A high percentile may come from play style as much as from skill.',
+    matchTitle: 'Match benchmarks',
+    matchNote: (cell: string) =>
+      `Right-hand figure: better than this share of players of the same hero (${cell}).`,
+    matchNone: 'No baseline for this match (unknown badge or hero missing from the data).',
+    matchLoading: 'Loading baselines…',
   },
   meta: {
     tabsLabel: 'Relation',
