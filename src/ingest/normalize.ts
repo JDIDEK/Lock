@@ -66,6 +66,13 @@ export const GAME_MODES: Record<string, number> = {
 };
 /** Seul le mode normal a une composition fixe connue (6 contre 6). */
 export const NORMAL_GAME_MODE = 1;
+/**
+ * Modes de match des références de population de l'API (`match_mode` par défaut :
+ * ranked, unranked). Mes matchs ne leur sont comparés que dans ces modes :
+ * salons privés, bots et tests sont écartés (docs/10-methode-m2.md).
+ */
+export const COMPARABLE_MATCH_MODES = [MATCH_MODES.Unranked, MATCH_MODES.Ranked] as number[];
+export const REFERENCE_MATCH_MODE = 'ranked,unranked';
 
 export class NormalizeError extends Error {}
 

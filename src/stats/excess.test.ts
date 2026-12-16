@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { benjaminiHochberg, normalCdf, seededRandom, twoSidedP, wilson } from './core';
-import { computeExcess, type Observation, type ReferenceCell } from './excess';
+import { computeExcess, habitualLevel, type Observation, type ReferenceCell } from './excess';
 
 describe('briques de base', () => {
   it('loi normale', () => {
@@ -45,14 +45,31 @@ const gauss = (rand: () => number) =>
  */
 function simulate(
   seed: number,
-  opts: { population: number; player: number; penalty?: { hero: number; logit: number } },
+  opts: {
+    population: number;
+    player: number;
+    penalty?: { hero: number; logit: number };
+    /** Niveau général du joueur, en log-odds de défaite (négatif = meilleur). */
+    skill?: number;
+    /** Dispersion des effets héros contre héros (0,3 par défaut). */
+    spread?: number;
+    /** Dispersion de la force propre de chaque héros adverse (0 par défaut). */
+    strength?: number;
+  },
 ) {
   const rand = seededRandom(seed);
   const HEROES = 20;
   const MINE = 3;
   const effect = Array.from({ length: MINE }, () =>
-    Array.from({ length: HEROES }, () => 0.3 * gauss(rand)),
+    Array.from({ length: HEROES }, () => (opts.spread ?? 0.3) * gauss(rand)),
   );
+  // Force propre d'un adversaire, la même quel que soit mon héros : rend certaines
+  // cellules nettement plus difficiles que d'autres.
+  const power = Array.from({ length: HEROES }, () =>
+    opts.strength ? opts.strength * gauss(rand) : 0,
+  );
+  for (const row of effect)
+    for (let h = 0; h < HEROES; h++) row[h] = (row[h] ?? 0) + (power[h] ?? 0);
   const draw = (extra: number) => {
     const mine = Math.floor(rand() * MINE);
     const enemies: number[] = [];
@@ -61,6 +78,18 @@ function simulate(
       if (!enemies.includes(h)) enemies.push(h);
     }
     let logit = enemies.reduce((acc, h) => acc + (effect[mine]?.[h] ?? 0), 0);
+    if (opts.penalty && enemies.includes(opts.penalty.hero)) logit += extra;
+    const loss = rand() < 1 / (1 + Math.exp(-logit));
+    return { mine, enemies, loss };
+  };
+  const drawPlayer = (extra: number, skill: number) => {
+    const mine = Math.floor(rand() * MINE);
+    const enemies: number[] = [];
+    while (enemies.length < 6) {
+      const h = Math.floor(rand() * HEROES);
+      if (!enemies.includes(h)) enemies.push(h);
+    }
+    let logit = skill + enemies.reduce((acc, h) => acc + (effect[mine]?.[h] ?? 0), 0);
     if (opts.penalty && enemies.includes(opts.penalty.hero)) logit += extra;
     const loss = rand() < 1 / (1 + Math.exp(-logit));
     return { mine, enemies, loss };
@@ -78,7 +107,7 @@ function simulate(
   }
   const observations: Observation[] = [];
   for (let i = 0; i < opts.player; i++) {
-    const m = draw(opts.penalty?.logit ?? 0);
+    const m = drawPlayer(opts.penalty?.logit ?? 0, opts.skill ?? 0);
     for (const h of m.enemies)
       observations.push({ group: h, loss: m.loss, cell: `${m.mine}:${h}` });
   }
@@ -158,5 +187,81 @@ describe('écart observé / attendu (simulation, graine fixe)', () => {
     const [g] = computeExcess(observations, cells).groups;
     // V = 20·0,25 + 20²·0,25/100 = 5 + 1 = 6 → se = 100·√6/20.
     expect(g?.se).toBeCloseTo((100 * Math.sqrt(6)) / 20, 6);
+  });
+
+  it('joueur bien meilleur que la population : le niveau habituel en log-odds ne crée pas de faux écart', () => {
+    const zs: number[] = [];
+    let runsWithSignal = 0;
+    const runs = 100;
+    const z1: number[] = [];
+    let s1 = 0;
+    for (let s = 0; s < runs; s++) {
+      const { observations, cells } = simulate(900 + s, {
+        population: 20_000,
+        player: 600,
+        skill: -1.2,
+        strength: 1,
+      });
+      const result = computeExcess(observations, cells);
+      for (const g of result.groups) if (g.matches >= 10) zs.push(g.z);
+      if (result.groups.some((g) => g.signal)) runsWithSignal++;
+      const r1 = pointsWitness(observations, cells);
+      for (const g of r1.groups) if (g.matches >= 10) z1.push(g.z);
+      if (r1.groups.some((g) => g.signal)) s1++;
+    }
+    const mean = zs.reduce((a, b) => a + b, 0) / zs.length;
+    const sd = Math.sqrt(zs.reduce((a, b) => a + (b - mean) ** 2, 0) / zs.length);
+    expect(Math.abs(mean)).toBeLessThan(0.1);
+    expect(sd).toBeLessThan(1.15);
+    expect(runsWithSignal / runs).toBeLessThan(0.05);
+    // Témoin m1 (niveau retiré en points) : mesuré à 21 % des simulations avec un faux Signal.
+    expect(s1 / runs).toBeGreaterThan(0.15);
+    expect(z1.length).toBeGreaterThan(0);
+  });
+});
+
+/** Méthode m1, témoin seulement : écart brut en points, niveau général retiré en points. */
+function pointsWitness(observations: readonly Observation[], cells: Map<string, ReferenceCell>) {
+  const by = new Map<
+    number,
+    { n: number; o: number; e: number; v: number; cell: Map<string, number> }
+  >();
+  for (const obs of observations) {
+    const c = cells.get(obs.cell) as ReferenceCell;
+    const g = by.get(obs.group) ?? { n: 0, o: 0, e: 0, v: 0, cell: new Map() };
+    g.n++;
+    g.o += obs.loss ? 1 : 0;
+    g.e += c.pLoss;
+    g.v += c.pLoss * (1 - c.pLoss);
+    g.cell.set(obs.cell, (g.cell.get(obs.cell) ?? 0) + 1);
+    by.set(obs.group, g);
+  }
+  const raw = [...by.values()].map((g) => {
+    let ref = 0;
+    for (const [k, m] of g.cell) {
+      const c = cells.get(k) as ReferenceCell;
+      ref += (m * m * c.pLoss * (1 - c.pLoss)) / c.n;
+    }
+    return { n: g.n, d: (100 * (g.o - g.e)) / g.n, se: (100 * Math.sqrt(g.v + ref)) / g.n };
+  });
+  const w = raw.map((r) => 1 / (r.se * r.se));
+  const sw = w.reduce((a, b) => a + b, 0);
+  const mu = raw.reduce((a, r, i) => a + (w[i] ?? 0) * r.d, 0) / sw;
+  const zs = raw.map((r) => (r.d - mu) / r.se);
+  const q = benjaminiHochberg(zs.map(twoSidedP));
+  return {
+    groups: raw.map((r, i) => ({
+      matches: r.n,
+      z: zs[i] ?? 0,
+      signal: (q[i] ?? 1) < 0.1 && Math.abs(r.d - mu) >= 5 && r.n >= 10,
+    })),
+  };
+}
+
+describe('niveau habituel : convergence', () => {
+  it('converge loin de la référence (Newton protégé)', () => {
+    // q = 0,1 partout, 50 défaites sur 100 : δ = logit(0,5) − logit(0,1) = ln 9.
+    const obs = Array.from({ length: 100 }, (_, i) => ({ loss: i < 50, q: 0.1 }));
+    expect(habitualLevel(obs)).toBeCloseTo(Math.log(9), 8);
   });
 });

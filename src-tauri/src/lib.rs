@@ -3,6 +3,7 @@ mod files;
 mod platform;
 mod smoke;
 mod steam;
+mod updater;
 
 use tauri::Manager;
 
@@ -31,12 +32,15 @@ pub fn run() {
         )
         // Boîtes de dialogue ouvertes côté Rust seulement (aucune permission JS) : src/files.rs.
         .plugin(tauri_plugin_dialog::init())
+        // Mises à jour vérifiées côté Rust seulement (aucune permission JS) : src/updater.rs.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         // Base locale dans le dossier de données de l'application, migrée à l'ouverture.
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
             let db = db::Db::open(&dir.join("lockiq.sqlite"))?;
             app.manage(db);
+            updater::manage(app);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -46,7 +50,10 @@ pub fn run() {
             files::export_file,
             files::import_lockiq,
             smoke::smoke_mode,
-            smoke::smoke_report
+            smoke::smoke_report,
+            updater::app_version,
+            updater::update_check,
+            updater::update_install
         ])
         .run(tauri::generate_context!())
         .expect("échec du lancement de LockIQ");

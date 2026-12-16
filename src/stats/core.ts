@@ -12,7 +12,9 @@ export function normalCdf(x: number): number {
 }
 
 /** Version de la méthode statistique (docs/01-methodologie-statistique.md). */
-export const METHOD_VERSION = 'm1';
+export const METHOD_VERSION = 'm2';
+/** Versions de méthode dont les fichiers .lockiq restent lisibles : le Data Lab n'a pas changé depuis m1. */
+export const READABLE_METHOD_VERSIONS = ['m1', 'm2'] as const;
 
 /** p-valeur bilatérale d'un score z. */
 export const twoSidedP = (z: number): number => 2 * (1 - normalCdf(Math.abs(z)));

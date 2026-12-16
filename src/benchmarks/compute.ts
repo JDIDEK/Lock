@@ -1,11 +1,11 @@
 // Repères (docs/07 §3) : chaque match est situé en percentile parmi les matchs du
 // même héros, au même palier de badge moyen et le même mois ; on résume ensuite
 // par la médiane de ces percentiles, avec son intervalle exact et un test des signes.
-import { and, eq, gt, gte } from 'drizzle-orm';
+import { and, eq, gt, gte, inArray } from 'drizzle-orm';
 import type { Fetch } from '../api/client';
 import type { Db } from '../db/client';
 import { match, myFinalStats, myMatch } from '../db/schema';
-import { NORMAL_GAME_MODE } from '../ingest/normalize';
+import { COMPARABLE_MATCH_MODES, NORMAL_GAME_MODE } from '../ingest/normalize';
 import { monthOf } from '../meta/reference';
 import { benjaminiHochberg } from '../stats/core';
 import { LOWER_IS_BETTER, METRICS, type Metric, metricValue } from './metrics';
@@ -76,6 +76,7 @@ async function myRows(db: Db, accountId: number, since: number, matchId?: number
       and(
         eq(myMatch.accountId, accountId),
         eq(match.gameMode, NORMAL_GAME_MODE),
+        inArray(match.matchMode, COMPARABLE_MATCH_MODES),
         gte(myMatch.startTime, since),
         gt(match.averageBadge, 0),
         gt(match.durationS, 0),

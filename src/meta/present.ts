@@ -9,7 +9,7 @@ export interface MetaRow {
   hero: number;
   matches: number;
   wins: number;
-  /** Victoires attendues à mon niveau habituel : référence de population décalée de μ. */
+  /** Victoires attendues à mon niveau habituel : référence décalée de δ en log-odds. */
   expectedWins: number;
   /** Écart de taux de victoire à mon niveau habituel, en points (positif = mieux). */
   delta: number;
@@ -37,17 +37,15 @@ export function presentMeta(result: RelationResult): MetaTable {
     (a, b) => b.shrunk - a.shrunk || b.z - a.z || a.group - b.group,
   );
   const rows = ranked.map((g) => {
-    const delta = -(g.excess - mu);
+    // L'écart est déjà relatif à mon niveau habituel (docs/10-methode-m2.md).
+    const delta = -g.excess;
     const half = Z95 * g.se;
     return {
       hero: g.group,
       matches: g.matches,
       wins: g.matches - g.observed,
       // Cohérent avec delta : victoires − attendues = delta × N / 100.
-      expectedWins: Math.min(
-        g.matches,
-        Math.max(0, g.matches - g.expected - (mu * g.matches) / 100),
-      ),
+      expectedWins: Math.min(g.matches, Math.max(0, g.matches - g.expected)),
       delta,
       low: delta - half,
       high: delta + half,

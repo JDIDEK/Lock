@@ -6,7 +6,7 @@ export const en: Dictionary = {
     label: 'Main navigation',
     analysis: 'Analysis',
     system: 'System',
-    method: 'Statistical method m1 (docs/01)',
+    method: 'Statistical method m2 (docs/01 and docs/10)',
     overview: 'Overview',
     benchmarks: 'Benchmarks',
     meta: 'Meta',
@@ -89,6 +89,15 @@ export const en: Dictionary = {
     rankNoMatch: 'no ranked match',
     rankHistory: 'Rank history',
     rankHint: 'Hover or use the arrow keys for a match’s detail',
+    rankHistoryPoints: 'Rank points, current season',
+    division: (into: string, size: string | null) =>
+      size === null ? `${into} pts into Eternus` : `${into} / ${size} pts`,
+    pointsShort: (n: string) => `${n} pts`,
+    pointsSpoken: (n: number, s: string) =>
+      n === 0 ? 'unchanged' : `${n > 0 ? 'up' : 'down'} ${s} points`,
+    pointsMatch: (signed: string, division: string) => `${signed} pts · ${division}`,
+    rankChartPoints: (n: string, from: string, to: string) =>
+      `Your rank points over ${n} ranked matches this season, from ${from} to ${to}.`,
     rankFew: 'The chart appears after two ranked matches.',
     kpi: 'Key figures',
     period: (from: string, to: string) => `${from} to ${to}`,
@@ -547,6 +556,25 @@ export const en: Dictionary = {
     queue: 'Import queue progress',
   },
   shortcut: 'Shortcut',
+  update: {
+    title: 'Updates',
+    available: (v: string) => `Version ${v} available`,
+    hint: 'Verified and signed. Your data stays in place.',
+    install: 'Install and restart',
+    installNamed: (v: string) => `Install version ${v}`,
+    details: 'Notes',
+    later: 'Later',
+    installing: 'Downloading and checking the signature…',
+    current: (v: string) => `Installed version: ${v}`,
+    unavailable: 'Available in the desktop app.',
+    check: 'Check for updates',
+    checking: 'Checking…',
+    upToDate: 'LockIQ is up to date.',
+    error: 'Cannot check right now. Try again later.',
+    notes: 'What’s new',
+    privacy:
+      'On launch, LockIQ asks GitHub once whether a newer version exists. Nothing is installed without your consent; on Linux, installing the package asks for your password.',
+  },
   settings: {
     language: 'Language',
     languageLabel: 'Interface language',
@@ -554,7 +582,7 @@ export const en: Dictionary = {
     matches: (n: string) => `${n} matches imported`,
     data: 'Data',
     dataLocal:
-      'Everything is stored on this computer, in a local SQLite database. Nothing is sent anywhere except api.deadlock-api.com, to read your public matches.',
+      'Everything is stored on this computer, in a local SQLite database. Nothing is sent anywhere except api.deadlock-api.com, to read your public matches, and GitHub, to know whether an update exists.',
     cacheTitle: 'Clear the cache',
     cacheText:
       'Downloaded population references, rank and Steam profile. They will be downloaded again when needed; your matches stay.',
@@ -593,7 +621,7 @@ export const en: Dictionary = {
       ],
       [
         'Meta',
-        'Your wins against or with each hero, compared with your usual level against players of the same badge, using the API’s population references.',
+        'Your wins against or with each hero, compared with your usual level against players of the same badge. That level shifts each expectation in log-odds (logistic model): an edge flattens near 0% and 100% instead of being added in points. Only ranked and unranked matches count, as in the API’s reference.',
       ],
       [
         'Benchmarks',

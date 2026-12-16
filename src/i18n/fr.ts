@@ -5,7 +5,7 @@ export const fr = {
     label: 'Navigation principale',
     analysis: 'Analyse',
     system: 'Système',
-    method: 'Méthode statistique m1 (docs/01)',
+    method: 'Méthode statistique m2 (docs/01 et docs/10)',
     overview: 'Vue d’ensemble',
     benchmarks: 'Repères',
     meta: 'Meta',
@@ -92,6 +92,15 @@ export const fr = {
     rankNoMatch: 'aucun match classé',
     rankHistory: 'Évolution du rang',
     rankHint: 'Survolez ou utilisez les flèches pour le détail d’un match',
+    rankHistoryPoints: 'Points de rang, saison en cours',
+    division: (into: string, size: string | null) =>
+      size === null ? `${into} pts dans Eternus` : `${into} / ${size} pts`,
+    pointsShort: (n: string) => `${n} pts`,
+    pointsSpoken: (n: number, s: string) =>
+      n === 0 ? 'stable' : `${n > 0 ? 'en hausse' : 'en baisse'} de ${s} points`,
+    pointsMatch: (signed: string, division: string) => `${signed} pts · ${division}`,
+    rankChartPoints: (n: string, from: string, to: string) =>
+      `Évolution de vos points de rang sur ${n} matchs classés de la saison en cours, de ${from} à ${to}.`,
     rankFew: 'La courbe apparaît après deux matchs classés.',
     kpi: 'Chiffres clés',
     period: (from: string, to: string) => `du ${from} au ${to}`,
@@ -553,6 +562,25 @@ export const fr = {
     queue: 'Avancement de la file d’import',
   },
   shortcut: 'Raccourci',
+  update: {
+    title: 'Mises à jour',
+    available: (v: string) => `Version ${v} disponible`,
+    hint: 'Vérifiée et signée. Vos données restent en place.',
+    install: 'Installer et redémarrer',
+    installNamed: (v: string) => `Installer la version ${v}`,
+    details: 'Notes',
+    later: 'Plus tard',
+    installing: 'Téléchargement et vérification de la signature…',
+    current: (v: string) => `Version installée : ${v}`,
+    unavailable: 'Disponible dans l’application de bureau.',
+    check: 'Rechercher une mise à jour',
+    checking: 'Recherche en cours…',
+    upToDate: 'LockIQ est à jour.',
+    error: 'Impossible de vérifier pour l’instant. Réessayez plus tard.',
+    notes: 'Nouveautés',
+    privacy:
+      'Au lancement, LockIQ consulte GitHub une fois pour savoir si une version plus récente existe. Rien ne s’installe sans votre accord ; sous Linux, l’installation du paquet demande votre mot de passe.',
+  },
   settings: {
     language: 'Langue',
     languageLabel: 'Langue de l’interface',
@@ -560,7 +588,7 @@ export const fr = {
     matches: (n: string) => `${n} matchs importés`,
     data: 'Données',
     dataLocal:
-      'Tout est stocké sur cet ordinateur, dans une base SQLite locale. Rien n’est envoyé ailleurs que vers api.deadlock-api.com, pour lire vos matchs publics.',
+      'Tout est stocké sur cet ordinateur, dans une base SQLite locale. Rien n’est envoyé ailleurs que vers api.deadlock-api.com, pour lire vos matchs publics, et GitHub, pour savoir si une mise à jour existe.',
     cacheTitle: 'Vider le cache',
     cacheText:
       'Références de population, rang et profil Steam téléchargés. Ils seront retéléchargés au besoin ; vos matchs restent.',
@@ -600,7 +628,7 @@ export const fr = {
       ],
       [
         'Meta',
-        'Vos victoires contre ou avec chaque héros, comparées à votre niveau habituel face à des joueurs de même badge, sur des références de population de l’API.',
+        'Vos victoires contre ou avec chaque héros, comparées à votre niveau habituel face à des joueurs de même badge. Ce niveau décale chaque attendu en log-odds (modèle logistique) : un avantage se tasse près de 0 % et de 100 %, au lieu d’être ajouté en points. Seules les parties classées et non classées comptent, comme dans la référence de l’API.',
       ],
       [
         'Repères',
