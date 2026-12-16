@@ -3,10 +3,13 @@ export const fr = {
   appName: 'LockIQ',
   nav: {
     label: 'Navigation principale',
+    analysis: 'Analyse',
+    system: 'Système',
+    method: 'Méthode statistique m1 (docs/01)',
     overview: 'Vue d’ensemble',
     benchmarks: 'Repères',
     meta: 'Meta',
-    lab: 'Lab',
+    lab: 'Data Lab',
     matches: 'Matchs',
     settings: 'Paramètres',
   },
@@ -23,6 +26,11 @@ export const fr = {
     settings: 'Langue, données, export et suppression.',
   },
   import: {
+    welcome: 'Bienvenue dans LockIQ',
+    promise:
+      'Vos parties Deadlock analysées sur votre PC, avec des chiffres qui disent toujours leur marge d’erreur.',
+    promises: ['Local', 'Gratuit', 'Sans compte à créer', 'Intervalles de confiance partout'],
+    placeholder: 'steamcommunity.com/id/…, 7656…, pseudo',
     title: 'Importer votre historique',
     label: 'Compte Steam',
     hint: 'Lien de profil, SteamID64, SteamID ou pseudo.',
@@ -475,6 +483,7 @@ export const fr = {
     waiting: 'Tâches en attente',
     paused: 'Import en pause',
     error: 'Import arrêté',
+    queue: 'Avancement de la file d’import',
   },
   shortcut: 'Raccourci',
 } as const;

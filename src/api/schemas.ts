@@ -176,5 +176,6 @@ export const matchKey = (raw: unknown, index: number): string =>
 export const steamProfile = z.object({
   account_id: int,
   personaname: z.string(),
+  avatarmedium: z.string().nullable().optional(),
 });
 export type SteamProfile = z.infer<typeof steamProfile>;

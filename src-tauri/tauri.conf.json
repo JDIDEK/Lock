@@ -19,14 +19,14 @@
         "minWidth": 1024,
         "minHeight": 640,
         "visible": false,
-        "backgroundColor": "#111918",
+        "backgroundColor": "#0b0c0f",
         "theme": "Dark",
         "center": true
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://assets-bucket.deadlock-api.com; font-src 'self'; connect-src ipc: http://ipc.localhost https://api.deadlock-api.com",
-      "devCsp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://assets-bucket.deadlock-api.com; font-src 'self'; connect-src ipc: http://ipc.localhost https://api.deadlock-api.com ws://localhost:1420"
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://assets-bucket.deadlock-api.com https://avatars.steamstatic.com; font-src 'self'; connect-src ipc: http://ipc.localhost https://api.deadlock-api.com",
+      "devCsp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://assets-bucket.deadlock-api.com https://avatars.steamstatic.com; font-src 'self'; connect-src ipc: http://ipc.localhost https://api.deadlock-api.com ws://localhost:1420"
     }
   },
   "bundle": {

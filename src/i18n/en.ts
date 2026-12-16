@@ -4,10 +4,13 @@ export const en: Dictionary = {
   appName: 'LockIQ',
   nav: {
     label: 'Main navigation',
+    analysis: 'Analysis',
+    system: 'System',
+    method: 'Statistical method m1 (docs/01)',
     overview: 'Overview',
     benchmarks: 'Benchmarks',
     meta: 'Meta',
-    lab: 'Lab',
+    lab: 'Data Lab',
     matches: 'Matches',
     settings: 'Settings',
   },
@@ -24,6 +27,11 @@ export const en: Dictionary = {
     settings: 'Language, data, export and deletion.',
   },
   import: {
+    welcome: 'Welcome to LockIQ',
+    promise:
+      'Your Deadlock matches analysed on your PC, with numbers that always state their margin of error.',
+    promises: ['Local', 'Free', 'No account to create', 'Confidence intervals everywhere'],
+    placeholder: 'steamcommunity.com/id/…, 7656…, nickname',
     title: 'Import your match history',
     label: 'Steam account',
     hint: 'Profile link, SteamID64, SteamID or name.',
@@ -472,6 +480,7 @@ export const en: Dictionary = {
     waiting: 'Tasks pending',
     paused: 'Import paused',
     error: 'Import stopped',
+    queue: 'Import queue progress',
   },
   shortcut: 'Shortcut',
 };
