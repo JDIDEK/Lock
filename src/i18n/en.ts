@@ -349,25 +349,26 @@ export const en: Dictionary = {
     few: 'small sample',
     openMatches: (n: string, row: string) => `Show the ${n} matches: ${row}`,
     drill: { enemy: (hero: string) => `Against ${hero}`, ally: (hero: string) => `With ${hero}` },
-    level: (points: string, even: boolean) =>
-      even
-        ? 'Overall, you win as often as the players in your matches, at equal level. The gaps below are measured against that level.'
-        : `Overall, you win ${points} percentage points compared with the players in your matches, at equal level. The gaps below are measured against that usual level.`,
-    scope: (matches: string, span: string, excluded: string) =>
-      `${matches} matches ${span}, ${excluded} left out for missing lineup or badge.`,
+    levelLabel: 'Your usual level',
+    levelHint:
+      'Against the players in your matches, at equal badge. It is the zero of the gaps below.',
+    even: 'Even',
+    analysed: 'Matches analysed',
+    excluded: (n: string) => `${n} left out (unknown lineup or badge)`,
     noSignal: 'No gap stands out from chance yet.',
-    signals: (n: string) => `Gaps that stand out from chance: ${n}.`,
+    signalsLabel: 'Signals',
+    someSignals: 'Gaps that stand out from chance.',
+    legend:
+      'Dot: estimated gap. Line: 95% confidence interval. Solid vertical line: your usual level. Rows without “Signal” are exploratory: their gap may be chance.',
     col: {
       hero: 'Hero',
       matches: 'Matches',
-      wins: 'Wins / expected at your level',
-      delta: 'Gap to your level (95% CI)',
+      wins: 'Wins / expected',
+      delta: 'Gap (95% CI)',
       chart: 'Interval',
-      status: 'Status',
     },
     points: (v: string) => `${v} pts`,
     signal: 'Signal',
-    exploratory: 'exploratory',
     unknownHero: (id: string) => `Hero ${id}`,
     method:
       'Expected: win rate of players on the same hero against the same hero, at the same average badge and in the same month, with your matches removed, shifted by your overall level. Weakest gaps first, by a cautious estimate (pulled toward your level when matches are few). “Signal”: a gap of at least 5 points, over at least 10 matches, that survives correction for multiple comparisons (q < 0.10).',

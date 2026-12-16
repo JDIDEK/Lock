@@ -105,3 +105,21 @@ Chaque étape est vérifiée dans l'appli réelle sous Linux (captures), puis mo
 - *Rejeté : courbe de taux de victoire dans le temps.* Avec 10 à 30 matchs par semaine, une courbe hebdomadaire oscille surtout par hasard, et l'œil y lit des tendances. Le Lab permet de regrouper par semaine, avec les intervalles.
 
 **Décision.** De haut en bas : bandeau d'identité (emblème du niveau, compte, période couverte), chiffres clés (matchs, taux de victoire avec IC, K/D/A, KDA, âmes par minute), puis deux colonnes : héros principaux à gauche, 20 derniers matchs à droite. En bas, le bloc repliable « Données importées ».
+
+## 6. Meta (16/12)
+
+**Constat.** Le chiffre le plus important de la vue, le niveau habituel (+23 points), est noyé dans une phrase de deux lignes. Une note de méthode s'intercale entre les filtres et les onglets. Les en-têtes du tableau passent sur deux lignes. Chaque ligne répète « exploratoire », ce qui ne dit rien. Le graphe en forêt, seule lecture visuelle de l'incertitude, fait 160 px, sans graduation, et se retrouve écrasé au milieu de la ligne.
+
+**Réflexion.** La vue répond à une seule question : contre (ou avec) quels héros je fais moins bien, ou mieux, que d'habitude, et est-ce que ça dépasse le hasard. Le lecteur doit voir en premier son niveau de référence, puis les écarts, puis leur incertitude. Les sites de référence (OP.GG, Statlocker) montrent des « matchups » en liste de taux bruts colorés par seuil : c'est exactement ce que la méthode refuse (pas de référence, pas d'intervalle). On garde notre contenu et on reprend seulement leur lisibilité : un chiffre clé en tête, une ligne par héros avec portrait, un graphique lisible d'un coup d'œil.
+
+**Critique, élément par élément.**
+
+- *Niveau habituel.* Passe en chiffre clé, comme dans la Vue d'ensemble, avec à côté le nombre de matchs analysés (et écartés) et le nombre de signaux. Pas de couleur : ce n'est pas un écart testé contre une référence extérieure, c'est le zéro de la vue.
+- *Signaux.* S'il y en a, une ligne au-dessus du tableau les nomme (portrait, écart), cliquable vers les matchs. Sinon le chiffre clé « 0 » et sa phrase suffisent, sans bandeau vide.
+- *Colonne « Statut ».* Supprimée (ADR 0007). « Signal » est écrit en couleur sous le nom du héros concerné, « faible effectif » en gris au même endroit. La légende dit que toutes les autres lignes sont exploratoires.
+- *Graphe en forêt.* Devient la colonne principale : 320 px, axe commun gradué en en-tête (−axe, −axe/2, 0, +axe/2, +axe), repères verticaux discrets et trait plein au zéro (votre niveau). Point et intervalle gris tant que l'intervalle contient zéro ou que le test ne le retient pas ; jade ou rose seulement pour un signal.
+- *Écart chiffré.* Sur deux niveaux : l'écart en points, puis l'intervalle en petit dessous. Les en-têtes sont raccourcis pour tenir sur une ligne (« Victoires / attendues », « Écart (IC 95 %) »).
+- *Filtres.* Mêmes listes, libellés au style des autres vues (capitales mono). La note « mode normal uniquement, pas de durée » rejoint la méthode, sous le tableau.
+- *Rejeté : barre de taux brut par héros.* Elle inviterait à comparer des taux qui n'ont pas la même référence (on ne joue pas contre Kelvin au même badge que contre Paradox). Seul l'écart à l'attendu est comparable d'une ligne à l'autre.
+
+**Décision.** De haut en bas : filtres, onglets Adversaires / Alliés, chiffres clés (niveau habituel, matchs analysés, signaux), signaux nommés s'il y en a, tableau (héros, matchs, victoires / attendues, écart, graphe en forêt gradué), puis légende et méthode.

@@ -349,25 +349,25 @@ export const fr = {
     few: 'faible effectif',
     openMatches: (n: string, row: string) => `Voir les ${n} matchs : ${row}`,
     drill: { enemy: (hero: string) => `Contre ${hero}`, ally: (hero: string) => `Avec ${hero}` },
-    level: (points: string, even: boolean) =>
-      even
-        ? 'En général, vous gagnez autant que les joueurs de vos matchs, à niveau égal. Les écarts ci-dessous sont mesurés par rapport à ce niveau.'
-        : `En général, vous gagnez ${points} points de pourcentage par rapport aux joueurs de vos matchs, à niveau égal. Les écarts ci-dessous sont mesurés par rapport à ce niveau habituel.`,
-    scope: (matches: string, span: string, excluded: string) =>
-      `${matches} matchs ${span}, ${excluded} écartés faute de composition ou de badge.`,
+    levelLabel: 'Votre niveau habituel',
+    levelHint: 'Face aux joueurs de vos matchs, à badge égal. C’est le zéro des écarts ci-dessous.',
+    even: 'Égal',
+    analysed: 'Matchs analysés',
+    excluded: (n: string) => `${n} écartés (composition ou badge inconnus)`,
     noSignal: 'Aucun écart ne se distingue du hasard pour l’instant.',
-    signals: (n: string) => `Écarts qui se distinguent du hasard : ${n}.`,
+    signalsLabel: 'Signaux',
+    someSignals: 'Écarts qui se distinguent du hasard.',
+    legend:
+      'Point : écart estimé. Trait : intervalle de confiance à 95 %. Trait vertical plein : votre niveau habituel. Les lignes sans « Signal » sont exploratoires : leur écart peut venir du hasard.',
     col: {
       hero: 'Héros',
       matches: 'Matchs',
-      wins: 'Victoires / attendues à votre niveau',
-      delta: 'Écart à votre niveau (IC 95 %)',
+      wins: 'Victoires / attendues',
+      delta: 'Écart (IC 95 %)',
       chart: 'Intervalle',
-      status: 'Statut',
     },
     points: (v: string) => `${v} pts`,
     signal: 'Signal',
-    exploratory: 'exploratoire',
     unknownHero: (id: string) => `Héros ${id}`,
     method:
       'Attendu : taux de victoire des joueurs du même héros face au même héros, au même badge moyen et le même mois, vos matchs retirés, décalé de votre niveau général. Les moins bons écarts en tête, selon une estimation prudente (ramenée vers votre niveau quand les matchs sont peu nombreux). « Signal » : écart d’au moins 5 points, sur au moins 10 matchs, qui résiste à la correction pour comparaisons multiples (q < 0,10).',
