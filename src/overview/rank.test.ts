@@ -89,9 +89,10 @@ describe('rang réel', () => {
 
   it('historique : matchs classés seulement, dans l’ordre', async () => {
     const db = await seed();
-    expect(await rankHistory(db, 7)).toEqual([
-      { t: 100, badge: 104 },
-      { t: 300, badge: 106 },
+    const history = await rankHistory(db, 7);
+    expect(history.map((p) => [p.t, p.badge, p.matchId])).toEqual([
+      [100, 104, 1],
+      [300, 106, 3],
     ]);
   });
 });

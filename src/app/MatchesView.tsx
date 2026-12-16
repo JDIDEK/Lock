@@ -36,6 +36,9 @@ type Props = {
   importState: ImportState;
   drill: Drilldown | null;
   onClearDrill: () => void;
+  /** Match à ouvrir à l'arrivée (depuis la Vue d'ensemble), puis oublié. */
+  focus?: number | null;
+  onFocused?: () => void;
 };
 
 const OVERSCAN = 10;
@@ -79,7 +82,14 @@ const dayTitle = (s: number) => {
 };
 const thousands = (v: number) => `${num(Math.round(v / 100) / 10)}k`;
 
-export function MatchesView({ t, importState, drill, onClearDrill }: Props) {
+export function MatchesView({
+  t,
+  importState,
+  drill,
+  onClearDrill,
+  focus = null,
+  onFocused,
+}: Props) {
   const version = useRef('');
   if (importState.status !== 'ready') {
     return (
@@ -99,6 +109,8 @@ export function MatchesView({ t, importState, drill, onClearDrill }: Props) {
       dataVersion={version.current}
       drill={drill}
       onClearDrill={onClearDrill}
+      focus={focus}
+      onFocused={onFocused}
     />
   );
 }
@@ -109,18 +121,30 @@ function MatchesBody({
   dataVersion,
   drill,
   onClearDrill,
+  focus,
+  onFocused,
 }: {
   t: Dictionary;
   accountId: number;
   dataVersion: string;
   drill: Drilldown | null;
   onClearDrill: () => void;
+  focus: number | null;
+  onFocused: (() => void) | undefined;
 }) {
   const rows = useMatches(accountId, dataVersion);
   const assets = useAssets();
   const [filters, setFilters] = useState<MatchFilters>(DEFAULT_FILTERS);
   const [open, setOpen] = useState<MatchRow | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: ouvert une fois, à l'arrivée des données.
+  useEffect(() => {
+    if (focus === null || !rows) return;
+    const row = rows.find((r) => r.matchId === focus);
+    if (row) setOpen(row);
+    onFocused?.();
+  }, [focus, rows]);
 
   // Depuis le Lab ou la vue Meta : exactement les matchs de la ligne, sans autre filtre.
   const filtered = useMemo(() => {
@@ -155,7 +179,11 @@ function MatchesBody({
           <div className="flex items-start justify-between gap-6">
             <p className="max-w-2xl">
               <span className="text-muted">
-                {drill.source === 'meta' ? t.matches.fromMeta : t.matches.fromLab}
+                {drill.source === 'meta'
+                  ? t.matches.fromMeta
+                  : drill.source === 'overview'
+                    ? t.matches.fromOverview
+                    : t.matches.fromLab}
               </span>{' '}
               {drill.label}
             </p>
