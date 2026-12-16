@@ -6,19 +6,20 @@ import type { MetricSummary } from '../benchmarks/compute';
 import type { Metric } from '../benchmarks/metrics';
 import type { Dictionary } from '../i18n/fr';
 
-/** Ordre fixe et thématique : économie, combat, survie, précision, objectifs. */
-export const RADAR_ORDER: readonly Metric[] = [
-  'net_worth_per_min',
-  'last_hits',
-  'player_damage_per_min',
-  'kills',
-  'assists',
-  'kda',
-  'deaths',
-  'accuracy',
-  'crit_shot_rate',
-  'boss_damage_per_min',
+/** Thèmes du tableau et du radar, dans l'ordre des axes. */
+export const THEMES: readonly {
+  key: 'economy' | 'combat' | 'survival' | 'precision' | 'objectives';
+  metrics: readonly Metric[];
+}[] = [
+  { key: 'economy', metrics: ['net_worth_per_min', 'last_hits'] },
+  { key: 'combat', metrics: ['player_damage_per_min', 'kills', 'assists', 'kda'] },
+  { key: 'survival', metrics: ['deaths'] },
+  { key: 'precision', metrics: ['accuracy', 'crit_shot_rate'] },
+  { key: 'objectives', metrics: ['boss_damage_per_min'] },
 ];
+
+/** Ordre fixe et thématique : économie, combat, survie, précision, objectifs. */
+export const RADAR_ORDER: readonly Metric[] = THEMES.flatMap((g) => g.metrics);
 
 const R = 150;
 const W = 2 * R + 260; // place des libellés à gauche et à droite
@@ -36,7 +37,22 @@ const point = (k: number, n: number, pct: number) => {
 const polygon = (values: readonly number[]) =>
   `${values.map((v, k) => point(k, values.length, v).join(',')).join('L')}Z`;
 
-export function BenchRadar({ t, rows }: { t: Dictionary; rows: MetricSummary[] }) {
+export function BenchRadar({
+  t,
+  rows,
+  active,
+  onActive,
+  onSelect,
+  tooltip,
+}: {
+  t: Dictionary;
+  rows: MetricSummary[];
+  /** Statistique survolée, ici ou dans le tableau. */
+  active: Metric | null;
+  onActive: (m: Metric | null) => void;
+  onSelect: (m: Metric) => void;
+  tooltip: (row: MetricSummary) => React.ReactNode;
+}) {
   const byMetric = new Map(rows.map((r) => [r.metric, r]));
   const axes = RADAR_ORDER.flatMap((m) => {
     const r = byMetric.get(m);
@@ -46,14 +62,17 @@ export function BenchRadar({ t, rows }: { t: Dictionary; rows: MetricSummary[] }
   if (n < 3) return null;
 
   const median = axes.map((a) => a.pct.median);
+  const activeIndex = axes.findIndex((a) => a.metric === active);
+  const activeRow = axes[activeIndex];
   const band = `M${polygon(axes.map((a) => a.pct.high))}M${polygon(axes.map((a) => a.pct.low))}`;
 
   return (
-    <figure className="m-0">
+    <figure className="relative m-0">
       <svg
         viewBox={`0 0 ${W} ${H}`}
         width={W}
         height={H}
+        style={{ maxWidth: '100%', height: 'auto' }}
         role="img"
         aria-label={t.bench.radarLabel(n)}
         className="block max-w-full"
@@ -103,7 +122,7 @@ export function BenchRadar({ t, rows }: { t: Dictionary; rows: MetricSummary[] }
               key={a.metric}
               cx={x}
               cy={y}
-              r={a.signal ? 5 : 3}
+              r={a.metric === active ? 6 : a.signal ? 5 : 3}
               fill={tone}
               stroke="var(--color-ink)"
               strokeWidth={2}
@@ -119,14 +138,46 @@ export function BenchRadar({ t, rows }: { t: Dictionary; rows: MetricSummary[] }
           const ly = y + (y < C - 8 ? -16 : y > C + 8 ? 18 : 0);
           return (
             <text key={a.metric} x={lx} y={ly} textAnchor={anchor} className="text-[12px]">
-              <tspan className="fill-muted">{t.bench.metricShort[a.metric]}</tspan>
+              <tspan className={a.metric === active ? 'fill-ivory' : 'fill-muted'}>
+                {t.bench.metricShort[a.metric]}
+              </tspan>
               <tspan x={lx} dy={14} className="fill-ivory font-medium tabular-nums">
                 {Math.round(a.pct.median)}
               </tspan>
             </text>
           );
         })}
+
+        {/* Zones de survol : un secteur par axe. Le tableau reste l'accès clavier. */}
+        {axes.map((a, k) => {
+          const [x1, y1] = point(k - 0.5, n, 112);
+          const [x2, y2] = point(k + 0.5, n, 112);
+          return (
+            // biome-ignore lint/a11y/noStaticElementInteractions: survol décoratif, doublé par le tableau.
+            <path
+              key={`hit-${a.metric}`}
+              d={`M${CX},${C}L${x1},${y1}L${x2},${y2}Z`}
+              fill="transparent"
+              className="cursor-pointer"
+              onPointerEnter={() => onActive(a.metric)}
+              onPointerLeave={() => onActive(null)}
+              onClick={() => onSelect(a.metric)}
+            />
+          );
+        })}
       </svg>
+      {activeRow && activeIndex >= 0 && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute z-10 w-56 rounded-lg border border-border bg-elevated px-3 py-2 text-xs shadow-[0_8px_24px_rgb(0_0_0/0.45)]"
+          style={{
+            left: `${(Math.min(W - 230, Math.max(0, point(activeIndex, n, activeRow.pct.median)[0] + 12)) / W) * 100}%`,
+            top: `${(Math.max(0, point(activeIndex, n, activeRow.pct.median)[1] - 20) / H) * 100}%`,
+          }}
+        >
+          {tooltip(activeRow)}
+        </div>
+      )}
       <figcaption className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
         <span className="inline-flex items-center gap-2">
           <svg width="18" height="10" aria-hidden="true">

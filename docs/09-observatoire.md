@@ -104,3 +104,17 @@ avec son intervalle et son effectif, jamais la couleur seule.
 - Héros : un clic ouvre leurs matchs dans la vue Matchs (bandeau « Depuis la
   Vue d'ensemble », Alt+← pour revenir). Forme récente : un clic ouvre le match.
 - Données importées : un panneau en pied, avec une jauge par passe d'import.
+
+## 6. Étape 2 : Repères
+
+- Le radar à côté du tableau (5 + 7 colonnes) ne garde des libellés lisibles
+  qu'au-delà de 72 rem de zone utile ; en dessous, radar et points forts
+  partagent un panneau et le tableau passe dessous. Lisibilité avant gabarit.
+- Survol d'un axe du radar : infobulle (médiane brute, percentile, IC, N) et
+  ligne du tableau en surbrillance ; l'inverse au survol ou au focus d'une ligne.
+  Le clavier passe par le tableau, qui porte les mêmes valeurs.
+- Tableau groupé par thème (économie, combat, survie, précision, objectifs),
+  badge « Signal » avec flèche et mot, jamais la couleur seule.
+- Évolution match par match : curseur clavier et infobulle (date, valeur,
+  percentile, héros). Distribution : quantiles P10 à P90 écrits sous la courbe
+  plutôt qu'en infobulle, pour qu'ils restent lisibles sans souris.

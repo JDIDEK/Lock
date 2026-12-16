@@ -371,6 +371,20 @@ export const fr = {
     hero: 'Héros',
     allHeroes: 'Tous les héros',
     heroOption: (name: string, n: string) => `${name} (${n})`,
+    daysShort: (d: string) => `${d} j`,
+    profileAll: 'Profil, tous héros',
+    profileOf: (name: string) => `Profil sur ${name}`,
+    tableTitle: 'Vos 10 statistiques',
+    nMatches: (n: string) => `${n} matchs`,
+    themes: {
+      economy: 'Économie',
+      combat: 'Combat',
+      survival: 'Survie',
+      precision: 'Précision',
+      objectives: 'Objectifs',
+    },
+    pointText: (date: string, hero: string, value: string, pct: string) =>
+      `${date}, ${hero} : ${value}, mieux que ${pct} % des joueurs`,
     period: 'Période',
     days: (d: string) => `${d} derniers jours`,
     loading: (done: string, total: string) =>
