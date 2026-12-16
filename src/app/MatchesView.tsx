@@ -58,6 +58,19 @@ const dateTime = (s: number) => {
     minute: '2-digit',
   });
 };
+/** Liseré haut du tiroir : le résultat, doublé du mot dans la pastille. */
+const outcomeTop = (o: Outcome) =>
+  o === 'win'
+    ? 'shadow-[inset_0_3px_0_var(--color-jade)]'
+    : o === 'loss'
+      ? 'shadow-[inset_0_3px_0_var(--color-rose)]'
+      : 'shadow-[inset_0_3px_0_var(--color-border-strong)]';
+const outcomePill = (o: Outcome) =>
+  o === 'win'
+    ? 'bg-jade-tint text-jade'
+    : o === 'loss'
+      ? 'bg-rose-tint text-rose'
+      : 'bg-elevated text-muted';
 const outcomeTone = (o: Outcome) =>
   o === 'win' ? 'text-jade' : o === 'loss' ? 'text-rose' : 'text-muted';
 /** Bande de résultat à gauche de la ligne, doublée du mot (la couleur ne porte rien seule). */
@@ -173,10 +186,12 @@ function MatchesBody({
   };
 
   return (
-    <div className={`mt-6 grid gap-8 ${open ? 'grid-cols-[minmax(0,1fr)_20rem]' : 'grid-cols-1'}`}>
+    <div
+      className={`mt-6 grid gap-8 ${open ? 'grid-cols-1 min-[1180px]:grid-cols-[minmax(0,1fr)_27.5rem]' : 'grid-cols-1'}`}
+    >
       <div className="min-w-0">
         {drill ? (
-          <div className="flex items-start justify-between gap-6">
+          <div className="panel flex items-center justify-between gap-6 border-l-2 border-l-ivory px-5 py-3">
             <p className="max-w-2xl">
               <span className="text-muted">
                 {drill.source === 'meta'
@@ -289,8 +304,8 @@ function Filters({
   );
 }
 
-const ROW_H = 52;
-const DAY_H = 40;
+const ROW_H = 56;
+const DAY_H = 44;
 
 function MatchTable({
   t,
@@ -397,14 +412,14 @@ function MatchTable({
     }
   };
 
-  const th = 'sticky top-0 z-10 h-8 bg-ink pr-4 text-left text-xs font-normal text-faint';
+  const th = 'sticky top-0 z-10 h-9 bg-surface pr-4 text-left text-xs font-normal text-faint';
   const before = offsets[start] ?? 0;
   const after = total - (offsets[end] ?? total);
   return (
     <div
       ref={scroller}
       onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
-      className="mt-3 h-[calc(100vh-12.75rem)] min-h-64 overflow-y-auto"
+      className="panel mt-3 h-[calc(100vh-13.5rem)] min-h-64 overflow-y-auto px-1 pb-1"
     >
       <table className="w-full table-fixed border-collapse" aria-rowcount={items.length + 1}>
         <caption className="sr-only">{t.matches.caption}</caption>
@@ -455,16 +470,28 @@ function MatchTable({
             if (item.kind === 'day') {
               const s = item.summary;
               return (
-                <tr key={`d${s.day}`} aria-rowindex={rowIndex} className="h-10 align-bottom">
+                <tr key={`d${s.day}`} aria-rowindex={rowIndex} className="h-11 align-bottom">
                   <th
                     scope="colgroup"
                     colSpan={columns}
                     className="pb-2 pl-4 text-left text-[13px] font-medium"
                   >
                     {dayTitle(s.day)}
-                    <span className="ml-3 font-normal text-muted">
+                    <span className="ml-3 inline-flex rounded-full bg-raised px-2 py-0.5 text-xs font-medium tabular-nums">
                       <span aria-hidden="true">
-                        {t.matches.day(num(s.wins), num(s.losses), num(s.others))}
+                        <span className="text-jade">
+                          {num(s.wins)} {t.overview.winShort}
+                        </span>
+                        <span className="text-muted"> · </span>
+                        <span className="text-rose">
+                          {num(s.losses)} {t.overview.lossShort}
+                        </span>
+                        {s.others > 0 && (
+                          <span className="text-muted">
+                            {' · '}
+                            {t.matches.others(num(s.others))}
+                          </span>
+                        )}
                       </span>
                       <span className="sr-only">
                         {t.matches.dayLabel(num(s.wins), num(s.losses))}
@@ -489,13 +516,13 @@ function MatchTable({
                   onOpen(row, e.currentTarget);
                 }}
                 onFocus={() => setActive(index)}
-                className={`h-[52px] cursor-pointer border-t border-border transition-colors duration-150 focus-visible:-outline-offset-2 ${
-                  isSelected ? 'bg-raised' : 'hover:bg-surface'
+                className={`h-14 cursor-pointer border-t border-border-subtle transition-colors duration-150 focus-visible:-outline-offset-2 ${
+                  isSelected ? 'bg-raised' : 'hover:bg-raised/60'
                 }`}
               >
                 <td className={`truncate pr-4 pl-4 ${outcomeEdge(row.outcome)}`}>
                   <span className="flex items-center gap-3">
-                    <HeroPortrait hero={hero} />
+                    <HeroPortrait hero={hero} size="row" />
                     <span className="truncate text-[15px] font-medium">
                       {hero?.name ?? t.meta.unknownHero(String(row.heroId))}
                     </span>
@@ -637,111 +664,119 @@ function MatchDrawer({
           onClose();
         }
       }}
-      className="view-enter fixed top-0 right-0 bottom-0 z-20 w-[22rem] overflow-y-auto border-l border-border bg-surface px-6 py-6"
+      className="view-enter fixed top-0 right-0 bottom-0 z-20 w-[27.5rem] overflow-y-auto border-l border-border bg-surface shadow-[-16px_0_40px_rgb(0_0_0/0.35)]"
     >
-      <div className="flex items-start gap-4">
-        <HeroPortrait hero={hero} size="lg" />
-        <div className="min-w-0 flex-1">
-          <h2
-            id={titleId}
-            ref={heading}
-            tabIndex={-1}
-            className="truncate text-2xl font-semibold tracking-[-0.035em]"
+      <header
+        className={`border-b border-border bg-raised px-6 pt-6 pb-5 ${outcomeTop(row.outcome)}`}
+      >
+        <div className="flex items-start gap-4">
+          <HeroPortrait hero={hero} size="lg" />
+          <div className="min-w-0 flex-1">
+            <h2
+              id={titleId}
+              ref={heading}
+              tabIndex={-1}
+              className="truncate text-2xl font-semibold tracking-[-0.035em]"
+            >
+              {hero?.name ?? t.meta.unknownHero(String(row.heroId))}
+            </h2>
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[13px]">
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs font-medium ${outcomePill(row.outcome)}`}
+              >
+                {t.matches.outcome[row.outcome]}
+              </span>
+              <span className="text-muted">{dateTime(row.startTime)}</span>
+            </p>
+            {row.derived && <p className="text-xs text-muted">{t.matches.derived}</p>}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-keyshortcuts="Escape"
+            className="btn shrink-0"
           >
-            {hero?.name ?? t.meta.unknownHero(String(row.heroId))}
-          </h2>
-          <p className="text-[13px]">
-            <span className={`font-medium ${outcomeTone(row.outcome)}`}>
-              {t.matches.outcome[row.outcome]}
-            </span>
-            <span className="text-muted">
-              {' · '}
-              {dateTime(row.startTime)}
-            </span>
-          </p>
-          {row.derived && <p className="text-xs text-muted">{t.matches.derived}</p>}
+            {t.matches.close}
+          </button>
         </div>
-        <button type="button" onClick={onClose} aria-keyshortcuts="Escape" className="btn shrink-0">
-          {t.matches.close}
-        </button>
-      </div>
+        <dl className="mt-5 grid grid-cols-3 gap-2">
+          <Stat
+            label={t.matches.col.kda}
+            value={kda(row.kills, row.deaths, row.assists)}
+            detail={ratio(t, row)}
+          />
+          <Stat label={t.matches.col.netWorth} icon="souls" value={num(row.netWorth)} />
+          <Stat label={t.matches.col.duration} icon="duration" value={duration(row.durationS)} />
+        </dl>
+      </header>
+      <div className="px-6 pb-6">
+        <MatchBenchmarks t={t} accountId={accountId} matchId={row.matchId} assets={assets} />
 
-      <dl className="mt-6 grid grid-cols-3 gap-x-4 border-y border-border py-4">
-        <Stat
-          label={t.matches.col.kda}
-          value={kda(row.kills, row.deaths, row.assists)}
-          detail={ratio(t, row)}
-        />
-        <Stat label={t.matches.col.netWorth} icon="souls" value={num(row.netWorth)} />
-        <Stat label={t.matches.col.duration} icon="duration" value={duration(row.durationS)} />
-      </dl>
-
-      <MatchBenchmarks t={t} accountId={accountId} matchId={row.matchId} assets={assets} />
-
-      <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-[13px]">
-        <dt className="text-muted">{t.matches.col.badge}</dt>
-        <dd>
-          <RankBadge badge={row.averageBadge} assets={assets} size="sm" withName />
-        </dd>
-        {detail?.averageBadgeTeams.some((b) => b !== null && b > 0) && (
-          <>
-            <dt className="text-muted">{t.matches.badges}</dt>
-            <dd className="flex flex-wrap gap-x-4">
-              {detail.averageBadgeTeams.map((b, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: deux équipes, ordre fixe.
-                <RankBadge key={i} badge={b} assets={assets} size="sm" withName />
+        <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-[13px]">
+          <dt className="text-muted">{t.matches.col.badge}</dt>
+          <dd>
+            <RankBadge badge={row.averageBadge} assets={assets} size="sm" withName />
+          </dd>
+          {detail?.averageBadgeTeams.some((b) => b !== null && b > 0) && (
+            <>
+              <dt className="text-muted">{t.matches.badges}</dt>
+              <dd className="flex flex-wrap gap-x-4">
+                {detail.averageBadgeTeams.map((b, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: deux équipes, ordre fixe.
+                  <RankBadge key={i} badge={b} assets={assets} size="sm" withName />
+                ))}
+              </dd>
+            </>
+          )}
+          <dt className="text-muted">{t.matches.matchId}</dt>
+          <dd>{row.matchId}</dd>
+          <dt className="text-muted">{t.matches.available}</dt>
+          <dd>
+            <ul className="flex flex-wrap gap-x-3">
+              {available.map(([label, ok]) => (
+                <li key={label} className={ok ? '' : 'text-faint line-through'}>
+                  {label}
+                  <span className="sr-only"> : {ok ? t.matches.yes : t.matches.no}</span>
+                </li>
               ))}
-            </dd>
+            </ul>
+          </dd>
+        </dl>
+
+        {detail && detail.teams.length > 0 && (
+          <>
+            <TeamTable
+              t={t}
+              title={t.matches.myTeam}
+              players={detail.teams[0] ?? []}
+              assets={assets}
+              me={row}
+            />
+            <TeamTable
+              t={t}
+              title={t.matches.enemyTeam}
+              players={detail.teams[1] ?? []}
+              assets={assets}
+              me={row}
+            />
           </>
         )}
-        <dt className="text-muted">{t.matches.matchId}</dt>
-        <dd>{row.matchId}</dd>
-        <dt className="text-muted">{t.matches.available}</dt>
-        <dd>
-          <ul className="flex flex-wrap gap-x-3">
-            {available.map(([label, ok]) => (
-              <li key={label} className={ok ? '' : 'text-faint line-through'}>
-                {label}
-                <span className="sr-only"> : {ok ? t.matches.yes : t.matches.no}</span>
-              </li>
-            ))}
-          </ul>
-        </dd>
-      </dl>
+        {detail && detail.teams.length === 0 && (
+          <p className="mt-6 text-[13px] text-muted">{t.matches.noPlayers}</p>
+        )}
 
-      {detail && detail.teams.length > 0 && (
-        <>
-          <TeamTable
-            t={t}
-            title={t.matches.myTeam}
-            players={detail.teams[0] ?? []}
-            assets={assets}
-            me={row}
-          />
-          <TeamTable
-            t={t}
-            title={t.matches.enemyTeam}
-            players={detail.teams[1] ?? []}
-            assets={assets}
-            me={row}
-          />
-        </>
-      )}
-      {detail && detail.teams.length === 0 && (
-        <p className="mt-6 text-[13px] text-muted">{t.matches.noPlayers}</p>
-      )}
-
-      {detail && (
-        <p className="mt-6 text-[13px] text-muted">
-          {detail.bans === null
-            ? t.matches.bansUnknown
-            : detail.bans.length === 0
-              ? t.matches.noBans
-              : t.matches.bans(
-                  detail.bans.map((b) => assets.heroes.get(b)?.name ?? String(b)).join(', '),
-                )}
-        </p>
-      )}
+        {detail && (
+          <p className="mt-6 text-[13px] text-muted">
+            {detail.bans === null
+              ? t.matches.bansUnknown
+              : detail.bans.length === 0
+                ? t.matches.noBans
+                : t.matches.bans(
+                    detail.bans.map((b) => assets.heroes.get(b)?.name ?? String(b)).join(', '),
+                  )}
+          </p>
+        )}
+      </div>
     </aside>
   );
 }
@@ -824,7 +859,7 @@ function Stat({
   icon?: GameIconName;
 }) {
   return (
-    <div>
+    <div className="rounded-lg border border-border bg-surface px-3 py-2.5">
       <dt className="flex items-center gap-1.5 text-xs text-muted">
         {icon && <GameIcon name={icon} className="size-3" />}
         {label}

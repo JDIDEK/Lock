@@ -1,4 +1,5 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
+import type { Locale } from '../i18n';
 import type { Dictionary } from '../i18n/fr';
 import { importStatus } from '../ingest/status';
 import { BenchmarksView } from './BenchmarksView';
@@ -8,6 +9,7 @@ import { MatchesView } from './MatchesView';
 import { MetaView } from './MetaView';
 import { currentView, initialNav, navReducer, PRIMARY_VIEWS, VIEWS, type View } from './navigation';
 import { OverviewView } from './OverviewView';
+import { SettingsView } from './SettingsView';
 import { Icon, type IconName } from './ui/Icon';
 import { Kbd, ViewHeader } from './ui/Panel';
 import { RankBadge } from './ui/RankBadge';
@@ -17,10 +19,15 @@ import { usePlayer } from './usePlayer';
 
 type Props = { t: Dictionary };
 
-export function App({ t, onReady }: Props & { onReady?: () => void }) {
+export function App({
+  t,
+  onReady,
+  locale = 'fr',
+  onLocale = () => {},
+}: Props & { onReady?: () => void; locale?: Locale; onLocale?: (l: Locale) => void }) {
   const [nav, dispatch] = useReducer(navReducer, undefined, () => initialNav());
   const view = currentView(nav);
-  const { state: importState, importAccount, pause, resume } = useImport();
+  const { state: importState, importAccount, pause, resume, forget } = useImport();
   // Matchs ouverts depuis une ligne du Lab (F16) ; Alt+← ramène au Lab intact.
   const [drill, setDrill] = useState<Drilldown | null>(null);
   // Match ouvert depuis la Vue d'ensemble (forme récente).
@@ -152,7 +159,19 @@ export function App({ t, onReady }: Props & { onReady?: () => void }) {
               />
             </div>
           ) : (
-            <ViewPlaceholder key={view} t={t} view={view} />
+            <div className="view-enter">
+              <PageHeader t={t} view="settings" />
+              <SettingsView
+                t={t}
+                state={importState}
+                locale={locale}
+                onLocale={onLocale}
+                onForget={(id) => {
+                  void forget(id);
+                  dispatch({ type: 'go', view: 'overview' });
+                }}
+              />
+            </div>
           )}
         </div>
       </main>
@@ -383,16 +402,4 @@ function PlayerCard({
 /** En-tête de vue commun : titre et sous-titre traduits. */
 function PageHeader({ t, view }: Props & { view: View }) {
   return <ViewHeader title={t.nav[view]} subtitle={t.views[view]} />;
-}
-
-function ViewPlaceholder({ t, view }: Props & { view: View }) {
-  return (
-    <div className="view-enter max-w-3xl">
-      <PageHeader t={t} view={view} />
-      <section className="mt-12 border-t border-border pt-6" aria-label={t.empty.title}>
-        <h2 className="font-medium">{t.empty.title}</h2>
-        <p className="mt-1 text-muted">{t.empty.body}</p>
-      </section>
-    </div>
-  );
 }

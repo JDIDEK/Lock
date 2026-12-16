@@ -8,7 +8,9 @@ export type ImportEvent =
   | RunnerEvent
   | { type: 'crashed'; error: string }
   /** La boucle s'est arrêtée sur demande, après la tâche en cours. */
-  | { type: 'paused' };
+  | { type: 'paused' }
+  /** Profil supprimé, données effacées (docs/09 §8). */
+  | { type: 'forgotten' };
 
 export interface Importer {
   importAccount(accountId: number): void;
@@ -16,6 +18,8 @@ export interface Importer {
   resume(): void;
   /** Pause après la tâche en cours ; rien n'est coupé au milieu d'un lot. */
   stop(): void;
+  /** Arrête l'import puis efface le profil et ses données. */
+  forget(accountId: number): void;
   onEvent(listener: (event: ImportEvent) => void): () => void;
 }
 
@@ -33,6 +37,7 @@ export async function startImporter(driver?: Driver): Promise<Importer> {
     importAccount: (accountId) => send({ type: 'import', accountId }),
     resume: () => send({ type: 'resume' }),
     stop: () => send({ type: 'stop' }),
+    forget: (accountId) => send({ type: 'forget', accountId }),
     onEvent(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

@@ -139,3 +139,24 @@ avec son intervalle et son effectif, jamais la couleur seule.
 - Requêtes enregistrées : sans requête, trois points de départ (adversaires sur
   100 matchs, durée de partie, semaine par semaine) qui remplissent le
   constructeur. La case « Inverser (NON) » perd le jade (couleur non méritée).
+
+## 8. Étape 4 : Matchs, tiroir, Paramètres
+
+- Matchs : liste dans un panneau, lignes de 56 px avec portrait 36 px et bande
+  V/D de 3 px doublée du mot ; en-tête de jour avec pastille « 11 V · 4 D »
+  (des faits, donc en couleur). Bandeau de provenance en panneau.
+- Tiroir élargi à 440 px : en-tête sur fond relevé, liseré haut du résultat,
+  pastille teintée « Victoire »/« Défaite », trois tuiles (K/D/A, âmes, durée),
+  puis repères du match et compositions.
+- Paramètres (remplace l'écran provisoire) : profil, langue (FR/EN, gardée en
+  local et appliquée sans redémarrer), données, raccourcis, méthodologie,
+  confidentialité.
+- Suppression du profil. Critique : effacer depuis l'interface pendant qu'un
+  import écrit laisserait le worker recréer des lignes. Décision : la commande
+  passe par le worker, qui arrête la tâche en cours, attend sa fin, efface en
+  un lot atomique (`forgetAccount`) puis prévient l'interface. Les matchs
+  partagés avec un autre profil restent ; le cache `/v1/players/…` part, les
+  références de population (anonymes) restent. Double confirmation qui nomme ce
+  qui part, sans boîte modale bloquante ; le focus passe à la confirmation.
+- « Vider le cache » efface `ref_cache` en entier : tout se retélécharge au
+  besoin, les matchs ne bougent pas.

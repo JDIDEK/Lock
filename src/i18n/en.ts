@@ -24,7 +24,7 @@ export const en: Dictionary = {
     meta: 'Against and alongside whom you win less, or more, than usual.',
     lab: 'Query your matches without writing code.',
     matches: 'Filtered history and details of every match.',
-    settings: 'Language, data, export and deletion.',
+    settings: 'Language, local data, shortcuts and method.',
   },
   import: {
     welcome: 'Welcome to LockIQ',
@@ -369,6 +369,7 @@ export const en: Dictionary = {
     noBans: 'No hero banned.',
     day: (wins: string, losses: string, others: string) =>
       `${wins} W · ${losses} L${others === '0' ? '' : ` · ${others} other`}`,
+    others: (n: string) => `${n} other`,
     dayLabel: (wins: string, losses: string) => `${wins} wins, ${losses} losses`,
     kdaRatio: (v: string) => `KDA ${v}`,
     deathless: 'no deaths',
@@ -546,4 +547,65 @@ export const en: Dictionary = {
     queue: 'Import queue progress',
   },
   shortcut: 'Shortcut',
+  settings: {
+    language: 'Language',
+    languageLabel: 'Interface language',
+    accountId: (id: string) => `Account ${id}`,
+    matches: (n: string) => `${n} matches imported`,
+    data: 'Data',
+    dataLocal:
+      'Everything is stored on this computer, in a local SQLite database. Nothing is sent anywhere except api.deadlock-api.com, to read your public matches.',
+    cacheTitle: 'Clear the cache',
+    cacheText:
+      'Downloaded population references, rank and Steam profile. They will be downloaded again when needed; your matches stay.',
+    cacheButton: 'Clear the cache',
+    cacheDone: 'Cache cleared.',
+    forgetTitle: 'Delete the profile',
+    forgetText: 'Erases the tracked account and all its data from this computer.',
+    forgetButton: 'Delete the profile…',
+    forgetConfirm: (id: string) => `Delete account ${id} and its data? This cannot be undone.`,
+    forgetList: [
+      'imported matches, their lineups and items',
+      'saved Data Lab queries',
+      'cached Steam profile and rank',
+    ],
+    forgetFinal: 'Delete permanently',
+    forgetBusy: 'Deleting…',
+    cancel: 'Cancel',
+    shortcuts: 'Keyboard shortcuts',
+    keys: [
+      ['Ctrl 1–5', 'Overview, Benchmarks, Meta, Data Lab, Matches'],
+      ['Ctrl R', 'Sync matches'],
+      ['Alt ← / Alt →', 'Previous view, next view (also the mouse side buttons)'],
+      ['↑ ↓ Home End', 'Move through the match list, a chart or a tooltip'],
+      ['Enter', 'Open the selected match'],
+      ['Esc', 'Close the match detail'],
+    ] as [string, string][],
+    method: 'Methodology',
+    methodItems: [
+      [
+        'Win rate',
+        'Always shown with its 95% Wilson confidence interval and the number of matches. Under 10 matches, the row is dimmed and marked “small sample”.',
+      ],
+      [
+        'Signal',
+        'A gap is called a Signal only if it passes three filters: a test corrected for multiple comparisons (Benjamini-Hochberg, q < 0.10), at least 10 matches and a gap of at least 10 points. Only Signals and facts (win, loss, rank change) are colored.',
+      ],
+      [
+        'Meta',
+        'Your wins against or with each hero, compared with your usual level against players of the same badge, using the API’s population references.',
+      ],
+      [
+        'Benchmarks',
+        'Each stat of a match is placed among players of the same hero, tier and month (percentile). The median of your percentiles is given with its interval.',
+      ],
+      [
+        'Data Lab comparison',
+        'Gap between two cohorts with the Newcombe interval, only when they share no match. No invented score: no rating out of 100, no S/A/B tiers.',
+      ],
+    ] as [string, string][],
+    privacy: 'Privacy',
+    privacyText:
+      'LockIQ creates no account and collects nothing. The Steam ID you enter is only used to read your public matches on api.deadlock-api.com. Deleting the profile erases this data from the computer.',
+  },
 };
