@@ -1,17 +1,15 @@
-// Courbe de rang (docs/07 §2, docs/08 §4) : rang affiché à chaque match classé
-// sur l'axe ordinal des badges, match après match. Trait lissé sans dépassement (interpolation
+// Courbe de rang (docs/07 §2, docs/08 §4, docs/12) : rang à chaque match classé,
+// en crans de sous-rang ou en points de rang selon l'échelle reçue. Trait lissé sans dépassement (interpolation
 // monotone), coloré par le palier traversé ; chaque début de palier est une
 // ligne pointillée à sa couleur, repérée par son emblème.
 import { type ReactNode, useId, useState } from 'react';
-import { fromOrdinal, toOrdinal } from '../../meta/badges';
 import type { RankPoint } from '../../overview/rank';
+import type { RankScale } from '../../overview/rankScale';
 import { ChartTooltip, chartKey } from './ChartTooltip';
 import { useWidth } from './useWidth';
 
 const H = 196;
 const PAD = { top: 14, right: 10, bottom: 24, left: 44 };
-const STEPS = 6; // sous-rangs par palier
-const MAX_TIER = 11;
 
 /**
  * Tracé monotone (méthode de Steffen) : la courbe passe par chaque point et ne
@@ -48,6 +46,8 @@ export function monotonePath(xs: readonly number[], ys: readonly number[]): stri
 
 export function RankChart({
   points,
+  scale,
+  endLabel,
   tierName,
   emblem,
   color,
@@ -57,6 +57,9 @@ export function RankChart({
   describe,
 }: {
   points: readonly RankPoint[];
+  scale: RankScale;
+  /** Valeur écrite au bout de la courbe (total de points), facultative. */
+  endLabel?: string | undefined;
   tierName: (tier: number) => string;
   emblem: (tier: number) => string | undefined;
   /** Couleur lisible du palier (déjà contrastée), ivoire à défaut. */
@@ -75,28 +78,19 @@ export function RankChart({
   const last = points.at(-1);
   if (!first || !last) return null;
 
-  const ords = points.map((p) => toOrdinal(p.badge));
-  // Domaine arrondi aux paliers entiers : les lignes de palier encadrent la courbe.
-  const lo = Math.floor(Math.min(...ords) / STEPS) * STEPS;
-  const hi = Math.ceil((Math.max(...ords) + 1) / STEPS) * STEPS;
+  const { values: ords, lo, hi } = scale;
   const innerW = Math.max(0, width - PAD.left - PAD.right);
   const innerH = H - PAD.top - PAD.bottom;
   // Abscisse = numéro du match classé, comme un historique de parties : une
   // longue pause ne dessine pas de fausse pente entre deux matchs.
   const x = (i: number) => PAD.left + (i / Math.max(1, points.length - 1)) * innerW;
-  // Un sous-rang o occupe [o − ½, o + ½] ; la limite d'un palier tombe entre deux sous-rangs.
-  const y = (o: number) => PAD.top + innerH - ((o - lo + 0.5) / (hi - lo)) * innerH;
-  const boundary = (o: number) => y(o - 0.5);
+  const y = (v: number) => PAD.top + innerH - ((v - lo) / (hi - lo)) * innerH;
 
   const d = monotonePath(
     points.map((_, i) => x(i)),
     ords.map(y),
   );
 
-  const tiers: number[] = [];
-  for (let o = lo; o < hi; o += STEPS) tiers.push(Math.floor(fromOrdinal(o) / 10));
-  const nextTier = Math.floor(fromOrdinal(hi) / 10);
-  const lines = [...tiers, ...(nextTier <= MAX_TIER ? [nextTier] : [])];
   const ink = (tier: number) => color(tier) ?? 'var(--color-ivory)';
   const lastTier = Math.floor(last.badge / 10);
   const bottom = H - PAD.bottom;
@@ -134,36 +128,29 @@ export function RankChart({
         >
           <svg width={width} height={H} aria-hidden="true" className="block">
             <defs>
-              {tiers.map((tier, i) => (
-                <clipPath key={tier} id={`${id}-t${tier}`}>
-                  <rect
-                    x={0}
-                    width={width}
-                    y={boundary(lo + (i + 1) * STEPS)}
-                    height={boundary(lo + i * STEPS) - boundary(lo + (i + 1) * STEPS)}
-                  />
+              {scale.tiers.map((b) => (
+                <clipPath key={b.tier} id={`${id}-t${b.tier}`}>
+                  <rect x={0} width={width} y={y(b.to)} height={y(b.from) - y(b.to)} />
                 </clipPath>
               ))}
             </defs>
 
             {/* Divisions (sous-rangs) : pointillés fins et neutres. */}
-            {Array.from({ length: hi - lo }, (_, k) => lo + k)
-              .filter((o) => o % STEPS !== 0)
-              .map((o) => (
-                <line
-                  key={o}
-                  x1={PAD.left}
-                  x2={width - PAD.right}
-                  y1={boundary(o)}
-                  y2={boundary(o)}
-                  stroke="var(--color-border)"
-                  strokeDasharray="2 5"
-                />
-              ))}
+            {scale.subs.map((v) => (
+              <line
+                key={v}
+                x1={PAD.left}
+                x2={width - PAD.right}
+                y1={y(v)}
+                y2={y(v)}
+                stroke="var(--color-border)"
+                strokeDasharray="2 5"
+              />
+            ))}
 
             {/* Débuts de palier : pointillés à la couleur du palier, emblème en axe. */}
-            {lines.map((tier, i) => {
-              const by = boundary(lo + i * STEPS);
+            {scale.lines.map(({ tier, at }) => {
+              const by = y(at);
               const src = emblem(tier);
               return (
                 <g key={tier}>
@@ -189,7 +176,7 @@ export function RankChart({
               );
             })}
 
-            {tiers.map((tier) => (
+            {scale.tiers.map(({ tier }) => (
               <path
                 key={`a${tier}`}
                 d={area}
@@ -198,7 +185,7 @@ export function RankChart({
                 clipPath={`url(#${id}-t${tier})`}
               />
             ))}
-            {tiers.map((tier) => (
+            {scale.tiers.map(({ tier }) => (
               <path
                 key={tier}
                 d={d}
@@ -218,6 +205,16 @@ export function RankChart({
               stroke="var(--color-ink)"
               strokeWidth={2}
             />
+            {endLabel && (
+              <text
+                x={x(points.length - 1) - 8}
+                y={y(ords.at(-1) ?? 0) - 10}
+                textAnchor="end"
+                className="fill-ivory font-mono text-[11px] tabular-nums"
+              >
+                {endLabel}
+              </text>
+            )}
 
             {activePoint && active !== null && (
               <g>

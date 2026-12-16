@@ -11,18 +11,21 @@ import { Segmented } from './ui/Segmented';
 import { useAssets } from './useAssets';
 import { appDb, type ImportState } from './useImport';
 import { usePlayer } from './usePlayer';
+import type { Updates } from './useUpdate';
 
 const num = (v: number) => v.toLocaleString(document.documentElement.lang);
 
 export function SettingsView({
   t,
   state,
+  updates,
   locale,
   onLocale,
   onForget,
 }: {
   t: Dictionary;
   state: ImportState;
+  updates: Updates;
   locale: Locale;
   onLocale: (l: Locale) => void;
   onForget: (accountId: number) => void;
@@ -48,6 +51,8 @@ export function SettingsView({
           />
         </div>
       </section>
+
+      <UpdateSection t={t} updates={updates} />
 
       <Data t={t} state={state} onForget={onForget} />
 
@@ -237,6 +242,56 @@ function Data({
           )}
         </div>
       )}
+    </section>
+  );
+}
+
+function UpdateSection({ t, updates }: { t: Dictionary; updates: Updates }) {
+  const u = t.update;
+  const { state, version } = updates;
+  const busy = state.status === 'checking' || state.status === 'installing';
+  return (
+    <section className="panel px-5 py-4" aria-labelledby="settings-update">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="min-w-0 flex-1">
+          <h2 id="settings-update" className="text-[15px] font-medium">
+            {u.title}
+          </h2>
+          <p className="text-[13px] text-muted">{version ? u.current(version) : u.unavailable}</p>
+        </div>
+        {state.status === 'available' ? (
+          <button type="button" className="btn shrink-0" onClick={() => void updates.install()}>
+            {u.installNamed(state.info.version)}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="btn shrink-0"
+            disabled={busy || version === null}
+            onClick={() => void updates.check()}
+          >
+            {u.check}
+          </button>
+        )}
+      </div>
+      <p role="status" className="mt-2 text-[13px] text-muted empty:hidden">
+        {state.status === 'checking'
+          ? u.checking
+          : state.status === 'none'
+            ? u.upToDate
+            : state.status === 'installing'
+              ? u.installing
+              : state.status === 'error'
+                ? u.error
+                : ''}
+      </p>
+      {(state.status === 'available' || state.status === 'installing') && state.info.notes && (
+        <div className="mt-3 border-t border-border-subtle pt-3">
+          <h3 className="field-label">{u.notes}</h3>
+          <p className="max-w-prose text-[13px] whitespace-pre-line">{state.info.notes}</p>
+        </div>
+      )}
+      <p className="mt-2 max-w-prose text-xs text-muted">{u.privacy}</p>
     </section>
   );
 }

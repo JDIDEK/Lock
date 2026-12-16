@@ -26,6 +26,9 @@ tauri-plugin-dialog = "2"
 [target.'cfg(windows)'.dependencies]
 winreg = "0.56"
 
+[target.'cfg(any(windows, target_os = "linux", target_os = "macos"))'.dependencies]
+tauri-plugin-updater = "2"
+
 [profile.release]
 codegen-units = 1
 lto = true

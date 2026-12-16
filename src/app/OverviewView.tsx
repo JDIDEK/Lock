@@ -7,12 +7,19 @@ import { type LabRow, runQuery } from '../lab/run';
 import type { MatchRow } from '../matches/data';
 import { badgeLabel } from '../meta/heroes';
 import {
+  divisionProgress,
   loadPlayerRank,
+  loadRankedSeasons,
   type PlayerRank,
+  pointsChange,
+  type RankedInterval,
   type RankPoint,
   rankChange,
   rankHistory,
+  rankPoints,
+  TOP_TIER,
 } from '../overview/rank';
+import { ordinalScale, pointsScale } from '../overview/rankScale';
 import { recentDecided } from '../overview/summary';
 import type { Drilldown } from './LabView';
 import { num, pct, RateBar } from './labShared';
@@ -74,17 +81,22 @@ export function OverviewView({
     };
   }, [state.accountId, version]);
 
-  const [rank, setRank] = useState<{ now: PlayerRank | null; history: RankPoint[] } | null>(null);
+  const [rank, setRank] = useState<{
+    now: PlayerRank | null;
+    history: RankPoint[];
+    seasons: RankedInterval[];
+  } | null>(null);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: relu quand les données changent.
   useEffect(() => {
     let current = true;
     void appDb().then(async (db) => {
-      const [now, history] = await Promise.all([
+      const [now, history, seasons] = await Promise.all([
         loadPlayerRank(db, state.accountId, { now: Date.now() }),
         rankHistory(db, state.accountId),
+        loadRankedSeasons(db),
       ]);
-      if (current) setRank({ now, history });
+      if (current) setRank({ now, history, seasons });
     });
     return () => {
       current = false;
@@ -100,6 +112,26 @@ export function OverviewView({
   const badge = rank?.now?.badge ?? null;
   const tierName = (tier: number) => assets.ranks.get(tier) ?? String(tier);
   const history = rank?.history ?? [];
+  // Points de rang de la saison en cours si la reconstruction tient (docs/12), sinon des crans.
+  const season = rank ? rankPoints(rank.history, rank.now?.anchor ?? null, rank.seasons) : null;
+  const curve = season?.points ?? history;
+  const scale = season ? pointsScale(season.points, season.season.subRankXp) : null;
+  const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${num(Math.abs(n))}`;
+  // Affiché comme en jeu : rang et points dans la division, pas le total (docs/12 §4).
+  const division = (points: number) => {
+    const d = divisionProgress(points, season?.season.subRankXp ?? []);
+    const shown = Math.floor(d.badge / 10) >= TOP_TIER ? null : d.badge;
+    return { shown, text: t.overview.division(num(d.into), d.size === null ? null : num(d.size)) };
+  };
+  const lastPoints = season?.points.at(-1)?.points;
+  /** Rang d'un match : celui des points sous Eternus (cohérent avec la division), sinon l'affiché. */
+  const label = (p: RankPoint | undefined) =>
+    p === undefined
+      ? ''
+      : badgeLabel(
+          p.points === undefined ? p.badge : (division(p.points).shown ?? p.badge),
+          assets.ranks,
+        );
   const official = (tier: number) => assets.tierColors.get(tier);
   // Trait : 3:1 (WCAG 1.4.11) ; nom du rang en texte : 4,5:1.
   const lineColor = (tier: number) => {
@@ -140,6 +172,9 @@ export function OverviewView({
               >
                 {badge === null ? t.overview.noRank : badgeLabel(badge, assets.ranks)}
               </p>
+              {lastPoints !== undefined && (
+                <p className="mt-0.5 text-sm tabular-nums">{division(lastPoints).text}</p>
+              )}
               {rank?.now && (
                 <p className="mt-0.5 text-xs text-muted">
                   {rank.now.source === 'api'
@@ -151,42 +186,67 @@ export function OverviewView({
           </div>
           {history.length >= 2 && (
             <dl className="relative mt-auto grid grid-cols-2 gap-2 pt-5">
-              {[7, 30].map((days) => (
-                <DeltaPill
-                  key={days}
-                  label={t.overview.rankDays(num(days))}
-                  change={rankChange(history, nowSec, days)}
-                  short={t.overview.rankStepsShort}
-                  spoken={t.overview.rankSteps}
-                  empty={t.overview.rankNoMatch}
-                />
-              ))}
+              {[7, 30].map((days) =>
+                season ? (
+                  <DeltaPill
+                    key={days}
+                    label={t.overview.rankDays(num(days))}
+                    change={pointsChange(season.points, nowSec, days)}
+                    short={(n) => t.overview.pointsShort(num(Math.abs(n)))}
+                    spoken={(n) => t.overview.pointsSpoken(n, num(Math.abs(n)))}
+                    empty={t.overview.rankNoMatch}
+                  />
+                ) : (
+                  <DeltaPill
+                    key={days}
+                    label={t.overview.rankDays(num(days))}
+                    change={rankChange(history, nowSec, days)}
+                    short={t.overview.rankStepsShort}
+                    spoken={t.overview.rankSteps}
+                    empty={t.overview.rankNoMatch}
+                  />
+                ),
+              )}
             </dl>
           )}
         </section>
         <section aria-labelledby="rank-chart-title" className="panel min-w-0 p-5 @4xl:col-span-8">
           <header className="mb-2 flex items-baseline justify-between gap-4">
             <h2 id="rank-chart-title" className="field-label">
-              {t.overview.rankHistory}
+              {season ? t.overview.rankHistoryPoints : t.overview.rankHistory}
             </h2>
             <p className="text-xs text-muted">{t.overview.rankHint}</p>
           </header>
-          {history.length >= 2 ? (
+          {curve.length >= 2 ? (
             <RankChart
-              points={history}
+              points={curve}
+              scale={scale ?? ordinalScale(curve)}
               tierName={tierName}
               emblem={(tier) => assets.emblems.get(tier)}
               color={lineColor}
               dateLabel={date}
-              label={t.overview.rankChart(
-                num(history.length),
-                badgeLabel(history[0]?.badge ?? 0, assets.ranks),
-                badgeLabel(history.at(-1)?.badge ?? 0, assets.ranks),
-              )}
+              label={
+                season
+                  ? t.overview.rankChartPoints(
+                      num(curve.length),
+                      label(curve[0]),
+                      label(curve.at(-1)),
+                    )
+                  : t.overview.rankChart(
+                      num(curve.length),
+                      badgeLabel(curve[0]?.badge ?? 0, assets.ranks),
+                      badgeLabel(curve.at(-1)?.badge ?? 0, assets.ranks),
+                    )
+              }
               tooltip={(p) => (
                 <>
                   <p className="font-mono text-[11px] text-muted">{date(p.t)}</p>
-                  <p className="mt-1 font-medium">{badgeLabel(p.badge, assets.ranks)}</p>
+                  <p className="mt-1 font-medium">{label(p)}</p>
+                  {p.points !== undefined && p.delta != null && (
+                    <p className="mt-0.5 font-mono text-[11px] tabular-nums">
+                      {t.overview.pointsMatch(signed(p.delta), division(p.points).text)}
+                    </p>
+                  )}
                   <p className="mt-1 flex items-center justify-between gap-2 text-muted">
                     <span className="truncate">{heroName(p.heroId)}</span>
                     {p.outcome !== 'other' && (
@@ -198,7 +258,15 @@ export function OverviewView({
                 </>
               )}
               describe={(p) =>
-                `${date(p.t)}, ${badgeLabel(p.badge, assets.ranks)}, ${heroName(p.heroId)}, ${outcomeText(p.outcome)}`
+                [
+                  date(p.t),
+                  label(p),
+                  ...(p.points !== undefined && p.delta != null
+                    ? [t.overview.pointsMatch(signed(p.delta), division(p.points).text)]
+                    : []),
+                  heroName(p.heroId),
+                  outcomeText(p.outcome),
+                ].join(', ')
               }
             />
           ) : (

@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { createDb } from '../db/client';
 import { account, match, myFinalStats, myMatch } from '../db/schema';
@@ -76,6 +77,7 @@ describe('repères', () => {
     expect(a.urls).toHaveLength(1);
     expect(a.urls[0]).toContain('min_average_badge=111');
     expect(a.urls[0]).toContain('max_average_badge=116');
+    expect(a.urls[0]).toContain('match_mode=ranked%2Cunranked');
     const souls = data.points.filter((p) => p.metric === 'net_worth_per_min');
     expect(souls).toHaveLength(12);
     expect(souls[0]?.pct).toBe(95); // 1 300 âmes/min = P95 exactement
@@ -89,6 +91,14 @@ describe('repères', () => {
     const again = await loadBenchData(db, 7, 0, { now: NOW, fetch: a.fetch });
     expect(again.points).toHaveLength(data.points.length);
     expect(a.urls).toHaveLength(1); // novembre est terminé : cache définitif
+  });
+
+  it('écarte les modes absents de la référence (salon privé, bots)', async () => {
+    const db = await seed(4);
+    await db.update(match).set({ matchMode: 2 }).where(eq(match.matchId, 1));
+    await db.update(match).set({ matchMode: 3 }).where(eq(match.matchId, 2));
+    const data = await loadBenchData(db, 7, 0, { now: NOW, fetch: api().fetch });
+    expect(data.heroes.get(1)).toBe(2);
   });
 
   it('signal seulement avec assez de matchs', async () => {

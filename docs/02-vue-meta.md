@@ -75,6 +75,8 @@ Sous l'hypothèse nulle (référence mince, ≈ 80 matchs par cellule) : z de mo
 
 **Ce que ça veut dire.** L'outil est prudent : avec quelques centaines de matchs, seul un écart fort et souvent rencontré ressort. C'est voulu : un faux « tu es mauvais contre Haze » coûte plus cher qu'un vrai écart non signalé, qui reste visible en exploratoire avec son intervalle.
 
+**Révisé en m2 (docs/10-methode-m2.md)** : le niveau habituel est désormais retiré en log-odds, plus en points.
+
 **Limite identifiée.** Un handicap réel contre H se répercute en partie sur les autres adversaires présents dans les mêmes matchs (environ un quart ici), ce qui gonfle μ et réduit le contraste. Séparer les effets demande un modèle multivarié (régression logistique sur la composition complète) : piste pour une version suivante.
 
 ## 7. Vérification sur un compte réel

@@ -1,10 +1,11 @@
-import { count } from 'drizzle-orm';
+import { count, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import bulkPlayersFixture from '../api/fixtures/bulk-players.json';
 import historyFixture from '../api/fixtures/match-history.json';
 import { createDb } from '../db/client';
-import { refCache } from '../db/schema';
+import { match, refCache } from '../db/schema';
 import { createTestDriver } from '../db/test-driver';
+import { MATCH_MODES } from '../ingest/normalize';
 import { runBulkPlayersPass, runHistoryPass } from '../ingest/passes';
 import { ensureAccount } from '../ingest/store';
 import { computeMeta, NO_FILTER } from './compute';
@@ -67,13 +68,14 @@ describe('computeMeta de bout en bout', () => {
       );
       expect(url.searchParams.get('same_lane_filter')).toBe('false');
       expect(url.searchParams.get('min_matches')).toBe('1');
+      expect(url.searchParams.get('match_mode')).toBe('ranked,unranked');
     }
     // Mes matchs retirés de la cellule : l'attendu n'est plus exactement 50 %.
     // Une défaite retirée : 500 / 999 ; une victoire retirée : 499 / 999.
-    const shifted = result.groups.filter((g) => g.expected !== g.matches / 2);
+    const shifted = result.groups.filter((g) => g.populationExpected !== g.matches / 2);
     expect(shifted.length).toBeGreaterThan(0);
     for (const g of result.groups)
-      expect(Math.abs(g.expected / g.matches - 0.5)).toBeLessThan(0.001);
+      expect(Math.abs(g.populationExpected / g.matches - 0.5)).toBeLessThan(0.001);
 
     // Mois terminés : aucune nouvelle requête au second calcul.
     const before = api.analytics.length;
@@ -93,6 +95,24 @@ describe('computeMeta de bout en bout', () => {
     expect(result.fallbacks).toBeGreaterThan(0);
     const badges = new Set(api.analytics.map((u) => u.searchParams.get('min_average_badge')));
     expect(badges.size).toBeGreaterThan(1);
+  });
+});
+
+describe('parties comparables (docs/10-methode-m2.md)', () => {
+  it('un salon privé est écarté et compté parmi les matchs exclus', async () => {
+    const { db, api } = await setup(1000);
+    const options = { now: NOW, fetch: api.fetch, days: 365 };
+    const before = await computeMeta(db, ACCOUNT, 'enemy', options);
+    const victim = before.matchIds.values().next().value?.[0];
+    if (victim === undefined) throw new Error('aucun match');
+    await db
+      .update(match)
+      .set({ matchMode: MATCH_MODES.PrivateLobby })
+      .where(eq(match.matchId, victim));
+    const after = await computeMeta(db, ACCOUNT, 'enemy', options);
+    expect(after.matches).toBe(before.matches - 1);
+    expect(after.excluded).toBe(before.excluded + 1);
+    for (const ids of after.matchIds.values()) expect(ids).not.toContain(victim);
   });
 });
 
@@ -131,7 +151,10 @@ describe('filtres et drilldown (docs/05-fin-mvp.md §2 et §3)', () => {
         const same = parts.flatMap((p) => p.groups.filter((x) => x.group === g.group));
         expect(same.reduce((s, x) => s + x.matches, 0)).toBe(g.matches);
         expect(same.reduce((s, x) => s + x.observed, 0)).toBe(g.observed);
-        expect(same.reduce((s, x) => s + x.expected, 0)).toBeCloseTo(g.expected, 9);
+        expect(same.reduce((s, x) => s + x.populationExpected, 0)).toBeCloseTo(
+          g.populationExpected,
+          9,
+        );
       }
     }
   });

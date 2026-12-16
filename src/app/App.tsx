@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import type { Locale } from '../i18n';
 import type { Dictionary } from '../i18n/fr';
 import { importStatus } from '../ingest/status';
+import { METHOD_VERSION } from '../stats/core';
 import { BenchmarksView } from './BenchmarksView';
 import { ImportPanel } from './ImportPanel';
 import { type Drilldown, LabView } from './LabView';
@@ -16,6 +17,7 @@ import { RankBadge } from './ui/RankBadge';
 import { useAssets } from './useAssets';
 import { type ImportState, useImport } from './useImport';
 import { usePlayer } from './usePlayer';
+import { type Updates, useUpdate } from './useUpdate';
 
 type Props = { t: Dictionary };
 
@@ -28,6 +30,7 @@ export function App({
   const [nav, dispatch] = useReducer(navReducer, undefined, () => initialNav());
   const view = currentView(nav);
   const { state: importState, importAccount, pause, resume, forget } = useImport();
+  const updates = useUpdate();
   // Matchs ouverts depuis une ligne du Lab (F16) ; Alt+← ramène au Lab intact.
   const [drill, setDrill] = useState<Drilldown | null>(null);
   // Match ouvert depuis la Vue d'ensemble (forme récente).
@@ -87,6 +90,8 @@ export function App({
         onSync={() => sync.current()}
         onPause={() => void pause()}
         onResume={() => void resume()}
+        updates={updates}
+        onOpenSettings={() => dispatch({ type: 'go', view: 'settings' })}
       />
       <main className="overflow-y-auto px-8 py-5" aria-labelledby="view-title">
         <div className="mx-auto max-w-[1440px]">
@@ -164,6 +169,7 @@ export function App({
               <SettingsView
                 t={t}
                 state={importState}
+                updates={updates}
                 locale={locale}
                 onLocale={onLocale}
                 onForget={(id) => {
@@ -196,6 +202,8 @@ function Sidebar({
   onSync,
   onPause,
   onResume,
+  updates,
+  onOpenSettings,
 }: Props & {
   view: View;
   importState: ImportState;
@@ -203,6 +211,8 @@ function Sidebar({
   onSync: () => void;
   onPause: () => void;
   onResume: () => void;
+  updates: Updates;
+  onOpenSettings: () => void;
 }) {
   const item = (v: View) => {
     const shortcut = (PRIMARY_VIEWS as readonly View[]).indexOf(v) + 1;
@@ -240,15 +250,64 @@ function Sidebar({
         <Monogram />
         <p className="text-[15px] font-semibold tracking-[-0.035em]">{t.appName}</p>
         <span className="kbd ml-auto" title={t.nav.method}>
-          m1
+          {METHOD_VERSION}
         </span>
       </div>
       <p className="field-label px-2.5">{t.nav.analysis}</p>
       <ul className="flex flex-col gap-0.5">{VIEWS.filter((v) => v !== 'settings').map(item)}</ul>
       <p className="field-label mt-auto px-2.5 pt-6">{t.nav.system}</p>
       <ul className="flex flex-col gap-0.5">{item('settings')}</ul>
+      <UpdateBanner t={t} updates={updates} onDetails={onOpenSettings} />
       <PlayerCard t={t} state={importState} onSync={onSync} onPause={onPause} onResume={onResume} />
     </nav>
+  );
+}
+
+/** Nouvelle version disponible : proposée, jamais imposée (docs/11). */
+function UpdateBanner({
+  t,
+  updates,
+  onDetails,
+}: Props & { updates: Updates; onDetails: () => void }) {
+  const { state, dismissed } = updates;
+  if (dismissed || (state.status !== 'available' && state.status !== 'installing')) return null;
+  const installing = state.status === 'installing';
+  return (
+    <section
+      aria-label={t.update.title}
+      className="mt-4 rounded-lg border border-border-strong bg-raised px-3 py-2.5 text-[13px]"
+    >
+      <p className="font-medium">{t.update.available(state.info.version)}</p>
+      <p role="status" className="text-xs text-muted">
+        {installing ? t.update.installing : t.update.hint}
+      </p>
+      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+        <button
+          type="button"
+          className="font-medium underline decoration-border-strong underline-offset-4 hover:decoration-ivory disabled:opacity-60"
+          disabled={installing}
+          onClick={() => void updates.install()}
+        >
+          {t.update.install}
+        </button>
+        <button
+          type="button"
+          className="text-muted hover:text-ivory"
+          onClick={onDetails}
+          disabled={installing}
+        >
+          {t.update.details}
+        </button>
+        <button
+          type="button"
+          className="text-muted hover:text-ivory"
+          onClick={updates.dismiss}
+          disabled={installing}
+        >
+          {t.update.later}
+        </button>
+      </div>
+    </section>
   );
 }
 
