@@ -118,3 +118,24 @@ avec son intervalle et son effectif, jamais la couleur seule.
 - Évolution match par match : curseur clavier et infobulle (date, valeur,
   percentile, héros). Distribution : quantiles P10 à P90 écrits sous la courbe
   plutôt qu'en infobulle, pour qu'ils restent lisibles sans souris.
+
+## 7. Étape 3 : Meta et Data Lab
+
+- Meta : filtres courts en contrôles segmentés (période, tri), listes pour héros
+  et rang ; trois chiffres clés ; ruban des signaux nommés ; forêt dans un
+  panneau, infobulle au survol (écart, IC, victoires attendues, statut).
+  À 1024 px la forêt passe à 288 px et l'en-tête « Victoires / attendues » se
+  coupe : le tableau tient sans défilement horizontal.
+- Contrôle segmenté : groupe ARIA (`radiogroup`) plutôt que fieldset/legend,
+  dont le placement de la légende varie selon le moteur et décalait les
+  libellés par rapport aux listes voisines.
+- Data Lab : constructeur dans un panneau collant, cohortes A/B en contrôle
+  segmenté, phrase de la requête en bandeau, résultat en panneau.
+- Comparaison A/B : l'écart A − B est le chiffre principal, avec son IC et une
+  barre centrée sur 0. Pas de jade ni de rose : un intervalle qui exclut 0 n'est
+  pas un Signal (aucune correction de tests multiples ici), c'est écrit en
+  toutes lettres. Cohortes qui se recouvrent : pas de barre, la phrase explique
+  pourquoi.
+- Requêtes enregistrées : sans requête, trois points de départ (adversaires sur
+  100 matchs, durée de partie, semaine par semaine) qui remplissent le
+  constructeur. La case « Inverser (NON) » perd le jade (couleur non méritée).
