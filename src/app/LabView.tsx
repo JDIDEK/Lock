@@ -27,7 +27,7 @@ export interface Drilldown {
   ids: number[];
   label: string;
   /** Vue d'origine, pour le bandeau de la vue Matchs. */
-  source: 'lab' | 'meta';
+  source: 'lab' | 'meta' | 'overview';
 }
 
 type Props = { t: Dictionary; importState: ImportState; onDrill: (d: Drilldown) => void };

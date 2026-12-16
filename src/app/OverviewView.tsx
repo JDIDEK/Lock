@@ -14,11 +14,15 @@ import {
   rankHistory,
 } from '../overview/rank';
 import { recentDecided } from '../overview/summary';
+import type { Drilldown } from './LabView';
 import { num, pct, RateBar } from './labShared';
+import type { View } from './navigation';
+import { QuickSignals } from './QuickSignals';
 import { GameIcon } from './ui/GameIcon';
 import { HeroPortrait } from './ui/HeroPortrait';
+import { DeltaPill, KpiTile } from './ui/Panel';
 import { RankChart } from './ui/RankChart';
-import { INK, legibleColor } from './ui/tierColor';
+import { legibleColor, SURFACE } from './ui/tierColor';
 import { type Assets, useAssets } from './useAssets';
 import { appDb, type ImportState } from './useImport';
 import { useMatches } from './useMatches';
@@ -38,11 +42,17 @@ const date = (s: number) =>
 export function OverviewView({
   t,
   state,
-  onOpenLab,
+  onOpenView,
+  onDrill,
+  onOpenMatch,
 }: {
   t: Dictionary;
   state: Ready;
-  onOpenLab: () => void;
+  onOpenView: (view: View) => void;
+  /** Matchs d'un héros, dans la vue Matchs. */
+  onDrill: (d: Drilldown) => void;
+  /** Un match ouvert dans la vue Matchs. */
+  onOpenMatch: (matchId: number) => void;
 }) {
   const c = state.coverage;
   // Recalculé quand les données du compte changent, pas à chaque événement d'import.
@@ -97,151 +107,190 @@ export function OverviewView({
     return c ? legibleColor(c) : undefined;
   };
   const rankColor = badge === null ? undefined : official(Math.floor(badge / 10));
+  const heroName = (id: number | undefined) =>
+    id === undefined ? '–' : (assets.heroes.get(id)?.name ?? t.meta.unknownHero(String(id)));
+  const outcomeText = (o: RankPoint['outcome']) =>
+    o === 'win' ? t.matches.outcome.win : o === 'loss' ? t.matches.outcome.loss : '';
+  const nowSec = Date.now() / 1000;
 
   return (
-    <div className="mt-6 max-w-6xl">
-      <section
-        aria-label={t.overview.rank}
-        className="grid items-center gap-x-10 gap-y-4 border-b border-border pb-6 lg:grid-cols-[18rem_minmax(0,1fr)]"
-      >
-        <div className="flex items-center gap-4">
-          <LevelEmblem badge={badge} assets={assets} />
-          <div className="min-w-0">
-            <p className="field-label">{t.overview.rank}</p>
-            <p
-              className="text-xl font-semibold tracking-[-0.03em]"
-              style={rankColor ? { color: legibleColor(rankColor, INK, 4.5) } : undefined}
-            >
-              {badge === null ? t.overview.noRank : badgeLabel(badge, assets.ranks)}
-            </p>
-            {rank?.now && (
-              <p className="text-xs text-muted">
-                {rank.now.source === 'api'
-                  ? t.overview.rankLive(rank.now.at === null ? null : date(rank.now.at))
-                  : t.overview.rankLocal(rank.now.at === null ? null : date(rank.now.at))}
+    <div className="@container mt-6 space-y-4">
+      <div className="grid gap-4 @4xl:grid-cols-12">
+        <section
+          aria-labelledby="rank-title"
+          className="panel relative flex flex-col overflow-hidden p-5 @4xl:col-span-4"
+        >
+          {rankColor && (
+            // Halo de palier (docs/09 §3) : identité de rang, décoratif.
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-16 -left-16 size-64 rounded-full opacity-[0.14] blur-2xl"
+              style={{ background: `radial-gradient(circle, ${rankColor} 0%, transparent 70%)` }}
+            />
+          )}
+          <p id="rank-title" className="field-label relative">
+            {t.overview.rank}
+          </p>
+          <div className="relative mt-2 flex items-center gap-4">
+            <LevelEmblem badge={badge} assets={assets} />
+            <div className="min-w-0">
+              <p
+                className="text-[24px] leading-tight font-semibold tracking-[-0.03em]"
+                style={rankColor ? { color: legibleColor(rankColor, SURFACE, 4.5) } : undefined}
+              >
+                {badge === null ? t.overview.noRank : badgeLabel(badge, assets.ranks)}
               </p>
-            )}
-            {history.length >= 2 && (
-              <dl className="mt-3 flex gap-2">
-                {[30, 7].map((days) => (
-                  <RankTrend
-                    key={days}
-                    label={t.overview.rankDays(num(days))}
-                    change={rankChange(history, Date.now() / 1000, days)}
-                    t={t}
-                  />
-                ))}
-              </dl>
-            )}
+              {rank?.now && (
+                <p className="mt-0.5 text-xs text-muted">
+                  {rank.now.source === 'api'
+                    ? t.overview.rankLive(rank.now.at === null ? null : date(rank.now.at))
+                    : t.overview.rankLocal(rank.now.at === null ? null : date(rank.now.at))}
+                </p>
+              )}
+            </div>
           </div>
-        </div>
-        {history.length >= 2 && (
-          <RankChart
-            points={history}
-            tierName={tierName}
-            emblem={(tier) => assets.emblems.get(tier)}
-            color={lineColor}
-            dateLabel={date}
-            label={t.overview.rankChart(
-              num(history.length),
-              badgeLabel(history[0]?.badge ?? 0, assets.ranks),
-              badgeLabel(history.at(-1)?.badge ?? 0, assets.ranks),
-            )}
+          {history.length >= 2 && (
+            <dl className="relative mt-auto grid grid-cols-2 gap-2 pt-5">
+              {[7, 30].map((days) => (
+                <DeltaPill
+                  key={days}
+                  label={t.overview.rankDays(num(days))}
+                  change={rankChange(history, nowSec, days)}
+                  short={t.overview.rankStepsShort}
+                  spoken={t.overview.rankSteps}
+                  empty={t.overview.rankNoMatch}
+                />
+              ))}
+            </dl>
+          )}
+        </section>
+        <section aria-labelledby="rank-chart-title" className="panel min-w-0 p-5 @4xl:col-span-8">
+          <header className="mb-2 flex items-baseline justify-between gap-4">
+            <h2 id="rank-chart-title" className="field-label">
+              {t.overview.rankHistory}
+            </h2>
+            <p className="text-xs text-muted">{t.overview.rankHint}</p>
+          </header>
+          {history.length >= 2 ? (
+            <RankChart
+              points={history}
+              tierName={tierName}
+              emblem={(tier) => assets.emblems.get(tier)}
+              color={lineColor}
+              dateLabel={date}
+              label={t.overview.rankChart(
+                num(history.length),
+                badgeLabel(history[0]?.badge ?? 0, assets.ranks),
+                badgeLabel(history.at(-1)?.badge ?? 0, assets.ranks),
+              )}
+              tooltip={(p) => (
+                <>
+                  <p className="font-mono text-[11px] text-muted">{date(p.t)}</p>
+                  <p className="mt-1 font-medium">{badgeLabel(p.badge, assets.ranks)}</p>
+                  <p className="mt-1 flex items-center justify-between gap-2 text-muted">
+                    <span className="truncate">{heroName(p.heroId)}</span>
+                    {p.outcome !== 'other' && (
+                      <span className={p.outcome === 'win' ? 'text-jade' : 'text-rose'}>
+                        {outcomeText(p.outcome)}
+                      </span>
+                    )}
+                  </p>
+                </>
+              )}
+              describe={(p) =>
+                `${date(p.t)}, ${badgeLabel(p.badge, assets.ranks)}, ${heroName(p.heroId)}, ${outcomeText(p.outcome)}`
+              }
+            />
+          ) : (
+            <p className="text-sm text-muted">{t.overview.rankFew}</p>
+          )}
+        </section>
+      </div>
+
+      <section aria-labelledby="kpi-title" className="panel p-5">
+        <h2 id="kpi-title" className="sr-only">
+          {t.overview.kpi}
+        </h2>
+        <dl className="grid grid-cols-2 gap-x-8 gap-y-6 @3xl:grid-cols-[1fr_1fr_1.6fr_1fr_1fr]">
+          <KpiTile
+            label={t.profile.matches}
+            value={num(overall.matches)}
+            context={
+              c.firstMatchAt !== null && c.lastMatchAt !== null
+                ? t.overview.period(date(c.firstMatchAt), date(c.lastMatchAt))
+                : undefined
+            }
           />
-        )}
+          <KpiTile
+            label={t.profile.winRate}
+            value={pct(overall.winRate)}
+            context={
+              <>
+                <span className="block">
+                  {t.profile.interval(pct(overall.low), pct(overall.high))}
+                </span>
+                <span className="mt-1.5 block">
+                  <RateBar row={overall} reference={null} width={140} ticks />
+                </span>
+              </>
+            }
+          />
+          <KpiTile
+            label="K / D / A"
+            value={
+              <span className="text-[24px] whitespace-nowrap">
+                {num(overall.kills, 1)} / {num(overall.deaths, 1)} / {num(overall.assists, 1)}
+              </span>
+            }
+            context={t.overview.perMatch}
+          />
+          <KpiTile label={t.profile.kda} value={num(overall.kda, 2)} context={t.overview.kdaHint} />
+          <KpiTile
+            label={t.profile.soulsPerMin}
+            value={num(overall.soulsPerMin)}
+            icon={<GameIcon name="souls" className="h-3 w-2" />}
+            context={t.overview.perMinute}
+          />
+        </dl>
       </section>
-      {c.firstMatchAt !== null && c.lastMatchAt !== null && (
-        <p className="pt-3 text-xs text-muted">
-          {t.overview.span(num(overall.matches), date(c.firstMatchAt), date(c.lastMatchAt))}
-        </p>
-      )}
 
-      <dl className="flex flex-wrap justify-between gap-x-10 gap-y-6 border-b border-border py-6">
-        <Figure label={t.profile.matches} value={num(overall.matches)} />
-        <Figure
-          label={t.profile.winRate}
-          value={pct(overall.winRate)}
-          detail={t.profile.interval(pct(overall.low), pct(overall.high))}
-        />
-        <Figure
-          label="K / D / A"
-          value={`${num(overall.kills, 1)} / ${num(overall.deaths, 1)} / ${num(overall.assists, 1)}`}
-        />
-        <Figure label={t.profile.kda} value={num(overall.kda, 2)} />
-        <Figure label={t.profile.soulsPerMin} value={num(overall.soulsPerMin)} icon />
-      </dl>
+      <QuickSignals
+        t={t}
+        accountId={state.accountId}
+        version={`${c.matches}|${c.withPlayers}`}
+        benchVersion={`${c.matches}|${c.withItems}`}
+        assets={assets}
+        onOpen={onOpenView}
+      />
 
-      <div className="grid gap-10 py-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid gap-4 @4xl:grid-cols-12">
         <HeroTable
           t={t}
           rows={heroes}
           overall={overall}
           assets={assets}
           total={byHero.rows.length}
-          onOpenLab={onOpenLab}
+          onOpenLab={() => onOpenView('lab')}
+          onHero={(heroId) =>
+            onDrill({
+              ids: (matches ?? []).filter((m) => m.heroId === heroId).map((m) => m.matchId),
+              label: heroName(heroId),
+              source: 'overview',
+            })
+          }
         />
-        <RecentForm t={t} rows={recent} assets={assets} />
+        <RecentForm t={t} rows={recent} assets={assets} onOpen={onOpenMatch} />
       </div>
       <p className="max-w-2xl text-xs text-muted">{t.profile.scope}</p>
     </div>
   );
 }
 
-/** Emblème en grand ; rien si le niveau ou l'image manque. */
-/** Évolution du rang sur une fenêtre : flèche colorée (un résultat), crans en clair. */
-function RankTrend({ label, change, t }: { label: string; change: number | null; t: Dictionary }) {
-  return (
-    <div className="rounded-md bg-surface px-2.5 py-1.5">
-      <dt className="text-[11px] text-muted">{label}</dt>
-      <dd className="text-sm font-medium tabular-nums">
-        {change === null ? (
-          <span className="text-muted">{t.overview.rankNoMatch}</span>
-        ) : change === 0 ? (
-          <span>{t.overview.rankSteps(0)}</span>
-        ) : (
-          <>
-            <span aria-hidden="true" className={change > 0 ? 'text-jade' : 'text-rose'}>
-              {change > 0 ? '▲' : '▼'}{' '}
-            </span>
-            <span aria-hidden="true">{t.overview.rankStepsShort(change)}</span>
-            <span className="sr-only">{t.overview.rankSteps(change)}</span>
-          </>
-        )}
-      </dd>
-    </div>
-  );
-}
-
+/** Emblème en grand ; une case vide si le niveau ou l'image manque. */
 function LevelEmblem({ badge, assets }: { badge: number | null; assets: Assets }) {
   const emblem = badge === null ? undefined : assets.emblems.get(Math.floor(badge / 10));
-  if (!emblem)
-    return <span className="size-14 shrink-0 rounded-lg bg-surface" aria-hidden="true" />;
-  return <img src={emblem} alt="" className="size-14 shrink-0 object-contain" />;
-}
-
-function Figure({
-  label,
-  value,
-  detail,
-  icon = false,
-}: {
-  label: string;
-  value: string;
-  detail?: string;
-  icon?: boolean;
-}) {
-  return (
-    <div>
-      <dt className="field-label flex items-center gap-1.5">
-        {icon && <GameIcon name="souls" className="h-3 w-2" />}
-        {label}
-      </dt>
-      <dd className="text-[28px] leading-tight font-semibold tracking-[-0.035em] whitespace-nowrap">
-        {value}
-      </dd>
-      {detail && <dd className="text-xs text-muted">{detail}</dd>}
-    </div>
-  );
+  if (!emblem) return <span className="size-16 shrink-0 rounded-lg bg-raised" aria-hidden="true" />;
+  return <img src={emblem} alt="" className="size-16 shrink-0 object-contain" />;
 }
 
 function HeroTable({
@@ -251,6 +300,7 @@ function HeroTable({
   assets,
   total,
   onOpenLab,
+  onHero,
 }: {
   t: Dictionary;
   rows: LabRow[];
@@ -258,11 +308,12 @@ function HeroTable({
   assets: Assets;
   total: number;
   onOpenLab: () => void;
+  onHero: (heroId: number) => void;
 }) {
-  const th = 'h-8 pr-4 text-left font-normal text-faint';
+  const th = 'h-8 pr-4 text-left font-normal text-muted';
   return (
-    <section aria-labelledby="heroes-title" className="min-w-0">
-      <div className="flex items-baseline justify-between gap-4">
+    <section aria-labelledby="heroes-title" className="panel min-w-0 p-5 @4xl:col-span-7">
+      <header className="flex items-baseline justify-between gap-4">
         <h2 id="heroes-title" className="text-[15px] font-semibold tracking-[-0.02em]">
           {t.overview.heroes}
         </h2>
@@ -275,7 +326,7 @@ function HeroTable({
             {t.overview.openLab}
           </button>
         )}
-      </div>
+      </header>
       <table className="mt-3 w-full border-collapse text-[13px]">
         <caption className="sr-only">{t.overview.heroesCaption}</caption>
         <thead>
@@ -284,15 +335,12 @@ function HeroTable({
               {t.matches.col.hero}
             </th>
             <th scope="col" className={`${th} text-right`}>
-              {t.overview.colMatches}
-            </th>
-            <th scope="col" className={`${th} text-right`}>
               {t.overview.colWins}
             </th>
             <th scope="col" className={th}>
               <span className="sr-only">{t.overview.rateNote}</span>
             </th>
-            <th scope="col" className={`${th} text-right`}>
+            <th scope="col" className={`${th} pr-0 text-right`}>
               {t.overview.colKda}
             </th>
           </tr>
@@ -301,17 +349,35 @@ function HeroTable({
           {rows.map((r) => {
             const id = r.keys[0] ?? null;
             const hero = id === null ? undefined : assets.heroes.get(id);
+            const name = hero?.name ?? t.meta.unknownHero(String(id));
             return (
-              <tr key={String(id)} className="h-12 border-b border-border">
+              <tr
+                key={String(id)}
+                className="group h-14 cursor-pointer border-b border-border-subtle last:border-0 hover:bg-raised/50"
+                onClick={() => id !== null && onHero(id)}
+              >
                 <th scope="row" className="pr-4 text-left font-normal">
-                  <span className="flex items-center gap-3">
-                    <HeroPortrait hero={hero} />
-                    <span className="truncate text-[14px] font-medium">
-                      {hero?.name ?? t.meta.unknownHero(String(id))}
+                  <button
+                    type="button"
+                    disabled={id === null}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (id !== null) onHero(id);
+                    }}
+                    title={t.overview.heroMatches(name)}
+                    className="flex items-center gap-3 rounded-md text-left"
+                  >
+                    <HeroPortrait hero={hero} size="row" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-[14px] font-medium group-hover:underline">
+                        {name}
+                      </span>
+                      <span className="block text-xs text-muted">
+                        {t.overview.matchCount(num(r.matches))}
+                      </span>
                     </span>
-                  </span>
+                  </button>
                 </th>
-                <td className="pr-4 text-right">{num(r.matches)}</td>
                 <td className="pr-4 text-right leading-tight">
                   <span className="block font-medium">{pct(r.winRate)}</span>
                   <span className="block text-xs text-muted">
@@ -319,65 +385,96 @@ function HeroTable({
                   </span>
                 </td>
                 <td className="pr-4">
-                  <RateBar row={r} reference={overall.winRate} />
+                  <RateBar row={r} reference={overall.winRate} width={160} ticks />
                 </td>
-                <td className="text-right">{num(r.kda, 2)}</td>
+                <td className="text-right font-medium">{num(r.kda, 2)}</td>
               </tr>
             );
           })}
         </tbody>
       </table>
-      <p className="mt-2 text-xs text-muted">{t.overview.rateNote}</p>
+      <p className="mt-3 text-xs text-muted">{t.overview.rateNote}</p>
     </section>
   );
 }
 
 /** Suite des derniers résultats, du plus récent au plus ancien : des faits, sans taux. */
-function RecentForm({ t, rows, assets }: { t: Dictionary; rows: MatchRow[]; assets: Assets }) {
+function RecentForm({
+  t,
+  rows,
+  assets,
+  onOpen,
+}: {
+  t: Dictionary;
+  rows: MatchRow[];
+  assets: Assets;
+  onOpen: (matchId: number) => void;
+}) {
   const wins = rows.filter((r) => r.outcome === 'win').length;
   const losses = rows.length - wins;
   return (
-    <section aria-labelledby="recent-title">
-      <div className="flex items-baseline justify-between gap-4">
+    <section aria-labelledby="recent-title" className="panel p-5 @4xl:col-span-5">
+      <header className="flex items-baseline justify-between gap-4">
         <h2 id="recent-title" className="text-[15px] font-semibold tracking-[-0.02em]">
           {t.overview.recent(num(rows.length))}
         </h2>
         {rows.length > 0 && (
-          <p className="text-[13px] text-muted">
-            <span aria-hidden="true">{t.overview.recentCount(num(wins), num(losses))}</span>
+          <p className="text-[13px] font-medium">
+            <span aria-hidden="true">
+              <span className="text-jade">
+                {num(wins)} {t.overview.winShort}
+              </span>
+              <span className="text-muted"> · </span>
+              <span className="text-rose">
+                {num(losses)} {t.overview.lossShort}
+              </span>
+            </span>
             <span className="sr-only">{t.overview.recentLabel(num(wins), num(losses))}</span>
           </p>
         )}
-      </div>
+      </header>
       {rows.length === 0 ? (
         <p className="mt-3 text-[13px] text-muted">{t.overview.recentNone}</p>
       ) : (
-        <ol className="mt-3 grid grid-cols-5 gap-2">
+        <ol className="mt-4 grid grid-cols-5 gap-2">
           {rows.map((r) => {
             const hero = assets.heroes.get(r.heroId);
             const name = hero?.name ?? t.meta.unknownHero(String(r.heroId));
             const outcome = t.matches.outcome[r.outcome];
+            const win = r.outcome === 'win';
             return (
-              <li
-                key={r.matchId}
-                title={`${name} · ${outcome}`}
-                className={`flex flex-col items-center gap-1 rounded-md bg-surface pt-2 pb-1.5 ${
-                  r.outcome === 'win'
-                    ? 'shadow-[inset_0_-2px_0_var(--color-jade)]'
-                    : 'shadow-[inset_0_-2px_0_var(--color-rose)]'
-                }`}
-              >
-                <HeroPortrait hero={hero} />
-                <span
-                  className={`text-[11px] font-medium ${r.outcome === 'win' ? 'text-jade' : 'text-rose'}`}
+              <li key={r.matchId} className="group relative">
+                <button
+                  type="button"
+                  onClick={() => onOpen(r.matchId)}
+                  aria-label={t.overview.openMatch(
+                    name,
+                    outcome,
+                    `${r.kills}/${r.deaths}/${r.assists}`,
+                  )}
+                  className={`flex w-full flex-col items-center gap-1 rounded-lg bg-raised/60 pt-2 pb-1.5 transition-colors hover:bg-raised ${
+                    win
+                      ? 'shadow-[inset_0_-2px_0_var(--color-jade)]'
+                      : 'shadow-[inset_0_-2px_0_var(--color-rose)]'
+                  }`}
                 >
-                  <span aria-hidden="true">
-                    {r.outcome === 'win' ? t.overview.winShort : t.overview.lossShort}
+                  <HeroPortrait hero={hero} />
+                  <span
+                    aria-hidden="true"
+                    className={`text-[11px] font-medium ${win ? 'text-jade' : 'text-rose'}`}
+                  >
+                    {win ? t.overview.winShort : t.overview.lossShort}
                   </span>
-                  <span className="sr-only">
-                    {name}, {outcome}
-                  </span>
-                </span>
+                </button>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden w-40 -translate-x-1/2 rounded-lg border border-border bg-elevated px-3 py-2 text-xs shadow-[0_8px_24px_rgb(0_0_0/0.45)] group-focus-within:block group-hover:block"
+                >
+                  <p className="font-medium">{name}</p>
+                  <p className="mt-0.5 text-muted tabular-nums">
+                    {r.kills} / {r.deaths} / {r.assists} · {duration(r.durationS)}
+                  </p>
+                </div>
               </li>
             );
           })}
@@ -386,3 +483,6 @@ function RecentForm({ t, rows, assets }: { t: Dictionary; rows: MatchRow[]; asse
     </section>
   );
 }
+
+const duration = (s: number) =>
+  `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;

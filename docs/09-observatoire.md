@@ -89,3 +89,18 @@ Ordre de réalisation, un commit vérifiable par étape (captures à 1280 × 800
 
 Les règles d'or ne bougent pas : couleur méritée, aucun score inventé, tout taux
 avec son intervalle et son effectif, jamais la couleur seule.
+
+## 5. Étape 1 : Vue d'ensemble
+
+- Bento sur grille de 12 colonnes quand la zone fait au moins 56 rem (requête
+  de conteneur), une colonne en dessous (1024 × 640).
+- Courbe de rang : infobulle au survol et curseur clavier (`role="slider"`,
+  flèches, Début, Fin) ; chaque cran est un match classé, décrit en une phrase
+  (date, rang, héros, résultat).
+- Signaux rapides : aucun calcul neuf. Mêmes fonctions et mêmes caches que
+  Repères (90 jours, tous héros) et Meta (90 jours, sans filtre) ; seules les
+  lignes déjà « Signal » sont reprises, avec un lien vers la vue qui les
+  explique. Sans signal, une phrase neutre.
+- Héros : un clic ouvre leurs matchs dans la vue Matchs (bandeau « Depuis la
+  Vue d'ensemble », Alt+← pour revenir). Forme récente : un clic ouvre le match.
+- Données importées : un panneau en pied, avec une jauge par passe d'import.

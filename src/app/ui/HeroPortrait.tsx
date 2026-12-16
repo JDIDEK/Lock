@@ -2,8 +2,13 @@
 // est toujours écrit à côté. Sans image, une pastille avec l'initiale.
 import type { Hero } from '../../meta/heroes';
 
-const SIZES = { sm: 'size-6 rounded', md: 'size-8 rounded-md', lg: 'size-12 rounded-lg' } as const;
-const PX = { sm: 24, md: 32, lg: 48 } as const;
+const SIZES = {
+  sm: 'size-6 rounded',
+  md: 'size-8 rounded-md',
+  row: 'size-9 rounded-md',
+  lg: 'size-12 rounded-lg',
+} as const;
+const PX = { sm: 24, md: 32, row: 36, lg: 48 } as const;
 
 export function HeroPortrait({
   hero,

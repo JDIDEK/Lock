@@ -31,10 +31,7 @@ export function ImportPanel({ t, state, onImport, onPause, onResume }: Props) {
   });
   const button = 'btn disabled:opacity-60';
   return (
-    <section
-      className="mt-6 max-w-6xl border-t border-border pt-6"
-      aria-labelledby="coverage-title"
-    >
+    <section className="panel mt-4 px-5 py-4" aria-labelledby="coverage-title">
       <div className="flex items-center justify-between gap-6">
         <div>
           <h2 id="coverage-title" className="text-[15px] font-semibold tracking-[-0.02em]">
@@ -70,6 +67,7 @@ export function ImportPanel({ t, state, onImport, onPause, onResume }: Props) {
           </button>
         </div>
       </div>
+      <Passes t={t} coverage={state.coverage} />
       <details className="mt-3 text-[13px]">
         <summary className="cursor-pointer text-muted hover:text-ivory">{t.coverage.title}</summary>
         <CoverageList t={t} coverage={state.coverage} />
@@ -112,6 +110,32 @@ const dateTime = (s: number) =>
 const num = (v: number) => v.toLocaleString(locale());
 const pct = (part: number, total: number) =>
   `${num(part)}${total === 0 ? '' : ` (${Math.round((100 * part) / total)} %)`}`;
+
+/** Les passes d'import (ADR 0003) en jauges : part des matchs déjà enrichis. */
+function Passes({ t, coverage: c }: { t: Dictionary; coverage: Coverage }) {
+  const passes: [string, number][] = [
+    [t.coverage.passHistory, c.matches > 0 ? 1 : 0],
+    [t.coverage.passPlayers, c.matches === 0 ? 0 : c.withPlayers / c.matches],
+    [t.coverage.passItems, c.matches === 0 ? 0 : c.withItems / c.matches],
+    [t.coverage.passDetail, c.matches === 0 ? 0 : c.withDetail / c.matches],
+  ];
+  return (
+    <ol className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 @3xl:grid-cols-4">
+      {passes.map(([label, share]) => (
+        <li key={label} className="min-w-0">
+          <p className="flex items-baseline justify-between gap-2 text-xs">
+            <span className="truncate text-muted">{label}</span>
+            <span className="tabular-nums">{Math.round(share * 100)} %</span>
+          </p>
+          <meter className="sr-only" aria-label={label} min={0} max={1} value={share} />
+          <div aria-hidden="true" className="mt-1 h-1 overflow-hidden rounded-full bg-raised">
+            <div className="h-full bg-muted" style={{ width: `${share * 100}%` }} />
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 function CoverageList({ t, coverage: c }: { t: Dictionary; coverage: Coverage }) {
   const date = (s: number | null) =>

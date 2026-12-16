@@ -23,6 +23,8 @@ export function App({ t, onReady }: Props & { onReady?: () => void }) {
   const { state: importState, importAccount, pause, resume } = useImport();
   // Matchs ouverts depuis une ligne du Lab (F16) ; Alt+← ramène au Lab intact.
   const [drill, setDrill] = useState<Drilldown | null>(null);
+  // Match ouvert depuis la Vue d'ensemble (forme récente).
+  const [focusMatch, setFocusMatch] = useState<number | null>(null);
   // Lu par le raccourci Ctrl+R sans réabonner l'écouteur clavier à chaque état d'import.
   const sync = useRef(() => {});
   sync.current = () => {
@@ -88,7 +90,16 @@ export function App({ t, onReady }: Props & { onReady?: () => void }) {
                 <OverviewView
                   t={t}
                   state={importState}
-                  onOpenLab={() => dispatch({ type: 'go', view: 'lab' })}
+                  onOpenView={(v) => dispatch({ type: 'go', view: v })}
+                  onDrill={(d) => {
+                    setDrill(d);
+                    dispatch({ type: 'go', view: 'matches' });
+                  }}
+                  onOpenMatch={(id) => {
+                    setDrill(null);
+                    setFocusMatch(id);
+                    dispatch({ type: 'go', view: 'matches' });
+                  }}
                 />
               )}
               <ImportPanel
@@ -136,6 +147,8 @@ export function App({ t, onReady }: Props & { onReady?: () => void }) {
                 importState={importState}
                 drill={drill}
                 onClearDrill={() => setDrill(null)}
+                focus={focusMatch}
+                onFocused={() => setFocusMatch(null)}
               />
             </div>
           ) : (

@@ -94,16 +94,32 @@ export async function loadPlayerRank(
 export interface RankPoint {
   t: number;
   badge: number;
+  /** Match, héros joué et résultat : pour l'infobulle de la courbe. */
+  matchId?: number;
+  heroId?: number;
+  outcome?: 'win' | 'loss' | 'other';
 }
 
 /** Rang affiché à chaque match classé, du plus ancien au plus récent. */
 export async function rankHistory(db: Db, accountId: number): Promise<RankPoint[]> {
   const rows = await db
-    .select({ t: myMatch.startTime, badge: myMatch.badge })
+    .select({
+      t: myMatch.startTime,
+      badge: myMatch.badge,
+      matchId: myMatch.matchId,
+      heroId: myMatch.heroId,
+      outcome: myMatch.outcome,
+    })
     .from(myMatch)
     .where(and(eq(myMatch.accountId, accountId), isNotNull(myMatch.badge), gt(myMatch.badge, 0)))
     .orderBy(myMatch.startTime);
-  return rows.map((r) => ({ t: r.t, badge: r.badge ?? 0 }));
+  return rows.map((r) => ({
+    t: r.t,
+    badge: r.badge ?? 0,
+    matchId: r.matchId,
+    heroId: r.heroId,
+    outcome: r.outcome === 'win' || r.outcome === 'loss' ? r.outcome : 'other',
+  }));
 }
 
 /**
