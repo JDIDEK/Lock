@@ -89,3 +89,19 @@ Chaque étape est vérifiée dans l'appli réelle sous Linux (captures), puis mo
 - Contrastes recalculés pour toute nouvelle couleur (script, pas à l'œil).
 - Parcours au clavier de la vue : ordre de focus, focus visible, tiroir fermable par Échap.
 - Lint, types, tests existants verts.
+
+## 5. Vue d'ensemble (16/12)
+
+**Constat.** Cinq chiffres en grand, une phrase de portée, puis l'import et quatorze lignes de couverture. La vue répond à « combien de données ai-je ? » mieux qu'à « où en suis-je ? ». Aucun héros, aucune forme récente, aucun repère de niveau.
+
+**Réflexion.** Les profils de référence (OP.GG, Statlocker) répondent en un coup d'œil à trois questions : quel est mon niveau, que je joue, comment ça se passe en ce moment. Toutes les données sont déjà en base.
+
+**Critique, élément par élément.**
+
+- *Niveau.* L'API ne donne pas mon rang, seulement le badge moyen de chaque match. On affiche donc le **badge médian de mes 20 derniers matchs**, nommé comme tel (« niveau de vos matchs »). La médiane résiste aux matchs extrêmes, et 20 matchs suivent le niveau actuel sans trop varier.
+- *Héros principaux.* C'est la requête du Lab regroupée par héros, pour que les deux vues ne divergent jamais. Le taux de chaque héros garde son intervalle de Wilson et son effectif. Aucune couleur : le Lab ne teste rien (docs/04), et la couleur se mérite (ADR 0007). Six héros au plus, triés par nombre de matchs. Un lien ouvre le Lab pour la suite.
+- *Forme récente.* Un taux sur 20 matchs a un intervalle d'environ ±20 points. L'afficher en pourcentage ferait croire à une tendance. On montre donc la **suite des 20 résultats**, chacun avec le portrait du héros joué et une bande de résultat, suivie du décompte (« 14 V · 6 D »), sans pourcentage. C'est un fait, pas une estimation.
+- *Couverture.* Elle reste utile pour juger les analyses, mais ce n'est pas l'information principale. Elle passe en bas, dans un bloc repliable « Données importées », avec l'import. L'état de l'import est déjà visible en permanence dans la barre latérale.
+- *Rejeté : courbe de taux de victoire dans le temps.* Avec 10 à 30 matchs par semaine, une courbe hebdomadaire oscille surtout par hasard, et l'œil y lit des tendances. Le Lab permet de regrouper par semaine, avec les intervalles.
+
+**Décision.** De haut en bas : bandeau d'identité (emblème du niveau, compte, période couverte), chiffres clés (matchs, taux de victoire avec IC, K/D/A, KDA, âmes par minute), puis deux colonnes : héros principaux à gauche, 20 derniers matchs à droite. En bas, le bloc repliable « Données importées ».

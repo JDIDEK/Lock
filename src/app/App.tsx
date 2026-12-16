@@ -6,7 +6,7 @@ import { type Drilldown, LabView } from './LabView';
 import { MatchesView } from './MatchesView';
 import { MetaView } from './MetaView';
 import { currentView, initialNav, navReducer, PRIMARY_VIEWS, VIEWS, type View } from './navigation';
-import { ProfilePanel } from './ProfilePanel';
+import { OverviewView } from './OverviewView';
 import { type ImportState, useImport } from './useImport';
 
 type Props = { t: Dictionary };
@@ -72,9 +72,15 @@ export function App({ t, onReady }: Props & { onReady?: () => void }) {
       />
       <main className="overflow-y-auto px-8 py-6" aria-labelledby="view-title">
         {view === 'overview' ? (
-          <div className="view-enter max-w-3xl">
+          <div className="view-enter">
             <PageHeader t={t} view="overview" />
-            {importState.status === 'ready' && <ProfilePanel t={t} state={importState} />}
+            {importState.status === 'ready' && (
+              <OverviewView
+                t={t}
+                state={importState}
+                onOpenLab={() => dispatch({ type: 'go', view: 'lab' })}
+              />
+            )}
             <ImportPanel
               t={t}
               state={importState}

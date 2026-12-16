@@ -29,14 +29,23 @@ export function ImportPanel({ t, state, onImport, onPause, onResume }: Props) {
     activity: state.activity,
     jobs: state.coverage.jobs,
   });
-  const button =
-    'rounded border border-border-strong px-3 py-1.5 text-sm transition-colors duration-150 hover:bg-surface disabled:opacity-60';
+  const button = 'btn disabled:opacity-60';
   return (
-    <section className="mt-12 border-t border-border pt-6" aria-labelledby="coverage-title">
-      <div className="flex items-baseline justify-between gap-6">
-        <h2 id="coverage-title" className="font-medium">
-          {t.coverage.title}
-        </h2>
+    <section
+      className="mt-6 max-w-6xl border-t border-border pt-6"
+      aria-labelledby="coverage-title"
+    >
+      <div className="flex items-center justify-between gap-6">
+        <div>
+          <h2 id="coverage-title" className="text-[15px] font-semibold tracking-[-0.02em]">
+            {t.overview.data}
+          </h2>
+          <p className="text-xs text-muted" role="status" aria-live="polite">
+            {statusText(t, status)}
+            {state.coverage.lastSyncAt !== null &&
+              ` ${t.import.lastSync(dateTime(state.coverage.lastSyncAt))}`}
+          </p>
+        </div>
         <div className="flex gap-2">
           {status.kind === 'paused' ? (
             <button type="button" onClick={onResume} className={button}>
@@ -57,16 +66,14 @@ export function ImportPanel({ t, state, onImport, onPause, onResume }: Props) {
             className={button}
           >
             {t.import.refresh}
-            <span className="ml-2 text-xs text-muted">{t.import.refreshHint}</span>
+            <span className="text-xs text-faint">{t.import.refreshHint}</span>
           </button>
         </div>
       </div>
-      <p className="mt-1 text-muted" role="status" aria-live="polite">
-        {statusText(t, status)}
-        {state.coverage.lastSyncAt !== null &&
-          ` ${t.import.lastSync(dateTime(state.coverage.lastSyncAt))}`}
-      </p>
-      <CoverageList t={t} coverage={state.coverage} />
+      <details className="mt-3 text-[13px]">
+        <summary className="cursor-pointer text-muted hover:text-ivory">{t.coverage.title}</summary>
+        <CoverageList t={t} coverage={state.coverage} />
+      </details>
       {!busy &&
         state.coverage.jobs.pending === 0 &&
         // Une tâche en échec laisse des matchs jamais enrichis : on ne peut pas
