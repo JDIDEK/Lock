@@ -5,6 +5,7 @@ import { type MetaFilter, type MetaResult, NO_FILTER } from '../meta/compute';
 import type { Hero } from '../meta/heroes';
 import { type MetaRow, type MetaSort, presentMeta, sortRows } from '../meta/present';
 import type { Drilldown } from './LabView';
+import { HeroPortrait } from './ui/HeroPortrait';
 import { type Assets, useAssets } from './useAssets';
 import type { ImportState } from './useImport';
 import { type MetaPeriod, PERIODS, useMeta } from './useMeta';
@@ -152,13 +153,13 @@ function FilterBar({
   const tiers = [
     ...new Set([...(options?.tiers ?? []), ...(filter.tier === null ? [] : [filter.tier])]),
   ].sort((a, b) => a - b);
-  const select = 'mt-1 block rounded border border-border-strong bg-surface px-2 py-1.5 text-sm';
+  const select = 'field-select mt-1.5 block';
   const num = (v: string) => (v === '' ? null : Number(v));
   return (
     <fieldset>
       <legend className="sr-only">{t.meta.filters.label}</legend>
-      <div className="flex flex-wrap gap-x-6 gap-y-3">
-        <label className="text-sm text-muted" htmlFor={`${id}-period`}>
+      <div className="flex flex-wrap gap-x-5 gap-y-3">
+        <label className="field-label" htmlFor={`${id}-period`}>
           {t.meta.filters.period}
           <select
             id={`${id}-period`}
@@ -178,7 +179,7 @@ function FilterBar({
             ))}
           </select>
         </label>
-        <label className="text-sm text-muted" htmlFor={`${id}-hero`}>
+        <label className="field-label" htmlFor={`${id}-hero`}>
           {t.meta.filters.hero}
           <select
             id={`${id}-hero`}
@@ -196,7 +197,7 @@ function FilterBar({
             ))}
           </select>
         </label>
-        <label className="text-sm text-muted" htmlFor={`${id}-tier`}>
+        <label className="field-label" htmlFor={`${id}-tier`}>
           {t.meta.filters.tier}
           <select
             id={`${id}-tier`}
@@ -214,7 +215,7 @@ function FilterBar({
             ))}
           </select>
         </label>
-        <label className="text-sm text-muted" htmlFor={`${id}-sort`}>
+        <label className="field-label" htmlFor={`${id}-sort`}>
           {t.meta.filters.sort}
           <select
             id={`${id}-sort`}
@@ -230,7 +231,6 @@ function FilterBar({
           </select>
         </label>
       </div>
-      <p className="mt-3 max-w-2xl text-sm text-muted">{t.meta.filters.note}</p>
     </fieldset>
   );
 }
@@ -353,18 +353,53 @@ export function MetaTable({
     return <p className="text-muted">{t.meta.noMatches(span, filtered)}</p>;
   const table = presentMeta(result);
   const rows = sortRows(table.rows, sort);
-  const signals = table.rows.filter((r) => r.signal).length;
+  const signals = table.rows.filter((r) => r.signal);
+  const heroName = (h: number) => heroes.get(h)?.name ?? t.meta.unknownHero(String(h));
 
   return (
     <>
-      <p className="max-w-2xl">{t.meta.level(signed(table.level), Math.abs(table.level) < 1)}</p>
-      <p className="mt-1 max-w-2xl text-muted">
-        {t.meta.scope(fmt(result.matches), span, fmt(result.excluded))}{' '}
-        {signals === 0 ? t.meta.noSignal : t.meta.signals(fmt(signals))}
-      </p>
-      <table className="mt-8 w-full max-w-4xl border-collapse text-left">
-        <caption className="sr-only">{t.meta.caption[relation]}</caption>
-        <thead className="text-xs text-muted">
+      <dl className="flex flex-wrap gap-x-14 gap-y-6">
+        <Figure
+          label={t.meta.levelLabel}
+          value={Math.abs(table.level) < 1 ? t.meta.even : t.meta.points(signed(table.level))}
+          detail={t.meta.levelHint}
+        />
+        <Figure
+          label={t.meta.analysed}
+          value={fmt(result.matches)}
+          detail={`${span}, ${t.meta.excluded(fmt(result.excluded))}`}
+        />
+        <Figure
+          label={t.meta.signalsLabel}
+          value={fmt(signals.length)}
+          detail={signals.length === 0 ? t.meta.noSignal : t.meta.someSignals}
+        />
+      </dl>
+
+      {signals.length > 0 && (
+        <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2" aria-label={t.meta.signalsLabel}>
+          {signals.map((row) => (
+            <li key={row.hero}>
+              <button
+                type="button"
+                onClick={() => onDrill(row)}
+                aria-label={t.meta.openMatches(fmt(row.matches), rowLabel(row))}
+                className="flex items-center gap-2 rounded-md py-1 pr-2 hover:bg-raised"
+              >
+                <HeroPortrait hero={heroes.get(row.hero)} size="sm" />
+                <span>{heroName(row.hero)}</span>
+                <span className={`tabular-nums ${row.delta > 0 ? 'text-jade' : 'text-rose'}`}>
+                  {t.meta.points(signed(row.delta))}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <table className="mt-10 w-full max-w-5xl border-collapse text-left">
+        <caption className="pb-3 text-left text-sm text-muted">{t.meta.caption[relation]}</caption>
+        <thead className="text-muted">
           <tr className="border-b border-border">
             <th scope="col" className="py-2 pr-4 font-normal">
               {t.meta.col.hero}
@@ -372,25 +407,23 @@ export function MetaTable({
             <th
               scope="col"
               aria-sort={sort === 'matches' ? 'descending' : undefined}
-              className="py-2 pr-4 text-right font-normal"
+              className="py-2 pr-6 text-right font-normal"
             >
               {t.meta.col.matches}
             </th>
-            <th scope="col" className="py-2 pr-4 text-right font-normal">
+            <th scope="col" className="py-2 pr-6 text-right font-normal whitespace-nowrap">
               {t.meta.col.wins}
             </th>
             <th
               scope="col"
               aria-sort={sort === 'raw' ? 'ascending' : undefined}
-              className="py-2 pr-4 text-right font-normal"
+              className="py-2 pr-6 text-right font-normal whitespace-nowrap"
             >
               {t.meta.col.delta}
             </th>
-            <th scope="col" className="w-44 py-2 pr-4 font-normal">
-              <span className="sr-only">{t.meta.col.chart}</span>
-            </th>
             <th scope="col" className="py-2 font-normal">
-              {t.meta.col.status}
+              <span className="sr-only">{t.meta.col.chart}</span>
+              <Axis axis={table.axis} />
             </th>
           </tr>
         </thead>
@@ -408,11 +441,27 @@ export function MetaTable({
           ))}
         </tbody>
       </table>
-      <p className="mt-6 max-w-2xl text-sm text-muted">
-        {t.meta.method}
-        {result.fallbacks > 0 && ` ${t.meta.fallbacks(fmt(result.fallbacks))}`}
-      </p>
+      <div className="mt-6 max-w-3xl space-y-2 text-sm text-muted">
+        <p>{t.meta.legend}</p>
+        <p>
+          {t.meta.method}
+          {result.fallbacks > 0 && ` ${t.meta.fallbacks(fmt(result.fallbacks))}`}
+        </p>
+        <p>{t.meta.filters.note}</p>
+      </div>
     </>
+  );
+}
+
+function Figure({ label, value, detail }: { label: string; value: string; detail: string }) {
+  return (
+    <div className="max-w-64">
+      <dt className="field-label">{label}</dt>
+      <dd className="text-[28px] leading-tight font-semibold tracking-[-0.035em] whitespace-nowrap">
+        {value}
+      </dd>
+      <dd className="text-xs text-muted">{detail}</dd>
+    </div>
   );
 }
 
@@ -434,24 +483,20 @@ function Row({
   const tone = row.signal ? (row.delta > 0 ? 'text-jade' : 'text-rose') : '';
   return (
     <tr className={`border-b border-border ${row.few ? 'text-muted' : ''}`}>
-      <th scope="row" className="py-2 pr-4 font-normal">
+      <th scope="row" className="py-2.5 pr-4 font-normal">
         <span className="flex items-center gap-3">
-          {hero?.icon ? (
-            <img
-              src={hero.icon}
-              alt=""
-              width={28}
-              height={28}
-              loading="lazy"
-              className="size-7 rounded-sm"
-            />
-          ) : (
-            <span className="size-7 rounded-sm bg-surface" aria-hidden="true" />
-          )}
-          {hero?.name ?? t.meta.unknownHero(String(row.hero))}
+          <HeroPortrait hero={hero} />
+          <span className="leading-tight">
+            <span className="block">{hero?.name ?? t.meta.unknownHero(String(row.hero))}</span>
+            {row.signal ? (
+              <span className={`field-label ${tone}`}>{t.meta.signal}</span>
+            ) : row.few ? (
+              <span className="field-label">{t.meta.few}</span>
+            ) : null}
+          </span>
         </span>
       </th>
-      <td className="py-2 pr-4 text-right">
+      <td className="py-2.5 pr-6 text-right tabular-nums">
         <button
           type="button"
           onClick={onDrill}
@@ -461,39 +506,79 @@ function Row({
           {fmt(row.matches)}
         </button>
       </td>
-      <td className="py-2 pr-4 text-right">
+      <td className="py-2.5 pr-6 text-right tabular-nums whitespace-nowrap">
         {fmt(row.wins)} <span className="text-muted">/ {fmt(row.expectedWins, 1)}</span>
       </td>
-      <td className={`py-2 pr-4 text-right whitespace-nowrap ${tone}`}>
-        {t.meta.points(signed(row.delta))}{' '}
-        <span className="text-muted">
-          [{signed(row.low)} ; {signed(row.high)}]
+      <td className="py-2.5 pr-6 text-right tabular-nums whitespace-nowrap">
+        <span className={`block font-medium ${tone}`}>{t.meta.points(signed(row.delta))}</span>
+        <span className="block text-xs text-muted">
+          {signed(row.low)} ; {signed(row.high)}
         </span>
       </td>
-      <td className="py-2 pr-4">
+      <td className="py-2.5">
         <Interval row={row} axis={axis} />
-      </td>
-      <td className={`py-2 ${row.signal ? tone : 'text-muted'}`}>
-        {row.signal ? t.meta.signal : row.few ? t.meta.few : t.meta.exploratory}
       </td>
     </tr>
   );
 }
 
-/** Graphe en forêt : intervalle à 95 % et point estimé, zéro au centre. */
+/** Largeur du graphe en forêt et position d'une valeur sur l'axe commun. */
+const W = 320;
+const PAD = 12;
+const xOf = (v: number, axis: number) =>
+  PAD + ((W - 2 * PAD) / 2) * (1 + Math.max(-axis, Math.min(axis, v)) / axis);
+const ticksOf = (axis: number) => [-axis, -axis / 2, 0, axis / 2, axis];
+
+/** Graduations de l'axe, en en-tête de la colonne du graphe. */
+function Axis({ axis }: { axis: number }) {
+  return (
+    <span aria-hidden="true" className="relative block h-4" style={{ width: W }}>
+      {ticksOf(axis).map((v) => (
+        <span
+          key={v}
+          className="field-label absolute top-0 -translate-x-1/2 tabular-nums"
+          style={{ left: xOf(v, axis) }}
+        >
+          {v === 0 ? '0' : signed(v)}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Graphe en forêt : intervalle à 95 % et point estimé, zéro = votre niveau habituel. */
 function Interval({ row, axis }: { row: MetaRow; axis: number }) {
-  const W = 160;
-  const x = (v: number) => (W / 2) * (1 + Math.max(-axis, Math.min(axis, v)) / axis);
+  const H = 20;
   const color = row.signal
     ? row.delta > 0
       ? 'var(--color-jade)'
       : 'var(--color-rose)'
-    : 'var(--color-muted)';
+    : row.few
+      ? 'var(--color-border-strong)'
+      : 'var(--color-muted)';
+  const x = (v: number) => xOf(v, axis);
   return (
-    <svg width={W} height={14} viewBox={`0 0 ${W} 14`} aria-hidden="true" className="block">
-      <line x1={W / 2} x2={W / 2} y1={0} y2={14} stroke="var(--color-border-strong)" />
-      <line x1={x(row.low)} x2={x(row.high)} y1={7} y2={7} stroke={color} strokeWidth={2} />
-      <circle cx={x(row.delta)} cy={7} r={3.5} fill={color} />
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" className="block">
+      {ticksOf(axis).map((v) => (
+        <line
+          key={v}
+          x1={x(v)}
+          x2={x(v)}
+          y1={0}
+          y2={H}
+          stroke={v === 0 ? 'var(--color-border-strong)' : 'var(--color-border)'}
+        />
+      ))}
+      <line
+        x1={x(row.low)}
+        x2={x(row.high)}
+        y1={H / 2}
+        y2={H / 2}
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+      />
+      <circle cx={x(row.delta)} cy={H / 2} r={4} fill={color} />
     </svg>
   );
 }

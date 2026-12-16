@@ -5,6 +5,7 @@ export const en: Dictionary = {
   nav: {
     label: 'Main navigation',
     overview: 'Overview',
+    benchmarks: 'Benchmarks',
     meta: 'Meta',
     lab: 'Lab',
     matches: 'Matches',
@@ -15,7 +16,8 @@ export const en: Dictionary = {
     body: 'Your data will appear here once your match history is imported.',
   },
   views: {
-    overview: 'Your diagnosis: win rate, coverage and signals.',
+    overview: 'Your level, your heroes and your latest matches.',
+    benchmarks: 'Your stats against players of the same hero, at the same level.',
     meta: 'Your allies, your opponents and absent heroes.',
     lab: 'Query your matches without writing code.',
     matches: 'Filtered history and details of every match.',
@@ -57,6 +59,31 @@ export const en: Dictionary = {
       detail: 'Importing details of recent matches…',
     },
     crashed: 'Import stopped: ',
+  },
+  overview: {
+    colMatches: 'Matches',
+    colWins: 'Wins',
+    colKda: 'KDA',
+    winShort: 'W',
+    lossShort: 'L',
+    rank: 'Current rank',
+    noRank: 'No ranked match',
+    rankLive: (d: string | null) =>
+      d === null ? 'From your latest ranked match' : `From your latest ranked match, on ${d}`,
+    rankLocal: (d: string | null) =>
+      d === null ? 'Offline: latest imported rank' : `Offline: rank of your ranked match on ${d}`,
+    rankChart: (n: string, from: string, to: string) =>
+      `Your rank over ${n} ranked matches, from ${from} to ${to}.`,
+    span: (n: string, from: string, to: string) => `${n} usable matches, from ${from} to ${to}`,
+    heroes: 'Most played heroes',
+    heroesCaption: 'Your most played heroes: matches, win rate with 95% interval, KDA',
+    openLab: 'See all in the Lab',
+    recent: (n: string) => `Last ${n} matches`,
+    recentCount: (w: string, l: string) => `${w} W · ${l} L`,
+    recentLabel: (w: string, l: string) => `${w} wins, ${l} losses`,
+    recentNone: 'No recent match in normal mode.',
+    data: 'Imported data',
+    rateNote: 'Win rate with 95% Wilson interval; the vertical mark is your overall rate.',
   },
   profile: {
     title: 'Profile',
@@ -245,6 +272,7 @@ export const en: Dictionary = {
       netWorth: 'Souls',
       duration: 'Duration',
       badge: 'Average badge',
+      time: 'Time',
     },
     outcome: {
       win: 'Win',
@@ -261,6 +289,7 @@ export const en: Dictionary = {
       result: 'Result',
       allResults: 'All',
       otherResults: 'Other (abandons, penalties…)',
+      otherShort: 'Other',
       mode: 'Mode',
       normal: 'Normal',
       allModes: 'All',
@@ -282,7 +311,85 @@ export const en: Dictionary = {
     noPlayers: 'Lineup unknown: the API does not have it for this match.',
     bansUnknown: 'Bans unknown for this match.',
     noBans: 'No hero banned.',
+    day: (wins: string, losses: string, others: string) =>
+      `${wins} W · ${losses} L${others === '0' ? '' : ` · ${others} other`}`,
+    dayLabel: (wins: string, losses: string) => `${wins} wins, ${losses} losses`,
+    kdaRatio: (v: string) => `KDA ${v}`,
+    deathless: 'no deaths',
+    perMin: (v: string) => `${v} /min`,
+    teamTotals: (kills: string, souls: string) => `${kills} kills · ${souls} souls`,
     bans: (list: string) => `Banned: ${list}.`,
+  },
+  bench: {
+    hero: 'Hero',
+    allHeroes: 'All heroes',
+    heroOption: (name: string, n: string) => `${name} (${n})`,
+    period: 'Period',
+    days: (d: string) => `Last ${d} days`,
+    loading: (done: string, total: string) =>
+      `Downloading baselines: ${done} of ${total}. Later runs will be instant.`,
+    error: 'The baselines could not be downloaded.',
+    retry: 'Try again',
+    none: 'No comparable match in this period (normal mode, known badge, baseline available).',
+    strengths: 'Strengths',
+    weaknesses: 'Weaknesses',
+    noSignal: 'No stat stands out from the players’ median beyond chance yet.',
+    caption:
+      'Your stats compared with players of the same hero, at the same tier and in the same month',
+    col: {
+      metric: 'Stat',
+      value: 'Your median',
+      better: 'Better than',
+      chart: 'Percentile',
+      matches: 'Matches',
+    },
+    betterThan: (p: string) => `${p}%`,
+    interval: (lo: string, hi: string) => `${lo} to ${hi}`,
+    signal: 'Signal',
+    show: (metric: string) => `Show details: ${metric}`,
+    metric: {
+      net_worth_per_min: 'Souls per minute',
+      player_damage_per_min: 'Hero damage per minute',
+      kills: 'Kills',
+      deaths: 'Deaths',
+      assists: 'Assists',
+      kda: 'KDA',
+      accuracy: 'Accuracy',
+      crit_shot_rate: 'Critical shots',
+      boss_damage_per_min: 'Objective damage per minute',
+      last_hits: 'Last hits',
+    },
+    metricShort: {
+      net_worth_per_min: 'Souls/min',
+      player_damage_per_min: 'Hero damage/min',
+      kills: 'Kills',
+      deaths: 'Deaths',
+      assists: 'Assists',
+      kda: 'KDA',
+      accuracy: 'Accuracy',
+      crit_shot_rate: 'Critical shots',
+      boss_damage_per_min: 'Objective damage/min',
+      last_hits: 'Last hits',
+    },
+    fewer: 'lower = better',
+    timeTitle: (metric: string) => `${metric}: match by match`,
+    timeLabel: (metric: string, n: string) =>
+      `Percentile of each of your ${n} matches for ${metric}, with the rolling median over 10 matches.`,
+    timeNote:
+      'Dot: one match. Line: median of the last 10 matches. Horizontal line: the players’ median (50).',
+    distTitle: (metric: string) => `${metric}: your matches in the distribution`,
+    distLabel: (metric: string, cell: string) =>
+      `Distribution of ${metric} among players of the same hero (${cell}), with your matches.`,
+    distNote: (cell: string, n: string, total: string) =>
+      `Baseline: ${cell}. Ticks under the curve: ${n} of your ${total} matches, those in this slice. Solid line: your median; dashed: the players’ median.`,
+    pickHero: 'Pick a hero to see the players’ distribution.',
+    method:
+      'Each match is placed among matches of the same hero, at the same average badge tier and in the same month (deadlock-api data, normal mode). The summary is the median of your percentiles, with its exact 95% interval. “Signal”: at least 10 matches, at least 10 points away from 50, and a sign test that survives correction for multiple comparisons (q < 0.10). Other rows are exploratory. A high percentile may come from play style as much as from skill.',
+    matchTitle: 'Match benchmarks',
+    matchNote: (cell: string) =>
+      `Right-hand figure: better than this share of players of the same hero (${cell}).`,
+    matchNone: 'No baseline for this match (unknown badge or hero missing from the data).',
+    matchLoading: 'Loading baselines…',
   },
   meta: {
     tabsLabel: 'Relation',
@@ -320,31 +427,39 @@ export const en: Dictionary = {
     few: 'small sample',
     openMatches: (n: string, row: string) => `Show the ${n} matches: ${row}`,
     drill: { enemy: (hero: string) => `Against ${hero}`, ally: (hero: string) => `With ${hero}` },
-    level: (points: string, even: boolean) =>
-      even
-        ? 'Overall, you win as often as the players in your matches, at equal level. The gaps below are measured against that level.'
-        : `Overall, you win ${points} percentage points compared with the players in your matches, at equal level. The gaps below are measured against that usual level.`,
-    scope: (matches: string, span: string, excluded: string) =>
-      `${matches} matches ${span}, ${excluded} left out for missing lineup or badge.`,
+    levelLabel: 'Your usual level',
+    levelHint:
+      'Against the players in your matches, at equal badge. It is the zero of the gaps below.',
+    even: 'Even',
+    analysed: 'Matches analysed',
+    excluded: (n: string) => `${n} left out (unknown lineup or badge)`,
     noSignal: 'No gap stands out from chance yet.',
-    signals: (n: string) => `Gaps that stand out from chance: ${n}.`,
+    signalsLabel: 'Signals',
+    someSignals: 'Gaps that stand out from chance.',
+    legend:
+      'Dot: estimated gap. Line: 95% confidence interval. Solid vertical line: your usual level. Rows without “Signal” are exploratory: their gap may be chance.',
     col: {
       hero: 'Hero',
       matches: 'Matches',
-      wins: 'Wins / expected at your level',
-      delta: 'Gap to your level (95% CI)',
+      wins: 'Wins / expected',
+      delta: 'Gap (95% CI)',
       chart: 'Interval',
-      status: 'Status',
     },
     points: (v: string) => `${v} pts`,
     signal: 'Signal',
-    exploratory: 'exploratory',
     unknownHero: (id: string) => `Hero ${id}`,
     method:
       'Expected: win rate of players on the same hero against the same hero, at the same average badge and in the same month, with your matches removed, shifted by your overall level. Weakest gaps first, by a cautious estimate (pulled toward your level when matches are few). “Signal”: a gap of at least 5 points, over at least 10 matches, that survives correction for multiple comparisons (q < 0.10).',
     fallbacks: (n: string) =>
       `${n} cases too rare were compared with the hero against all heroes, for lack of a sufficient baseline.`,
   },
-  status: { noProfile: 'No profile imported' },
+  status: {
+    noProfile: 'No profile imported',
+    account: 'Account',
+    running: 'Importing',
+    waiting: 'Tasks pending',
+    paused: 'Import paused',
+    error: 'Import stopped',
+  },
   shortcut: 'Shortcut',
 };

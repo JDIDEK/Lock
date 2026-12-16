@@ -1,21 +1,24 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter";
-@import "@fontsource-variable/fraunces";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
 
-/* Tokens de design (cahier v2.1, section 04). Contrastes mesurés sur Surface. */
+/* Tokens de design, direction « Précision » (ADR 0008). Contrastes WCAG mesurés
+   (ivory/muted/jade/rose/copper : texte ≥ 4,5:1 ; border-strong : composant ≥ 3:1). */
 @theme {
-  --color-ink: #111918;
-  --color-surface: #1b2724;
-  --color-border: #34443e; /* séparateurs décoratifs uniquement (1,5:1) */
-  --color-border-strong: #6b8176; /* contours de composants (3,7:1) */
-  --color-ivory: #f4ebdd;
-  --color-muted: #a4b3aa;
-  --color-jade: #78c3a6;
-  --color-copper: #d7ad70;
-  --color-rose: #e28d88;
+  --color-ink: #0c0d0f;
+  --color-surface: #141518;
+  --color-raised: #1c1d21; /* survol et sélection */
+  --color-border: #25272c; /* séparateurs décoratifs uniquement */
+  --color-border-strong: #6b6f79; /* contours de composants : 3,6:1 sur surface, 3,4:1 sur raised */
+  --color-ivory: #ededef; /* 16,6:1 sur encre */
+  --color-muted: #9a9ca3; /* 7,1:1 sur encre, 6,1:1 sur raised */
+  --color-faint: #7f818a; /* texte tertiaire : 5,0:1 sur encre, 4,7:1 sur surface, jamais sur raised */
+  --color-jade: #4fcf98; /* victoire, écart favorable : 9,9:1 */
+  --color-rose: #ff6b6b; /* défaite, écart défavorable : 7,0:1 */
+  --color-copper: #f5b544; /* attente, avertissement : 10,7:1 */
 
-  --font-sans: "Inter Variable", system-ui, sans-serif;
-  --font-display: "Fraunces Variable", Georgia, serif;
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -42,9 +45,71 @@
     outline-offset: 2px;
   }
 
+  /* Libellés de colonnes et de champs : Geist Mono en petites capitales espacées,
+     signature de la direction « Précision ». Les données restent en Geist. */
+  thead th,
+  .field-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
   ::selection {
     background: var(--color-jade);
     color: var(--color-ink);
+  }
+}
+
+@layer components {
+  /* Liste native redessinée : clavier et lecteurs d'écran intacts (ADR 0007). */
+  .field-select {
+    appearance: none;
+    height: 2rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    background: var(--color-surface)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a4b3aa' stroke-width='1.5'/%3E%3C/svg%3E")
+      no-repeat right 0.625rem center;
+    padding: 0 2rem 0 0.625rem;
+    color: var(--color-ivory);
+    /* Une liste placée dans son libellé n'en hérite pas les capitales mono. */
+    font-family: var(--font-sans);
+    font-size: 13px;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  .field-select:hover {
+    background-color: var(--color-raised);
+  }
+  .field-select option {
+    background: var(--color-surface);
+    color: var(--color-ivory);
+  }
+
+  /* Bouton secondaire : contour, même hauteur que les listes. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    padding: 0 0.75rem;
+    font-size: 13px;
+    color: var(--color-ivory);
+    transition: background-color 150ms;
+  }
+  .btn:hover {
+    background: var(--color-raised);
+  }
+
+  /* Libellé de champ au-dessus d'un contrôle. */
+  .field-label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-size: 12px;
+    color: var(--color-muted);
   }
 }
 

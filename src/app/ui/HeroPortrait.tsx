@@ -1,0 +1,34 @@
+// Portrait d'un héros, repère principal d'une ligne (ADR 0007). Décoratif : le nom
+// est toujours écrit à côté. Sans image, une pastille avec l'initiale.
+import type { Hero } from '../../meta/heroes';
+
+const SIZES = { sm: 'size-6 rounded', md: 'size-8 rounded-md', lg: 'size-12 rounded-lg' } as const;
+const PX = { sm: 24, md: 32, lg: 48 } as const;
+
+export function HeroPortrait({
+  hero,
+  size = 'md',
+}: {
+  hero: Hero | undefined;
+  size?: keyof typeof SIZES;
+}) {
+  if (hero?.icon)
+    return (
+      <img
+        src={hero.icon}
+        alt=""
+        width={PX[size]}
+        height={PX[size]}
+        loading="lazy"
+        className={`${SIZES[size]} shrink-0 bg-surface object-cover`}
+      />
+    );
+  return (
+    <span
+      aria-hidden="true"
+      className={`${SIZES[size]} flex shrink-0 items-center justify-center bg-raised text-xs text-muted`}
+    >
+      {hero?.name.slice(0, 1) ?? ''}
+    </span>
+  );
+}

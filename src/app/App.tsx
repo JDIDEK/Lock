@@ -1,12 +1,14 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import type { Dictionary } from '../i18n/fr';
+import { importStatus } from '../ingest/status';
+import { BenchmarksView } from './BenchmarksView';
 import { ImportPanel } from './ImportPanel';
 import { type Drilldown, LabView } from './LabView';
 import { MatchesView } from './MatchesView';
 import { MetaView } from './MetaView';
 import { currentView, initialNav, navReducer, PRIMARY_VIEWS, VIEWS, type View } from './navigation';
-import { ProfilePanel } from './ProfilePanel';
-import { useImport } from './useImport';
+import { OverviewView } from './OverviewView';
+import { type ImportState, useImport } from './useImport';
 
 type Props = { t: Dictionary };
 
@@ -62,16 +64,24 @@ export function App({ t, onReady }: Props & { onReady?: () => void }) {
   }, []);
 
   return (
-    <div className="grid h-full grid-cols-[13.5rem_1fr] grid-rows-[1fr_auto]">
-      <Sidebar t={t} view={view} onSelect={(v) => dispatch({ type: 'go', view: v })} />
-      <main className="overflow-y-auto px-10 py-9" aria-labelledby="view-title">
+    <div className="grid h-full grid-cols-[13rem_1fr]">
+      <Sidebar
+        t={t}
+        view={view}
+        importState={importState}
+        onSelect={(v) => dispatch({ type: 'go', view: v })}
+      />
+      <main className="overflow-y-auto px-8 py-6" aria-labelledby="view-title">
         {view === 'overview' ? (
-          <div className="view-enter max-w-3xl">
-            <h1 id="view-title" className="font-display text-4xl font-semibold tracking-[-0.03em]">
-              {t.nav.overview}
-            </h1>
-            <p className="mt-2 text-muted">{t.views.overview}</p>
-            {importState.status === 'ready' && <ProfilePanel t={t} state={importState} />}
+          <div className="view-enter">
+            <PageHeader t={t} view="overview" />
+            {importState.status === 'ready' && (
+              <OverviewView
+                t={t}
+                state={importState}
+                onOpenLab={() => dispatch({ type: 'go', view: 'lab' })}
+              />
+            )}
             <ImportPanel
               t={t}
               state={importState}
@@ -80,12 +90,14 @@ export function App({ t, onReady }: Props & { onReady?: () => void }) {
               onResume={() => void resume()}
             />
           </div>
+        ) : view === 'benchmarks' ? (
+          <div className="view-enter">
+            <PageHeader t={t} view="benchmarks" />
+            <BenchmarksView t={t} state={importState} />
+          </div>
         ) : view === 'meta' ? (
           <div className="view-enter max-w-4xl">
-            <h1 id="view-title" className="font-display text-4xl font-semibold tracking-[-0.03em]">
-              {t.nav.meta}
-            </h1>
-            <p className="mt-2 text-muted">{t.views.meta}</p>
+            <PageHeader t={t} view="meta" />
             <MetaView
               t={t}
               importState={importState}
@@ -97,10 +109,7 @@ export function App({ t, onReady }: Props & { onReady?: () => void }) {
           </div>
         ) : view === 'lab' ? (
           <div className="view-enter">
-            <h1 id="view-title" className="font-display text-4xl font-semibold tracking-[-0.03em]">
-              {t.nav.lab}
-            </h1>
-            <p className="mt-2 text-muted">{t.views.lab}</p>
+            <PageHeader t={t} view="lab" />
             <LabView
               t={t}
               importState={importState}
@@ -112,10 +121,7 @@ export function App({ t, onReady }: Props & { onReady?: () => void }) {
           </div>
         ) : view === 'matches' ? (
           <div className="view-enter">
-            <h1 id="view-title" className="font-display text-4xl font-semibold tracking-[-0.03em]">
-              {t.nav.matches}
-            </h1>
-            <p className="mt-2 text-muted">{t.views.matches}</p>
+            <PageHeader t={t} view="matches" />
             <MatchesView
               t={t}
               importState={importState}
@@ -127,18 +133,23 @@ export function App({ t, onReady }: Props & { onReady?: () => void }) {
           <ViewPlaceholder key={view} t={t} view={view} />
         )}
       </main>
-      <footer className="col-span-2 flex h-7 items-center border-t border-border px-4 text-xs text-muted">
-        {importState.status === 'ready' ? importState.accountId : t.status.noProfile}
-      </footer>
     </div>
   );
 }
 
-function Sidebar({ t, view, onSelect }: Props & { view: View; onSelect: (v: View) => void }) {
+function Sidebar({
+  t,
+  view,
+  importState,
+  onSelect,
+}: Props & { view: View; importState: ImportState; onSelect: (v: View) => void }) {
   return (
-    <nav aria-label={t.nav.label} className="flex flex-col border-r border-border px-3 py-5">
-      <p className="mb-7 px-3 font-display text-xl font-semibold tracking-[-0.02em]">{t.appName}</p>
-      <ul className="flex flex-1 flex-col gap-0.5">
+    <nav
+      aria-label={t.nav.label}
+      className="flex flex-col border-r border-border bg-surface/40 py-5"
+    >
+      <p className="mb-6 px-5 text-lg font-semibold tracking-[-0.035em]">{t.appName}</p>
+      <ul className="flex flex-1 flex-col">
         {VIEWS.map((v) => {
           const shortcut = (PRIMARY_VIEWS as readonly View[]).indexOf(v) + 1;
           const active = v === view;
@@ -149,15 +160,15 @@ function Sidebar({ t, view, onSelect }: Props & { view: View; onSelect: (v: View
                 onClick={() => onSelect(v)}
                 aria-current={active ? 'page' : undefined}
                 aria-keyshortcuts={shortcut > 0 ? `Control+${shortcut}` : undefined}
-                className={`flex w-full items-center justify-between rounded px-3 py-2 text-left transition-colors duration-150 ${
+                className={`flex h-9 w-full items-center justify-between px-5 text-left text-[13px] transition-colors duration-150 focus-visible:-outline-offset-2 ${
                   active
-                    ? 'bg-surface text-ivory'
-                    : 'text-muted hover:bg-surface/60 hover:text-ivory'
+                    ? 'bg-raised font-medium text-ivory shadow-[inset_2px_0_0_var(--color-jade)]'
+                    : 'text-muted hover:bg-raised/60 hover:text-ivory'
                 }`}
               >
                 <span>{t.nav[v]}</span>
                 {shortcut > 0 && (
-                  <span className="text-xs text-muted" aria-hidden="true">
+                  <span className="text-xs font-normal text-faint" aria-hidden="true">
                     Ctrl {shortcut}
                   </span>
                 )}
@@ -166,17 +177,68 @@ function Sidebar({ t, view, onSelect }: Props & { view: View; onSelect: (v: View
           );
         })}
       </ul>
+      <AccountStatus t={t} state={importState} />
     </nav>
+  );
+}
+
+/** Compte suivi et état de l'import, visibles depuis toutes les vues. */
+function AccountStatus({ t, state }: Props & { state: ImportState }) {
+  if (state.status !== 'ready')
+    return (
+      <p className="mt-4 border-t border-border px-5 pt-4 text-xs text-faint">
+        {t.status.noProfile}
+      </p>
+    );
+  const s = importStatus({
+    error: state.error,
+    paused: state.paused,
+    activity: state.activity,
+    jobs: state.coverage.jobs,
+  });
+  const text =
+    s.kind === 'running'
+      ? t.status.running
+      : s.kind === 'idle'
+        ? t.import.idle
+        : s.kind === 'error'
+          ? t.status.error
+          : s.kind === 'paused'
+            ? t.status.paused
+            : t.status.waiting;
+  return (
+    <div className="mt-4 border-t border-border px-5 pt-4 text-xs">
+      <p className="text-faint">{t.status.account}</p>
+      <p className="mt-0.5 truncate text-[13px]">{state.accountId}</p>
+      <p className="mt-1 flex items-center gap-1.5 text-muted" role="status">
+        <span
+          aria-hidden="true"
+          className={`size-1.5 rounded-full ${
+            s.kind === 'error' ? 'bg-rose' : s.kind === 'idle' ? 'bg-jade' : 'bg-copper'
+          }`}
+        />
+        {text}
+      </p>
+    </div>
+  );
+}
+
+/** Titre de vue sur une ligne : la hauteur va aux données (docs/06 §4). */
+function PageHeader({ t, view }: Props & { view: View }) {
+  return (
+    <header className="flex items-baseline gap-4">
+      <h1 id="view-title" className="text-[22px] font-semibold tracking-[-0.035em]">
+        {t.nav[view]}
+      </h1>
+      <p className="truncate text-[13px] text-muted">{t.views[view]}</p>
+    </header>
   );
 }
 
 function ViewPlaceholder({ t, view }: Props & { view: View }) {
   return (
     <div className="view-enter max-w-3xl">
-      <h1 id="view-title" className="font-display text-4xl font-semibold tracking-[-0.03em]">
-        {t.nav[view]}
-      </h1>
-      <p className="mt-2 text-muted">{t.views[view]}</p>
+      <PageHeader t={t} view={view} />
       <section className="mt-12 border-t border-border pt-6" aria-label={t.empty.title}>
         <h2 className="font-medium">{t.empty.title}</h2>
         <p className="mt-1 text-muted">{t.empty.body}</p>

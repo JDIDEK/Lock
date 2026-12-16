@@ -19,7 +19,7 @@ import {
 } from '../lab/spec';
 import { CompareView, useComparison } from './LabCompare';
 import { LabToolbar, SavedList, useSaved } from './LabFiles';
-import { FEW_MATCHES, keyLabel, locale, num, pct, RateBar } from './labShared';
+import { FEW_MATCHES, KeyIcon, keyLabel, locale, num, pct, RateBar } from './labShared';
 import { type Assets, useAssets } from './useAssets';
 import { appDb, type ImportState } from './useImport';
 
@@ -262,8 +262,9 @@ function Builder({
   comparing: boolean;
 }) {
   const id = useId();
-  const field =
-    'mt-1 block w-full rounded border border-border-strong bg-surface px-2 py-1.5 text-sm text-ivory';
+  const field = 'field-select mt-1 block w-full';
+  const input =
+    'mt-1 block h-8 w-full rounded-md border border-border-strong bg-surface px-2.5 text-[13px] text-ivory';
   const heroes = [...assets.heroes.values()].sort((a, b) => a.name.localeCompare(b.name));
   const update = (cid: number, patch: Partial<DraftCondition>) =>
     onChange({
@@ -309,7 +310,7 @@ function Builder({
           id={`${id}-last`}
           inputMode="numeric"
           placeholder={t.lab.allMatches}
-          className={field}
+          className={input}
           value={draft.lastN}
           onChange={(e) => onChange({ ...draft, lastN: e.target.value.replace(/\D/g, '') })}
         />
@@ -394,7 +395,7 @@ function Builder({
                   <input
                     aria-label={t.lab.value}
                     inputMode="decimal"
-                    className={field}
+                    className={input}
                     value={c.value}
                     onChange={(e) => update(c.id, { value: e.target.value })}
                   />
@@ -402,7 +403,7 @@ function Builder({
                     <input
                       aria-label={t.lab.value2}
                       inputMode="decimal"
-                      className={field}
+                      className={input}
                       value={c.value2}
                       onChange={(e) => update(c.id, { value2: e.target.value })}
                     />
@@ -547,7 +548,14 @@ function ResultView({
                         scope="row"
                         className="py-2 pr-4 font-normal whitespace-nowrap"
                       >
-                        {l}
+                        <span className="flex items-center gap-2">
+                          <KeyIcon
+                            g={spec.groupBy[i] as GroupBy}
+                            k={row.keys[i] ?? null}
+                            assets={assets}
+                          />
+                          {l}
+                        </span>
                       </th>
                     ))}
                     <td className="py-2 pr-4 text-right">
