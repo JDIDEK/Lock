@@ -4,6 +4,7 @@ import { account, match, myMatch } from '../db/schema';
 import { createTestDriver } from '../db/test-driver';
 import {
   badgeAt,
+  divisionProgress,
   loadPlayerRank,
   pointsAt,
   pointsChange,
@@ -150,6 +151,13 @@ describe('points de rang (docs/12)', () => {
     expect(badgeAt(61_075, XP)).toBe(103);
     expect(badgeAt(64_999, XP)).toBe(106);
     expect(badgeAt(80_000, XP)).toBe(111);
+  });
+
+  it('points dans la division, comme en jeu', () => {
+    expect(divisionProgress(61_075, XP)).toEqual({ badge: 103, into: 575, size: 1000 });
+    expect(divisionProgress(64_725, XP)).toEqual({ badge: 106, into: 1225, size: 1500 });
+    // Eternus : depuis le début du palier, sans taille de sous-rang.
+    expect(divisionProgress(86_725, XP)).toEqual({ badge: 111, into: 21_725, size: null });
   });
 
   // Saison 2 du compte public 743387086 : 61 425 → … → ancre 62 285 (docs/12 §2).

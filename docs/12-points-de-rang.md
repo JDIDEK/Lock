@@ -69,5 +69,8 @@ points. On ne trace donc que le début d'Eternus, sans divisions au-dessus.
    renvoie `null` si l'ancre manque ou si le contrôle échoue.
 3. La courbe prend une échelle : en points (axe des totaux, paliers et
    divisions de la grille de la saison) ou en rangs (comme avant).
-4. Infobulle : total, gain ou perte du match. Pastilles : points sur 7 et
-   30 jours. Carte du rang : total actuel.
+4. Affichage comme en jeu (demande du 16/12) : le rang et les points dans la
+   division (« Ascendant 4 · 785 / 1 000 pts »), jamais le total. Dans
+   Eternus, points depuis le début du palier (« 21 725 pts dans Eternus »).
+   Infobulle : gain ou perte du match et division. Pastilles : points sur 7 et
+   30 jours.

@@ -7,6 +7,7 @@ import { type LabRow, runQuery } from '../lab/run';
 import type { MatchRow } from '../matches/data';
 import { badgeLabel } from '../meta/heroes';
 import {
+  divisionProgress,
   loadPlayerRank,
   loadRankedSeasons,
   type PlayerRank,
@@ -16,6 +17,7 @@ import {
   rankChange,
   rankHistory,
   rankPoints,
+  TOP_TIER,
 } from '../overview/rank';
 import { ordinalScale, pointsScale } from '../overview/rankScale';
 import { recentDecided } from '../overview/summary';
@@ -115,7 +117,21 @@ export function OverviewView({
   const curve = season?.points ?? history;
   const scale = season ? pointsScale(season.points, season.season.subRankXp) : null;
   const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${num(Math.abs(n))}`;
-  const totalNow = season?.points.at(-1)?.points;
+  // Affiché comme en jeu : rang et points dans la division, pas le total (docs/12 §4).
+  const division = (points: number) => {
+    const d = divisionProgress(points, season?.season.subRankXp ?? []);
+    const shown = Math.floor(d.badge / 10) >= TOP_TIER ? null : d.badge;
+    return { shown, text: t.overview.division(num(d.into), d.size === null ? null : num(d.size)) };
+  };
+  const lastPoints = season?.points.at(-1)?.points;
+  /** Rang d'un match : celui des points sous Eternus (cohérent avec la division), sinon l'affiché. */
+  const label = (p: RankPoint | undefined) =>
+    p === undefined
+      ? ''
+      : badgeLabel(
+          p.points === undefined ? p.badge : (division(p.points).shown ?? p.badge),
+          assets.ranks,
+        );
   const official = (tier: number) => assets.tierColors.get(tier);
   // Trait : 3:1 (WCAG 1.4.11) ; nom du rang en texte : 4,5:1.
   const lineColor = (tier: number) => {
@@ -156,8 +172,8 @@ export function OverviewView({
               >
                 {badge === null ? t.overview.noRank : badgeLabel(badge, assets.ranks)}
               </p>
-              {totalNow !== undefined && (
-                <p className="mt-0.5 text-sm tabular-nums">{t.overview.rankTotal(num(totalNow))}</p>
+              {lastPoints !== undefined && (
+                <p className="mt-0.5 text-sm tabular-nums">{division(lastPoints).text}</p>
               )}
               {rank?.now && (
                 <p className="mt-0.5 text-xs text-muted">
@@ -205,7 +221,6 @@ export function OverviewView({
             <RankChart
               points={curve}
               scale={scale ?? ordinalScale(curve)}
-              endLabel={totalNow === undefined ? undefined : num(totalNow)}
               tierName={tierName}
               emblem={(tier) => assets.emblems.get(tier)}
               color={lineColor}
@@ -214,8 +229,8 @@ export function OverviewView({
                 season
                   ? t.overview.rankChartPoints(
                       num(curve.length),
-                      num(curve[0]?.points ?? 0),
-                      num(totalNow ?? 0),
+                      label(curve[0]),
+                      label(curve.at(-1)),
                     )
                   : t.overview.rankChart(
                       num(curve.length),
@@ -226,10 +241,10 @@ export function OverviewView({
               tooltip={(p) => (
                 <>
                   <p className="font-mono text-[11px] text-muted">{date(p.t)}</p>
-                  <p className="mt-1 font-medium">{badgeLabel(p.badge, assets.ranks)}</p>
+                  <p className="mt-1 font-medium">{label(p)}</p>
                   {p.points !== undefined && p.delta != null && (
                     <p className="mt-0.5 font-mono text-[11px] tabular-nums">
-                      {t.overview.pointsMatch(signed(p.delta), num(p.points))}
+                      {t.overview.pointsMatch(signed(p.delta), division(p.points).text)}
                     </p>
                   )}
                   <p className="mt-1 flex items-center justify-between gap-2 text-muted">
@@ -245,9 +260,9 @@ export function OverviewView({
               describe={(p) =>
                 [
                   date(p.t),
-                  badgeLabel(p.badge, assets.ranks),
+                  label(p),
                   ...(p.points !== undefined && p.delta != null
-                    ? [t.overview.pointsMatch(signed(p.delta), num(p.points))]
+                    ? [t.overview.pointsMatch(signed(p.delta), division(p.points).text)]
                     : []),
                   heroName(p.heroId),
                   outcomeText(p.outcome),
