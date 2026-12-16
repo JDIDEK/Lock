@@ -1,10 +1,12 @@
 // Rang réel du joueur (docs/07-rang-et-reperes.md §2) : l'API d'abord, mise en
 // cache une heure, sinon le dernier rang affiché dans un match importé.
+
 import { and, desc, eq, gt, isNotNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { apiGet, type Fetch } from '../api/client';
 import type { Db } from '../db/client';
 import { myMatch, refCache } from '../db/schema';
+import { toOrdinal } from '../meta/badges';
 
 const ROUTE = '/v1/players/rank';
 const HOUR_MS = 3_600_000;
@@ -92,14 +94,51 @@ export async function loadPlayerRank(
 export interface RankPoint {
   t: number;
   badge: number;
+  /** Match, héros joué et résultat : pour l'infobulle de la courbe. */
+  matchId?: number;
+  heroId?: number;
+  outcome?: 'win' | 'loss' | 'other';
 }
 
 /** Rang affiché à chaque match classé, du plus ancien au plus récent. */
 export async function rankHistory(db: Db, accountId: number): Promise<RankPoint[]> {
   const rows = await db
-    .select({ t: myMatch.startTime, badge: myMatch.badge })
+    .select({
+      t: myMatch.startTime,
+      badge: myMatch.badge,
+      matchId: myMatch.matchId,
+      heroId: myMatch.heroId,
+      outcome: myMatch.outcome,
+    })
     .from(myMatch)
     .where(and(eq(myMatch.accountId, accountId), isNotNull(myMatch.badge), gt(myMatch.badge, 0)))
     .orderBy(myMatch.startTime);
-  return rows.map((r) => ({ t: r.t, badge: r.badge ?? 0 }));
+  return rows.map((r) => ({
+    t: r.t,
+    badge: r.badge ?? 0,
+    matchId: r.matchId,
+    heroId: r.heroId,
+    outcome: r.outcome === 'win' || r.outcome === 'loss' ? r.outcome : 'other',
+  }));
+}
+
+/**
+ * Évolution du rang sur les `days` derniers jours, en crans de sous-rang
+ * (docs/08 §4). Base : dernier rang connu avant la fenêtre, sinon le premier
+ * de la fenêtre. null si aucun match classé dans la fenêtre.
+ */
+export function rankChange(
+  points: readonly RankPoint[],
+  nowSec: number,
+  days: number,
+): number | null {
+  const last = points.at(-1);
+  const since = nowSec - days * 86_400;
+  if (!last || last.t < since) return null;
+  let base = points[0] ?? last;
+  for (const p of points) {
+    if (p.t > since) break;
+    base = p;
+  }
+  return toOrdinal(last.badge) - toOrdinal(base.badge);
 }

@@ -14,10 +14,14 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   const name = useId();
+  // Groupe ARIA plutôt que fieldset/legend : la légende se place différemment
+  // selon le moteur et décalait l'alignement avec les listes voisines.
   return (
-    <fieldset>
-      <legend className="field-label">{label}</legend>
-      <div className="flex h-8 rounded-md border border-border-strong p-0.5">
+    <div role="radiogroup" aria-labelledby={`${name}-label`}>
+      <span id={`${name}-label`} className="field-label mb-1.5">
+        {label}
+      </span>
+      <div className="inline-flex h-9 rounded-md border border-border-strong p-0.5">
         {options.map((o) => (
           <label
             key={o.value}
@@ -37,6 +41,6 @@ export function Segmented<T extends string>({
           </label>
         ))}
       </div>
-    </fieldset>
+    </div>
   );
 }

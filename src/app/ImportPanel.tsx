@@ -31,10 +31,7 @@ export function ImportPanel({ t, state, onImport, onPause, onResume }: Props) {
   });
   const button = 'btn disabled:opacity-60';
   return (
-    <section
-      className="mt-6 max-w-6xl border-t border-border pt-6"
-      aria-labelledby="coverage-title"
-    >
+    <section className="panel mt-4 px-5 py-4" aria-labelledby="coverage-title">
       <div className="flex items-center justify-between gap-6">
         <div>
           <h2 id="coverage-title" className="text-[15px] font-semibold tracking-[-0.02em]">
@@ -70,6 +67,7 @@ export function ImportPanel({ t, state, onImport, onPause, onResume }: Props) {
           </button>
         </div>
       </div>
+      <Passes t={t} coverage={state.coverage} />
       <details className="mt-3 text-[13px]">
         <summary className="cursor-pointer text-muted hover:text-ivory">{t.coverage.title}</summary>
         <CoverageList t={t} coverage={state.coverage} />
@@ -112,6 +110,32 @@ const dateTime = (s: number) =>
 const num = (v: number) => v.toLocaleString(locale());
 const pct = (part: number, total: number) =>
   `${num(part)}${total === 0 ? '' : ` (${Math.round((100 * part) / total)} %)`}`;
+
+/** Les passes d'import (ADR 0003) en jauges : part des matchs déjà enrichis. */
+function Passes({ t, coverage: c }: { t: Dictionary; coverage: Coverage }) {
+  const passes: [string, number][] = [
+    [t.coverage.passHistory, c.matches > 0 ? 1 : 0],
+    [t.coverage.passPlayers, c.matches === 0 ? 0 : c.withPlayers / c.matches],
+    [t.coverage.passItems, c.matches === 0 ? 0 : c.withItems / c.matches],
+    [t.coverage.passDetail, c.matches === 0 ? 0 : c.withDetail / c.matches],
+  ];
+  return (
+    <ol className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 @3xl:grid-cols-4">
+      {passes.map(([label, share]) => (
+        <li key={label} className="min-w-0">
+          <p className="flex items-baseline justify-between gap-2 text-xs">
+            <span className="truncate text-muted">{label}</span>
+            <span className="tabular-nums">{Math.round(share * 100)} %</span>
+          </p>
+          <meter className="sr-only" aria-label={label} min={0} max={1} value={share} />
+          <div aria-hidden="true" className="mt-1 h-1 overflow-hidden rounded-full bg-raised">
+            <div className="h-full bg-muted" style={{ width: `${share * 100}%` }} />
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 function CoverageList({ t, coverage: c }: { t: Dictionary; coverage: Coverage }) {
   const date = (s: number | null) =>
@@ -185,85 +209,126 @@ function AccountForm({ t, onImport }: { t: Dictionary; onImport: (accountId: num
   }
 
   return (
-    <section className="mt-12 border-t border-border pt-6" aria-labelledby="import-title">
-      <h2 id="import-title" className="font-medium">
-        {t.import.title}
-      </h2>
-      {local.length > 0 && (
-        <div className="mt-4 max-w-xl">
-          <h3 className="text-sm text-muted">{t.import.detected}</h3>
-          <ul className="mt-2 divide-y divide-border border-y border-border">
-            {local.map((a) => (
-              <li key={a.accountId}>
-                <button
-                  type="button"
-                  onClick={() => onImport(a.accountId)}
-                  className="flex w-full items-baseline justify-between gap-4 px-2 py-2.5 text-left hover:bg-surface"
-                >
-                  <span>
-                    {a.personaName || a.accountId}
+    <section
+      className="mx-auto flex max-w-2xl flex-col items-center py-16 text-center"
+      aria-labelledby="view-title"
+    >
+      <svg viewBox="0 0 20 20" className="size-10" aria-hidden="true">
+        <rect x="2" y="8" width="16" height="10" rx="2.5" fill="var(--color-ivory)" />
+        <path d="M6 8V6a4 4 0 0 1 8 0v2" fill="none" stroke="var(--color-ivory)" strokeWidth="2" />
+        <rect x="9" y="11.5" width="2" height="3.5" rx="1" fill="var(--color-ink)" />
+      </svg>
+      <h1 id="view-title" className="mt-5 text-[32px] font-semibold tracking-[-0.04em]">
+        {t.import.welcome}
+      </h1>
+      <p className="mt-2 max-w-lg text-[15px] text-muted">{t.import.promise}</p>
+      <ul className="mt-5 flex flex-wrap justify-center gap-2 text-xs text-muted">
+        {t.import.promises.map((p) => (
+          <li key={p} className="rounded-full border border-border px-3 py-1">
+            {p}
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-12 w-full text-left">
+        {local.length > 0 && (
+          <>
+            <h2 className="field-label">{t.import.detected}</h2>
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {local.map((a) => (
+                <li key={a.accountId}>
+                  <button
+                    type="button"
+                    onClick={() => onImport(a.accountId)}
+                    className="panel flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-raised"
+                  >
+                    <Initial name={a.personaName || String(a.accountId)} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">
+                        {a.personaName || a.accountId}
+                      </span>
+                      <span className="block text-xs text-muted">{a.accountId}</span>
+                    </span>
                     {a.mostRecent && (
-                      <span className="ml-2 text-sm text-jade">{t.import.lastUsed}</span>
+                      <span className="rounded-md bg-raised px-2 py-0.5 text-[11px] text-ivory">
+                        {t.import.lastUsed}
+                      </span>
                     )}
-                  </span>
-                  <span className="text-sm text-muted">{t.import.submit}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-6 text-sm text-muted">{t.import.orManual}</p>
-        </div>
-      )}
-      <form onSubmit={submit} className="mt-4 flex max-w-xl flex-col gap-2">
-        <label htmlFor={inputId} className="text-sm">
-          {t.import.label}
-        </label>
-        <div className="flex gap-2">
-          <input
-            id={inputId}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            aria-describedby={hintId}
-            aria-invalid={error !== null}
-            autoComplete="off"
-            spellCheck={false}
-            className="min-w-0 flex-1 rounded border border-border-strong bg-surface px-3 py-2"
-          />
-          <button
-            type="submit"
-            disabled={searching}
-            className="rounded bg-jade px-4 py-2 font-medium text-ink disabled:opacity-60"
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-8 mb-2 text-sm text-muted">{t.import.orManual}</p>
+          </>
+        )}
+        <form onSubmit={submit}>
+          <label htmlFor={inputId} className="field-label">
+            {t.import.label}
+          </label>
+          <div className="flex gap-2">
+            <input
+              id={inputId}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              aria-describedby={hintId}
+              aria-invalid={error !== null}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={t.import.placeholder}
+              className="h-10 min-w-0 flex-1 rounded-lg border border-border-strong bg-surface px-3 placeholder:text-faint"
+            />
+            <button
+              type="submit"
+              disabled={searching}
+              className="h-10 rounded-lg bg-ivory px-4 font-medium text-ink disabled:opacity-60"
+            >
+              {searching ? t.import.searching : t.import.submit}
+            </button>
+          </div>
+          <p
+            id={hintId}
+            className={`mt-2 text-sm ${error ? 'text-rose' : 'text-muted'}`}
+            aria-live="polite"
           >
-            {searching ? t.import.searching : t.import.submit}
-          </button>
-        </div>
-        <p
-          id={hintId}
-          className={`text-sm ${error ? 'text-rose' : 'text-muted'}`}
-          aria-live="polite"
-        >
-          {error ?? t.import.hint}
-        </p>
-      </form>
-      {results && results.length > 0 && (
-        <div className="mt-6 max-w-xl">
-          <h3 className="text-sm text-muted">{t.import.pick}</h3>
-          <ul className="mt-2 divide-y divide-border border-y border-border">
-            {results.map((p) => (
-              <li key={p.account_id}>
-                <button
-                  type="button"
-                  onClick={() => onImport(p.account_id)}
-                  className="flex w-full justify-between px-2 py-2 text-left hover:bg-surface"
-                >
-                  <span>{p.personaname}</span>
-                  <span className="text-muted">{p.account_id}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+            {error ?? t.import.hint}
+          </p>
+        </form>
+        {results && results.length > 0 && (
+          <div className="mt-6">
+            <h2 className="field-label">{t.import.pick}</h2>
+            <ul className="panel divide-y divide-border overflow-hidden">
+              {results.map((p) => (
+                <li key={p.account_id}>
+                  <button
+                    type="button"
+                    onClick={() => onImport(p.account_id)}
+                    className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-raised"
+                  >
+                    {p.avatarmedium?.startsWith('https://avatars.steamstatic.com/') ? (
+                      <img src={p.avatarmedium} alt="" className="size-8 rounded-md object-cover" />
+                    ) : (
+                      <Initial name={p.personaname} small />
+                    )}
+                    <span className="flex-1 truncate">{p.personaname}</span>
+                    <span className="text-xs text-muted tabular-nums">{p.account_id}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
     </section>
+  );
+}
+
+function Initial({ name, small = false }: { name: string; small?: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`grid shrink-0 place-items-center rounded-md bg-raised font-semibold ${small ? 'size-8 text-xs' : 'size-10 text-sm'}`}
+    >
+      {name.slice(0, 1).toUpperCase()}
+    </span>
   );
 }

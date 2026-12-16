@@ -2,20 +2,24 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 
-/* Tokens de design, direction « Précision » (ADR 0008). Contrastes WCAG mesurés
-   (ivory/muted/jade/rose/copper : texte ≥ 4,5:1 ; border-strong : composant ≥ 3:1). */
+/* Tokens « Precision Esport Observatory » (docs/09 §4). Contrastes WCAG mesurés et
+   vérifiés par src/app/ui/tokens.test.ts : texte ≥ 4,5:1, composants et traits ≥ 3:1. */
 @theme {
-  --color-ink: #0c0d0f;
-  --color-surface: #141518;
-  --color-raised: #1c1d21; /* survol et sélection */
-  --color-border: #25272c; /* séparateurs décoratifs uniquement */
-  --color-border-strong: #6b6f79; /* contours de composants : 3,6:1 sur surface, 3,4:1 sur raised */
-  --color-ivory: #ededef; /* 16,6:1 sur encre */
-  --color-muted: #9a9ca3; /* 7,1:1 sur encre, 6,1:1 sur raised */
-  --color-faint: #7f818a; /* texte tertiaire : 5,0:1 sur encre, 4,7:1 sur surface, jamais sur raised */
-  --color-jade: #4fcf98; /* victoire, écart favorable : 9,9:1 */
-  --color-rose: #ff6b6b; /* défaite, écart défavorable : 7,0:1 */
-  --color-copper: #f5b544; /* attente, avertissement : 10,7:1 */
+  --color-ink: #0b0c0f; /* canvas, synchronisé avec tauri.conf.json */
+  --color-surface: #121418; /* niveau 1 : panneaux, barre latérale */
+  --color-raised: #1a1d23; /* niveau 2 : contrôles, survol, onglet actif */
+  --color-elevated: #22262f; /* niveau 3 : infobulles, état pressé ; aucun contrôle posé dessus */
+  --color-border: #23262e; /* séparations douces, décoratives */
+  --color-border-subtle: #1b1e25; /* grilles internes */
+  --color-border-strong: #6b6f79; /* contours de contrôles : 3,7:1 sur surface, 3,4:1 sur raised */
+  --color-ivory: #f0f1f4; /* texte primaire : 16,3:1 sur surface */
+  --color-muted: #9ca0ab; /* secondaire : 7,1:1 sur surface, 5,8:1 sur elevated */
+  --color-faint: #7c808c; /* tertiaire : 4,7:1 sur surface ; jamais sur raised ni elevated */
+  --color-jade: #4fcf98; /* victoire, signal favorable : 9,4:1 sur surface */
+  --color-jade-tint: rgb(79 207 152 / 0.09);
+  --color-rose: #ff6b6b; /* défaite, signal défavorable : 6,6:1 sur surface */
+  --color-rose-tint: rgb(255 107 107 / 0.09);
+  --color-copper: #f5b544; /* synchro en cours, avertissement : 10,2:1 sur surface */
 
   --font-sans: "Geist Variable", system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
@@ -51,7 +55,7 @@
   .field-label {
     font-family: var(--font-mono);
     font-size: 11px;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
   }
 
@@ -65,7 +69,7 @@
   /* Liste native redessinée : clavier et lecteurs d'écran intacts (ADR 0007). */
   .field-select {
     appearance: none;
-    height: 2rem;
+    height: 2.25rem;
     border: 1px solid var(--color-border-strong);
     border-radius: 6px;
     background: var(--color-surface)
@@ -102,6 +106,29 @@
   }
   .btn:hover {
     background: var(--color-raised);
+  }
+
+  /* Panneau d'analyse (docs/09 §3) : un bloc autonome, jamais imbriqué.
+     Le liseré du haut est décoratif. */
+  .panel {
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: var(--color-surface);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  }
+
+  /* Touche de raccourci. */
+  .kbd {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background: var(--color-raised);
+    padding: 0.125rem 0.375rem;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: 1;
+    color: var(--color-muted);
   }
 
   /* Libellé de champ au-dessus d'un contrôle. */

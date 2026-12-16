@@ -123,3 +123,19 @@ Chaque étape est vérifiée dans l'appli réelle sous Linux (captures), puis mo
 - *Rejeté : barre de taux brut par héros.* Elle inviterait à comparer des taux qui n'ont pas la même référence (on ne joue pas contre Kelvin au même badge que contre Paradox). Seul l'écart à l'attendu est comparable d'une ligne à l'autre.
 
 **Décision.** De haut en bas : filtres, onglets Adversaires / Alliés, chiffres clés (niveau habituel, matchs analysés, signaux), signaux nommés s'il y en a, tableau (héros, matchs, victoires / attendues, écart, graphe en forêt gradué), puis légende et méthode.
+
+## 7. Lab (16/12)
+
+**Constat.** Le Lab a déjà les portraits et l'intervalle en barre, mais il garde l'ancien style ailleurs : titres de sections et libellés en texte courant alors que les autres vues sont passées aux capitales mono, champ de nom et liens d'export dispersés en haut à droite, taux et intervalle entre crochets sur une seule ligne, barre d'intervalle de 120 px sans graduation, lignes à faible effectif seulement grisées.
+
+**Réflexion.** Le Lab est l'outil d'exploration : on y passe du temps à modifier la requête. Le constructeur doit se lire comme un panneau à part, le résultat comme les tableaux de Meta et Repères, pour qu'un taux se lise partout de la même façon.
+
+**Critique, élément par élément.**
+
+- *Constructeur.* Panneau sur fond `surface`, le seul de l'appli : il sépare ce qu'on règle de ce qu'on lit, sans encadrer chaque bloc. Titres de sections et libellés au style des filtres (capitales mono).
+- *Barre d'actions.* Une seule ligne : nom et « Enregistrer » à gauche ; export CSV, export et import .lockiq, « Comparer deux cohortes » à droite, tous en boutons de même hauteur. Les liens soulignés pour des actions de fichier prêtaient à confusion avec la navigation.
+- *Taux.* Sur deux niveaux comme dans Meta : le taux, puis l'intervalle en petit. Pas de couleur : le Lab ne teste rien (docs/04, ADR 0007).
+- *Barre d'intervalle.* 160 px, axe commun 0–100 % gradué en en-tête, repère au taux d'ensemble. Elle devient lisible d'une ligne à l'autre.
+- *Faible effectif.* « faible effectif » écrit sous le libellé, en plus du gris : la couleur ne porte jamais seule l'information.
+
+**Décision.** Constructeur en panneau `surface`, barre d'actions unique, tableau aligné sur Meta et Repères. La logique (requêtes, comparaison, fichiers) ne change pas.
