@@ -85,21 +85,47 @@ export async function loadHeroes(db: Db, options: AssetOptions = {}): Promise<Ma
   return new Map(heroes.map((h) => [h.id, h]));
 }
 
-const rankAsset = z.object({ tier: z.number(), name: z.string() });
+const rankAsset = z.object({
+  tier: z.number(),
+  name: z.string(),
+  images: z.object({ large_webp: z.string().url().optional() }).optional(),
+});
+
+interface Rank {
+  tier: number;
+  name: string;
+  /** Emblème du palier (webp, sans le chiffre du sous-rang). */
+  image?: string | null;
+}
+
+async function rankList(db: Db, options: AssetOptions): Promise<Rank[]> {
+  const parse = (list: unknown[]) =>
+    list.flatMap((raw) => {
+      const r = rankAsset.safeParse(raw);
+      return r.success
+        ? [{ tier: r.data.tier, name: r.data.name, image: r.data.images?.large_webp ?? null }]
+        : [];
+    });
+  const ranks = await cachedAsset(db, '/v1/assets/ranks', parse, options);
+  // Cache écrit avant l'ajout des emblèmes : on le renouvelle une fois.
+  if (ranks.length > 0 && ranks.every((r) => r.image === undefined))
+    return cachedAsset(db, '/v1/assets/ranks', parse, { ...options, maxAgeMs: 0 });
+  return ranks;
+}
 
 /** Noms des paliers de rang (0 à 11). Un badge vaut palier × 10 + sous-rang. */
 export async function loadRanks(db: Db, options: AssetOptions = {}): Promise<Map<number, string>> {
-  const ranks = await cachedAsset(
-    db,
-    '/v1/assets/ranks',
-    (list) =>
-      list.flatMap((raw) => {
-        const r = rankAsset.safeParse(raw);
-        return r.success ? [{ tier: r.data.tier, name: r.data.name }] : [];
-      }),
-    options,
+  return new Map((await rankList(db, options)).map((r) => [r.tier, r.name]));
+}
+
+/** Emblèmes des paliers de rang, par palier. */
+export async function loadRankEmblems(
+  db: Db,
+  options: AssetOptions = {},
+): Promise<Map<number, string>> {
+  return new Map(
+    (await rankList(db, options)).flatMap((r) => (r.image ? [[r.tier, r.image] as const] : [])),
   );
-  return new Map(ranks.map((r) => [r.tier, r.name]));
 }
 
 /** « Emissary 4 » ; le numéro seul si le nom du palier est inconnu. */

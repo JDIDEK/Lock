@@ -3,6 +3,7 @@ import type { Dictionary } from '../i18n/fr';
 import { DURATION_BUCKETS } from '../lab/compile';
 import type { LabRow } from '../lab/run';
 import type { GroupBy } from '../lab/spec';
+import { HeroPortrait } from './ui/HeroPortrait';
 import type { Assets } from './useAssets';
 
 /** Un regroupement de moins de 10 matchs est grisé : son intervalle dit l'essentiel. */
@@ -61,4 +62,18 @@ export function RateBar({ row, reference }: { row: LabRow; reference: number | n
       <circle cx={x(row.winRate)} cy={7} r={3.5} fill="var(--color-ivory)" />
     </svg>
   );
+}
+
+/** Repère visuel d'une clé de regroupement : portrait du héros ou emblème du rang. */
+export function KeyIcon({ g, k, assets }: { g: GroupBy; k: number | null; assets: Assets }) {
+  if (k === null) return null;
+  if (g === 'hero' || g === 'enemy' || g === 'ally')
+    return <HeroPortrait hero={assets.heroes.get(k)} size="sm" />;
+  if (g === 'badge_tier') {
+    const emblem = assets.emblems.get(k);
+    return emblem ? (
+      <img src={emblem} alt="" loading="lazy" className="size-6 shrink-0 object-contain" />
+    ) : null;
+  }
+  return null;
 }
