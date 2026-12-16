@@ -119,7 +119,9 @@ describe('fichier .lockiq (T07)', () => {
     expect(errorOf(bad)?.code).toBe('invalid');
     expect(errorOf('pas du json')).toEqual({ code: 'not_json' });
     expect(errorOf([1, 2])).toEqual({ code: 'not_lockiq' });
-    expect(errorOf({ ...valid(), methodVersion: 'm2' })).toEqual({
+    // Le Data Lab n'a pas changé depuis m1 : ces fichiers restent lisibles (docs/10).
+    expect(errorOf({ ...valid(), methodVersion: 'm1' })).toBeNull();
+    expect(errorOf({ ...valid(), methodVersion: 'm3' })).toEqual({
       code: 'unsupported',
       field: 'methodVersion',
     });
@@ -157,7 +159,7 @@ describe('export CSV', () => {
     });
     expect(text.startsWith('﻿# query: =Taux de victoire\r\n')).toBe(true);
     expect(text).toContain('# retained: 6\r\n');
-    expect(text).toContain('# method_version: m1');
+    expect(text).toContain('# method_version: m2');
     const lines = text.trim().split('\r\n');
     const header = lines.find((l) => l.startsWith('hero,'));
     expect(header).toBe(

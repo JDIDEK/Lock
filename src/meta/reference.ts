@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { ApiError, apiGet, type Fetch } from '../api/client';
 import type { Db } from '../db/client';
 import { refCache } from '../db/schema';
+import { REFERENCE_MATCH_MODE } from '../ingest/normalize';
 import type { PairCount, PopulationCounts, Relation } from './cells';
 
 const ROUTES: Record<Relation, string> = {
@@ -119,6 +120,7 @@ export async function loadPairs(
           same_lane_filter: false,
           min_matches: 1,
           game_mode: 'normal',
+          match_mode: REFERENCE_MATCH_MODE,
         },
         options.fetch ? { fetch: options.fetch } : {},
       ),

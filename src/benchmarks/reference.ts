@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { apiGet, type Fetch } from '../api/client';
 import type { Db } from '../db/client';
 import { refCache } from '../db/schema';
+import { REFERENCE_MATCH_MODE } from '../ingest/normalize';
 import { monthBounds, monthOf } from '../meta/reference';
 import { METRICS, type Metric } from './metrics';
 import { LEVELS } from './stats';
@@ -67,6 +68,7 @@ export async function loadDistributions(
     {
       bucket: 'hero',
       game_mode: 'normal',
+      match_mode: REFERENCE_MATCH_MODE,
       min_average_badge: tier * 10 + 1,
       max_average_badge: tier * 10 + 6,
       min_unix_timestamp: start,

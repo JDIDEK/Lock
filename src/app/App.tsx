@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import type { Locale } from '../i18n';
 import type { Dictionary } from '../i18n/fr';
 import { importStatus } from '../ingest/status';
+import { METHOD_VERSION } from '../stats/core';
 import { BenchmarksView } from './BenchmarksView';
 import { ImportPanel } from './ImportPanel';
 import { type Drilldown, LabView } from './LabView';
@@ -240,7 +241,7 @@ function Sidebar({
         <Monogram />
         <p className="text-[15px] font-semibold tracking-[-0.035em]">{t.appName}</p>
         <span className="kbd ml-auto" title={t.nav.method}>
-          m1
+          {METHOD_VERSION}
         </span>
       </div>
       <p className="field-label px-2.5">{t.nav.analysis}</p>
