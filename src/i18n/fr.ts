@@ -5,7 +5,7 @@ export const fr = {
     label: 'Navigation principale',
     analysis: 'Analyse',
     system: 'Système',
-    method: 'Méthode statistique m1 (docs/01)',
+    method: 'Méthode statistique m2 (docs/01 et docs/10)',
     overview: 'Vue d’ensemble',
     benchmarks: 'Repères',
     meta: 'Meta',
@@ -600,7 +600,7 @@ export const fr = {
       ],
       [
         'Meta',
-        'Vos victoires contre ou avec chaque héros, comparées à votre niveau habituel face à des joueurs de même badge, sur des références de population de l’API.',
+        'Vos victoires contre ou avec chaque héros, comparées à votre niveau habituel face à des joueurs de même badge. Ce niveau décale chaque attendu en log-odds (modèle logistique) : un avantage se tasse près de 0 % et de 100 %, au lieu d’être ajouté en points. Seules les parties classées et non classées comptent, comme dans la référence de l’API.',
       ],
       [
         'Repères',

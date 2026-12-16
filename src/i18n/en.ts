@@ -6,7 +6,7 @@ export const en: Dictionary = {
     label: 'Main navigation',
     analysis: 'Analysis',
     system: 'System',
-    method: 'Statistical method m1 (docs/01)',
+    method: 'Statistical method m2 (docs/01 and docs/10)',
     overview: 'Overview',
     benchmarks: 'Benchmarks',
     meta: 'Meta',
@@ -593,7 +593,7 @@ export const en: Dictionary = {
       ],
       [
         'Meta',
-        'Your wins against or with each hero, compared with your usual level against players of the same badge, using the API’s population references.',
+        'Your wins against or with each hero, compared with your usual level against players of the same badge. That level shifts each expectation in log-odds (logistic model): an edge flattens near 0% and 100% instead of being added in points. Only ranked and unranked matches count, as in the API’s reference.',
       ],
       [
         'Benchmarks',

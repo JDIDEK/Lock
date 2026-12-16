@@ -1,8 +1,9 @@
 // Vue Meta de bout en bout : mes matchs, références de population, écarts.
-import { and, eq, gte, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import type { Fetch } from '../api/client';
 import type { Db } from '../db/client';
 import { match, matchPlayer, myMatch } from '../db/schema';
+import { COMPARABLE_MATCH_MODES, NORMAL_GAME_MODE } from '../ingest/normalize';
 import { computeExcess, type RelationResult } from '../stats/excess';
 import { buildCells, type MyPairMatch, type Relation } from './cells';
 import { loadPairs, monthOf, PopulationStore } from './reference';
@@ -63,7 +64,8 @@ async function myPairMatches(
       and(
         eq(myMatch.accountId, accountId),
         gte(myMatch.startTime, since),
-        eq(match.gameMode, 1),
+        eq(match.gameMode, NORMAL_GAME_MODE),
+        inArray(match.matchMode, COMPARABLE_MATCH_MODES),
         eq(match.hasPlayers, true),
         isNotNull(match.averageBadge),
         or(isNull(matchPlayer.accountId), ne(matchPlayer.accountId, accountId)),
@@ -106,7 +108,10 @@ async function countExcluded(
         filter.tier === null
           ? undefined
           : sql`(${match.averageBadge} is null or ${match.averageBadge} / 10 = ${filter.tier})`,
-        sql`(${match.hasPlayers} = 0 or ${match.averageBadge} is null or ${match.gameMode} != 1)`,
+        sql`(${match.hasPlayers} = 0 or ${match.averageBadge} is null or ${match.gameMode} != ${NORMAL_GAME_MODE} or ${match.matchMode} not in (${sql.join(
+          COMPARABLE_MATCH_MODES.map((m) => sql`${m}`),
+          sql`, `,
+        )}))`,
       ),
     )
     .get();

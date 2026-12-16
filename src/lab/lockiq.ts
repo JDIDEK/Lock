@@ -1,7 +1,7 @@
 // Fichier .lockiq (docs/04-lab.md §6.2) : une question à partager, jamais de
 // compte ni de résultat. Entrée hostile : taille, JSON et schéma strict vérifiés.
 import { z } from 'zod';
-import { METHOD_VERSION } from '../stats/core';
+import { METHOD_VERSION, READABLE_METHOD_VERSIONS } from '../stats/core';
 import { NAME_MAX } from './saved';
 import { type PortableSpec, portableSpec, type QuerySpec, toPortable } from './spec';
 
@@ -13,7 +13,7 @@ const lockiqFile = z.strictObject({
   formatVersion: z.literal(1),
   kind: z.literal('query'),
   name: z.string().max(NAME_MAX),
-  methodVersion: z.literal(METHOD_VERSION),
+  methodVersion: z.enum(READABLE_METHOD_VERSIONS),
   spec: portableSpec,
 });
 
@@ -57,9 +57,12 @@ export function parseLockiq(text: string): LockiqParse {
   if (!isRecord(data) || data.format !== 'lockiq') {
     return { ok: false, error: { code: 'not_lockiq' } };
   }
-  for (const field of ['formatVersion', 'kind', 'methodVersion'] as const) {
-    const expected = { formatVersion: 1, kind: 'query', methodVersion: METHOD_VERSION }[field];
+  for (const field of ['formatVersion', 'kind'] as const) {
+    const expected = { formatVersion: 1, kind: 'query' }[field];
     if (data[field] !== expected) return { ok: false, error: { code: 'unsupported', field } };
+  }
+  if (!(READABLE_METHOD_VERSIONS as readonly unknown[]).includes(data.methodVersion)) {
+    return { ok: false, error: { code: 'unsupported', field: 'methodVersion' } };
   }
   const parsed = lockiqFile.safeParse(data);
   if (!parsed.success) {
