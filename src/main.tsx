@@ -1,14 +1,18 @@
 import { isTauri } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { StrictMode } from 'react';
+import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
-import { detectLocale, dictionaries } from './i18n';
+import { detectLocale, dictionaries, type Locale } from './i18n';
 import { runSmokeCheck } from './smoke';
 import './styles.css';
 
-const locale = detectLocale(navigator.languages);
-document.documentElement.lang = locale;
+// Langue choisie dans les Paramètres, sinon celle du système.
+const LOCALE_KEY = 'lockiq.locale';
+const stored = localStorage.getItem(LOCALE_KEY);
+const initialLocale: Locale =
+  stored === 'fr' || stored === 'en' ? stored : detectLocale(navigator.languages);
+document.documentElement.lang = initialLocale;
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Élément #root introuvable');
@@ -27,8 +31,24 @@ function showWindow() {
 }
 setTimeout(showWindow, 1000);
 
+function Root() {
+  const [locale, setLocale] = useState<Locale>(initialLocale);
+  return (
+    <App
+      t={dictionaries[locale]}
+      onReady={showWindow}
+      locale={locale}
+      onLocale={(l) => {
+        localStorage.setItem(LOCALE_KEY, l);
+        document.documentElement.lang = l;
+        setLocale(l);
+      }}
+    />
+  );
+}
+
 createRoot(root).render(
   <StrictMode>
-    <App t={dictionaries[locale]} onReady={showWindow} />
+    <Root />
   </StrictMode>,
 );

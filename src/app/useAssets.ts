@@ -1,6 +1,6 @@
 // Noms et portraits des héros, noms des rangs : chargés une fois pour toute l'application.
 import { useEffect, useState } from 'react';
-import { type Hero, loadHeroes, loadRankEmblems, loadRanks } from '../meta/heroes';
+import { type Hero, loadHeroes, loadRankColors, loadRankEmblems, loadRanks } from '../meta/heroes';
 import { appDb } from './useImport';
 
 export interface Assets {
@@ -8,9 +8,16 @@ export interface Assets {
   ranks: Map<number, string>;
   /** Emblème de chaque palier de rang. */
   emblems: Map<number, string>;
+  /** Couleur officielle de chaque palier (#rrggbb), à rendre lisible avant usage. */
+  tierColors: Map<number, string>;
 }
 
-const EMPTY: Assets = { heroes: new Map(), ranks: new Map(), emblems: new Map() };
+const EMPTY: Assets = {
+  heroes: new Map(),
+  ranks: new Map(),
+  emblems: new Map(),
+  tierColors: new Map(),
+};
 let shared: Promise<Assets> | null = null;
 
 export function useAssets(): Assets {
@@ -20,8 +27,8 @@ export function useAssets(): Assets {
     shared ??= appDb().then(async (db) => {
       // Les deux lectures des rangs partagent le même cache : la seconde ne télécharge rien.
       const [heroes, ranks] = await Promise.all([loadHeroes(db), loadRanks(db)]);
-      const emblems = await loadRankEmblems(db);
-      return { heroes, ranks, emblems };
+      const [emblems, tierColors] = await Promise.all([loadRankEmblems(db), loadRankColors(db)]);
+      return { heroes, ranks, emblems, tierColors };
     });
     shared
       .then((a) => {

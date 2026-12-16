@@ -2,13 +2,15 @@
 // principal, pour que l'interface garde ses 60 images par seconde.
 import { createDb } from '../db/client';
 import { createRemoteDriver } from '../db/remote-driver';
+import { forgetAccount } from './forget';
 import { ImportRunner } from './runner';
 import { ensureAccount } from './store';
 
 export type WorkerCommand =
   | { type: 'import'; accountId: number }
   | { type: 'resume' }
-  | { type: 'stop' };
+  | { type: 'stop' }
+  | { type: 'forget'; accountId: number };
 
 const scope = self as unknown as {
   postMessage(message: unknown): void;
@@ -58,5 +60,11 @@ scope.addEventListener('message', async (event) => {
     await runLoop();
   } else if (command.type === 'stop') {
     controller?.abort();
+  } else if (command.type === 'forget') {
+    // Arrêt après la tâche en cours, puis effacement : aucune écriture ne suit.
+    controller?.abort();
+    if (running) await running;
+    await forgetAccount(db, command.accountId);
+    scope.postMessage({ channel: 'import', event: { type: 'forgotten' } });
   }
 });

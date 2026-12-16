@@ -35,13 +35,51 @@ export function keyLabel(g: GroupBy, k: number | null, t: Dictionary, assets: As
   }
 }
 
+const RATE_PAD = 6;
+const RATE_TICKS = [0, 0.25, 0.5, 0.75, 1];
+
+/** Graduations 0–100 % en en-tête de colonne, alignées sur `RateBar` de même largeur. */
+export function RateAxis({ width }: { width: number }) {
+  const x = (v: number) => RATE_PAD + v * (width - 2 * RATE_PAD);
+  return (
+    <span aria-hidden="true" className="relative block h-4" style={{ width }}>
+      {RATE_TICKS.map((v) => (
+        <span
+          key={v}
+          className="field-label absolute top-0 -translate-x-1/2 tabular-nums"
+          style={{ left: x(v) }}
+        >
+          {num(v * 100)}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** Taux de victoire sur 0–100 %, intervalle de Wilson, repère au taux d'ensemble. */
-export function RateBar({ row, reference }: { row: LabRow; reference: number | null }) {
-  const W = 120;
-  const x = (v: number) => v * W;
+export function RateBar({
+  row,
+  reference,
+  width = 120,
+  ticks = false,
+}: {
+  row: LabRow;
+  reference: number | null;
+  width?: number;
+  /** Repères verticaux à 0, 25, 50, 75 et 100 %, alignés sur `RateAxis`. */
+  ticks?: boolean;
+}) {
+  const W = width;
+  const x = (v: number) => RATE_PAD + v * (W - 2 * RATE_PAD);
   return (
     <svg width={W} height={14} viewBox={`0 0 ${W} 14`} aria-hidden="true" className="block">
-      <line x1={0} x2={W} y1={7} y2={7} stroke="var(--color-border)" />
+      {ticks ? (
+        RATE_TICKS.map((v) => (
+          <line key={v} x1={x(v)} x2={x(v)} y1={0} y2={14} stroke="var(--color-border)" />
+        ))
+      ) : (
+        <line x1={x(0)} x2={x(1)} y1={7} y2={7} stroke="var(--color-border)" />
+      )}
       {reference !== null && (
         <line
           x1={x(reference)}

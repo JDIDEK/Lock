@@ -48,7 +48,13 @@ async function trackedAccount(): Promise<number | null> {
 /** Tâche en cours à afficher ; `undefined` = inchangée. */
 function activityOf(event: ImportEvent): string | null | undefined {
   if (event.type === 'job_started') return event.job.kind;
-  if (event.type === 'idle' || event.type === 'crashed' || event.type === 'paused') return null;
+  if (
+    event.type === 'idle' ||
+    event.type === 'crashed' ||
+    event.type === 'paused' ||
+    event.type === 'forgotten'
+  )
+    return null;
   return undefined;
 }
 
@@ -90,7 +96,13 @@ export function useImport() {
         const error = event.type === 'crashed' ? event.error : undefined;
         // Au plus une relecture de la couverture toutes les 500 ms pendant l'import.
         if (event.type === 'paused') paused.current = true;
-        if (event.type === 'idle' || event.type === 'crashed' || event.type === 'paused') {
+        if (event.type === 'forgotten') paused.current = false;
+        if (
+          event.type === 'idle' ||
+          event.type === 'crashed' ||
+          event.type === 'paused' ||
+          event.type === 'forgotten'
+        ) {
           void refresh(null, error);
         } else if (!refreshTimer.current) {
           refreshTimer.current = setTimeout(() => {
@@ -134,5 +146,10 @@ export function useImport() {
     void refresh();
   }, [refresh]);
 
-  return { state, importAccount, pause, resume };
+  /** Supprime le profil suivi et ses données ; l'accueil revient une fois fait. */
+  const forget = useCallback(async (accountId: number) => {
+    (await connect()).importer.forget(accountId);
+  }, []);
+
+  return { state, importAccount, pause, resume, forget };
 }

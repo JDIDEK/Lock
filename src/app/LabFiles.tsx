@@ -3,7 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { Dictionary } from '../i18n/fr';
 import { labCsv } from '../lab/csv';
-import { type Draft, fromSpec } from '../lab/draft';
+import { type Draft, emptyDraft, fromSpec } from '../lab/draft';
 import { type LockiqError, parseLockiq, serializeLockiq } from '../lab/lockiq';
 import { runQuery } from '../lab/run';
 import {
@@ -35,10 +35,15 @@ export function useSaved(accountId: number): Saved {
   return { entries, reload };
 }
 
-const button =
-  'rounded border border-border-strong px-3 py-1.5 text-sm transition-colors duration-150 hover:bg-surface disabled:opacity-60';
-const link =
-  'rounded text-sm text-muted underline decoration-border-strong underline-offset-4 transition-colors duration-150 hover:text-ivory hover:decoration-ivory disabled:opacity-60';
+const button = 'btn disabled:opacity-60';
+const link = 'btn disabled:opacity-60';
+
+/** Points de départ quand aucune requête n'est enregistrée : chacun s'édite ensuite. */
+const TEMPLATES: { key: 'enemies' | 'duration' | 'weeks'; draft: () => Draft }[] = [
+  { key: 'enemies', draft: () => ({ ...emptyDraft(), lastN: '100', groupBy: ['enemy', ''] }) },
+  { key: 'duration', draft: () => ({ ...emptyDraft(), groupBy: ['duration', ''] }) },
+  { key: 'weeks', draft: () => ({ ...emptyDraft(), lastN: '200', groupBy: ['week', ''] }) },
+];
 
 export function SavedList({
   t,
@@ -62,11 +67,27 @@ export function SavedList({
 
   return (
     <section aria-labelledby={`${id}-title`}>
-      <h3 id={`${id}-title`} className="text-sm font-medium">
+      <h3 id={`${id}-title`} className="field-label text-ivory">
         {t.lab.files.title}
       </h3>
       {saved.entries.length === 0 ? (
-        <p className="mt-1 text-xs text-muted">{t.lab.files.none}</p>
+        <>
+          <p className="mt-1 text-xs text-muted">{t.lab.files.none}</p>
+          <p className="mt-3 text-xs text-muted">{t.lab.files.templates}</p>
+          <ul className="mt-1">
+            {TEMPLATES.map((tpl) => (
+              <li key={tpl.key} className="border-t border-border-subtle">
+                <button
+                  type="button"
+                  className="w-full rounded px-1 py-1.5 text-left text-sm hover:text-ivory hover:underline"
+                  onClick={() => onOpen(t.lab.files.template[tpl.key], tpl.draft())}
+                >
+                  {t.lab.files.template[tpl.key]}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : (
         <ul className="mt-2 max-h-48 overflow-y-auto">
           {saved.entries.map((e) => (
@@ -77,7 +98,7 @@ export function SavedList({
               {e.spec ? (
                 <button
                   type="button"
-                  className="min-w-0 truncate rounded px-1 text-left text-sm hover:text-jade"
+                  className="min-w-0 truncate rounded px-1 text-left text-sm hover:text-ivory hover:underline"
                   aria-label={t.lab.files.open(e.name)}
                   onClick={() => e.spec && onOpen(e.name, fromSpec(forAccount(e.spec, accountId)))}
                 >
@@ -174,9 +195,9 @@ export function LabToolbar({
   const fileName = () => cleanName(name) ?? t.lab.files.untitled;
 
   return (
-    <div>
+    <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
       <form
-        className="flex flex-wrap items-end gap-x-3 gap-y-2"
+        className="flex items-end gap-x-3"
         onSubmit={(e) => {
           e.preventDefault();
           void run(async () => {
@@ -191,7 +212,7 @@ export function LabToolbar({
         }}
       >
         <div>
-          <label htmlFor={`${id}-name`} className="block text-xs text-muted">
+          <label htmlFor={`${id}-name`} className="field-label">
             {t.lab.files.name}
           </label>
           <input
@@ -199,22 +220,14 @@ export function LabToolbar({
             maxLength={80}
             value={name}
             onChange={(e) => onName(e.target.value)}
-            className="mt-1 w-56 rounded border border-border-strong bg-surface px-2 py-1.5 text-sm text-ivory"
+            className="h-9 w-56 rounded-md border border-border-strong bg-surface px-2.5 text-[13px] text-ivory"
           />
         </div>
         <button type="submit" className={button} disabled={!spec}>
           {exists ? t.lab.files.replace : t.lab.files.save}
         </button>
-        <button
-          type="button"
-          className={`${button} ml-auto aria-pressed:border-jade aria-pressed:text-jade`}
-          aria-pressed={comparing}
-          onClick={onToggleCompare}
-        >
-          {comparing ? t.lab.stopCompare : t.lab.compare}
-        </button>
       </form>
-      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+      <div className="ml-auto flex flex-wrap items-center gap-2">
         <button
           type="button"
           className={link}
@@ -280,6 +293,14 @@ export function LabToolbar({
             {t.lab.files.exportCsv}
           </button>
         )}
+        <button
+          type="button"
+          className={`${button} aria-pressed:border-ivory aria-pressed:bg-raised`}
+          aria-pressed={comparing}
+          onClick={onToggleCompare}
+        >
+          {comparing ? t.lab.stopCompare : t.lab.compare}
+        </button>
       </div>
       <p role="status" className="mt-2 min-h-5 text-sm text-muted">
         {status}

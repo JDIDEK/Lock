@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createDb } from '../db/client';
 import { account, match, myMatch } from '../db/schema';
 import { createTestDriver } from '../db/test-driver';
-import { loadPlayerRank, rankHistory } from './rank';
+import { loadPlayerRank, rankChange, rankHistory } from './rank';
 
 const NOW = Date.UTC(2026, 11, 16, 12);
 
@@ -89,9 +89,30 @@ describe('rang réel', () => {
 
   it('historique : matchs classés seulement, dans l’ordre', async () => {
     const db = await seed();
-    expect(await rankHistory(db, 7)).toEqual([
-      { t: 100, badge: 104 },
-      { t: 300, badge: 106 },
+    const history = await rankHistory(db, 7);
+    expect(history.map((p) => [p.t, p.badge, p.matchId])).toEqual([
+      [100, 104, 1],
+      [300, 106, 3],
     ]);
+  });
+});
+
+describe('évolution du rang', () => {
+  const DAY = 86_400;
+  const pts = [
+    { t: 0, badge: 104 },
+    { t: 10 * DAY, badge: 106 },
+    { t: 25 * DAY, badge: 112 },
+    { t: 28 * DAY, badge: 111 },
+  ];
+  it('part du dernier rang connu avant la fenêtre', () => {
+    // Fenêtre de 7 j : base = jour 10 (palier 10, sous-rang 6) → palier 11, sous-rang 1 : +1 cran.
+    // Fenêtre de 30 j : base = jour 0 (10.4) → 11.1 : +3 crans.
+    expect(rankChange(pts, 30 * DAY, 7)).toBe(1);
+    expect(rankChange(pts, 30 * DAY, 30)).toBe(3);
+  });
+  it('null sans match classé dans la fenêtre', () => {
+    expect(rankChange(pts, 60 * DAY, 7)).toBeNull();
+    expect(rankChange([], 0, 7)).toBeNull();
   });
 });

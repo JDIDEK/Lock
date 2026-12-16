@@ -4,10 +4,13 @@ export const en: Dictionary = {
   appName: 'LockIQ',
   nav: {
     label: 'Main navigation',
+    analysis: 'Analysis',
+    system: 'System',
+    method: 'Statistical method m1 (docs/01)',
     overview: 'Overview',
     benchmarks: 'Benchmarks',
     meta: 'Meta',
-    lab: 'Lab',
+    lab: 'Data Lab',
     matches: 'Matches',
     settings: 'Settings',
   },
@@ -18,12 +21,17 @@ export const en: Dictionary = {
   views: {
     overview: 'Your level, your heroes and your latest matches.',
     benchmarks: 'Your stats against players of the same hero, at the same level.',
-    meta: 'Your allies, your opponents and absent heroes.',
+    meta: 'Against and alongside whom you win less, or more, than usual.',
     lab: 'Query your matches without writing code.',
     matches: 'Filtered history and details of every match.',
-    settings: 'Language, data, export and deletion.',
+    settings: 'Language, local data, shortcuts and method.',
   },
   import: {
+    welcome: 'Welcome to LockIQ',
+    promise:
+      'Your Deadlock matches analysed on your PC, with numbers that always state their margin of error.',
+    promises: ['Local', 'Free', 'No account to create', 'Confidence intervals everywhere'],
+    placeholder: 'steamcommunity.com/id/…, 7656…, nickname',
     title: 'Import your match history',
     label: 'Steam account',
     hint: 'Profile link, SteamID64, SteamID or name.',
@@ -72,6 +80,35 @@ export const en: Dictionary = {
       d === null ? 'From your latest ranked match' : `From your latest ranked match, on ${d}`,
     rankLocal: (d: string | null) =>
       d === null ? 'Offline: latest imported rank' : `Offline: rank of your ranked match on ${d}`,
+    rankDays: (d: string) => `Last ${d} days`,
+    rankSteps: (n: number) =>
+      n === 0
+        ? 'unchanged'
+        : `${n > 0 ? 'up' : 'down'} ${Math.abs(n)} step${Math.abs(n) > 1 ? 's' : ''}`,
+    rankStepsShort: (n: number) => `${Math.abs(n)} step${Math.abs(n) > 1 ? 's' : ''}`,
+    rankNoMatch: 'no ranked match',
+    rankHistory: 'Rank history',
+    rankHint: 'Hover or use the arrow keys for a match’s detail',
+    rankFew: 'The chart appears after two ranked matches.',
+    kpi: 'Key figures',
+    period: (from: string, to: string) => `${from} to ${to}`,
+    perMatch: 'Average per match',
+    kdaHint: '(kills + assists) / deaths, over all matches',
+    perMinute: 'Average over all matches',
+    signals: 'Signals',
+    signalsScope: (d: string) => `Last ${d} days, all heroes · statistically validated gaps only`,
+    signalsLoading: 'Looking for signals…',
+    signalsNone: 'No signal yet: nothing departs enough from your usual level to be stated.',
+    signalsNoneHere: 'None',
+    toBenchmarks: 'Open Benchmarks',
+    toMeta: 'Open Meta',
+    betterThan: (p: string) => `better than ${p}%`,
+    metaSignals: 'Opponents and allies',
+    points: (n: number) => `${n} pts`,
+    heroMatches: (name: string) => `See ${name}’s matches`,
+    matchCount: (n: string) => `${n} matches`,
+    openMatch: (name: string, outcome: string, kda: string) =>
+      `${name}, ${outcome}, ${kda}: open the match`,
     rankChart: (n: string, from: string, to: string) =>
       `Your rank over ${n} ranked matches, from ${from} to ${to}.`,
     span: (n: string, from: string, to: string) => `${n} usable matches, from ${from} to ${to}`,
@@ -99,6 +136,10 @@ export const en: Dictionary = {
   },
   coverage: {
     title: 'Data coverage',
+    passHistory: 'History',
+    passPlayers: 'Line-ups',
+    passItems: 'Items and stats',
+    passDetail: 'Details (deaths)',
     matches: 'Matches imported',
     eligible: 'Usable (normal mode, win or loss)',
     derived: 'Result recomputed (older history)',
@@ -158,7 +199,7 @@ export const en: Dictionary = {
       `${kept} matches retained out of ${pop} in the population.`,
     excludedNoLineup: (n: string) => `${n} left out: lineup unknown.`,
     noMatch: 'No match fits these conditions.',
-    winRate: 'Wins (95% CI)',
+    winRate: 'Wins',
     kda: 'KDA',
     soulsPerMin: 'Souls / min',
     openMatches: (n: string, label: string) => `Show the ${n} matches: ${label}`,
@@ -167,6 +208,12 @@ export const en: Dictionary = {
     multiCount:
       'A match counts once per hero present: rows add up to more than the number of matches.',
     files: {
+      templates: 'To get started:',
+      template: {
+        enemies: 'Against which heroes, over 100 matches',
+        duration: 'By match length',
+        weeks: 'Week by week, over 200 matches',
+      },
       title: 'My queries',
       none: 'No saved query.',
       unreadable: 'unreadable',
@@ -205,6 +252,14 @@ export const en: Dictionary = {
     cohort: (x: string) => `Cohort ${x}`,
     groupByIgnored: 'Ignored when comparing: each cohort is compared as a whole.',
     cmp: {
+      diffLabel: 'Gap A − B',
+      pts: 'pts',
+      ci: (low: string, high: string) => `95% CI [${low}; ${high}]`,
+      aBetter: 'A wins more →',
+      bBetter: '← B wins more',
+      includesZero: 'The interval contains 0: with these sample sizes, no gap is established.',
+      excludesZero:
+        'The interval excludes 0: the gap exceeds sampling noise, to be confirmed on other matches.',
       caption: 'Comparison of the two cohorts',
       retained: 'Retained / population',
       difference: (d: string, low: string, high: string) =>
@@ -296,6 +351,7 @@ export const en: Dictionary = {
     },
     fromLab: 'From the Lab:',
     clearLab: 'All matches',
+    fromOverview: 'From the Overview:',
     fromMeta: 'From the Meta view:',
     close: 'Close',
     derived: 'recomputed result',
@@ -313,6 +369,7 @@ export const en: Dictionary = {
     noBans: 'No hero banned.',
     day: (wins: string, losses: string, others: string) =>
       `${wins} W · ${losses} L${others === '0' ? '' : ` · ${others} other`}`,
+    others: (n: string) => `${n} other`,
     dayLabel: (wins: string, losses: string) => `${wins} wins, ${losses} losses`,
     kdaRatio: (v: string) => `KDA ${v}`,
     deathless: 'no deaths',
@@ -324,6 +381,20 @@ export const en: Dictionary = {
     hero: 'Hero',
     allHeroes: 'All heroes',
     heroOption: (name: string, n: string) => `${name} (${n})`,
+    daysShort: (d: string) => `${d} d`,
+    profileAll: 'Profile, all heroes',
+    profileOf: (name: string) => `Profile on ${name}`,
+    tableTitle: 'Your 10 stats',
+    nMatches: (n: string) => `${n} matches`,
+    themes: {
+      economy: 'Economy',
+      combat: 'Combat',
+      survival: 'Survival',
+      precision: 'Precision',
+      objectives: 'Objectives',
+    },
+    pointText: (date: string, hero: string, value: string, pct: string) =>
+      `${date}, ${hero}: ${value}, better than ${pct}% of players`,
     period: 'Period',
     days: (d: string) => `Last ${d} days`,
     loading: (done: string, total: string) =>
@@ -359,6 +430,11 @@ export const en: Dictionary = {
       boss_damage_per_min: 'Objective damage per minute',
       last_hits: 'Last hits',
     },
+    radarLabel: (n: number) =>
+      `Profile over ${n} stats, as percentiles against players of the same hero and tier; the dashed circle marks their median (50). Detailed values in the table.`,
+    radarYou: 'Your median',
+    radarMedian: 'Players’ median (50)',
+    radarBand: '95% interval',
     metricShort: {
       net_worth_per_min: 'Souls/min',
       player_damage_per_min: 'Hero damage/min',
@@ -392,6 +468,13 @@ export const en: Dictionary = {
     matchLoading: 'Loading baselines…',
   },
   meta: {
+    methodTitle: 'Method and definitions',
+    sortsShort: { prudent: 'Cautious', raw: 'Raw', matches: 'Matches' },
+    tipDelta: (d: string, lo: string, hi: string) => `Gap ${d} pts, 95% CI ${lo} to ${hi}`,
+    tipWins: (w: string, e: string, n: string) => `${w} wins for ${e} expected, over ${n} matches`,
+    tipSignal: 'Signal: the gap survives the multiple-comparison correction.',
+    tipNoSignal: 'Exploratory: the gap may be chance.',
+    tipFew: 'Small sample: under 10 matches, never a signal.',
     tabsLabel: 'Relation',
     tabs: { enemy: 'Opponents', ally: 'Allies' },
     caption: {
@@ -416,6 +499,7 @@ export const en: Dictionary = {
       label: 'Meta view filters',
       period: 'Period',
       days: (days: string) => `Last ${days} days`,
+      patchShort: 'Big patch',
       patch: 'Since the last major patch',
       hero: 'Hero played',
       tier: 'Match rank',
@@ -460,6 +544,68 @@ export const en: Dictionary = {
     waiting: 'Tasks pending',
     paused: 'Import paused',
     error: 'Import stopped',
+    queue: 'Import queue progress',
   },
   shortcut: 'Shortcut',
+  settings: {
+    language: 'Language',
+    languageLabel: 'Interface language',
+    accountId: (id: string) => `Account ${id}`,
+    matches: (n: string) => `${n} matches imported`,
+    data: 'Data',
+    dataLocal:
+      'Everything is stored on this computer, in a local SQLite database. Nothing is sent anywhere except api.deadlock-api.com, to read your public matches.',
+    cacheTitle: 'Clear the cache',
+    cacheText:
+      'Downloaded population references, rank and Steam profile. They will be downloaded again when needed; your matches stay.',
+    cacheButton: 'Clear the cache',
+    cacheDone: 'Cache cleared.',
+    forgetTitle: 'Delete the profile',
+    forgetText: 'Erases the tracked account and all its data from this computer.',
+    forgetButton: 'Delete the profile…',
+    forgetConfirm: (id: string) => `Delete account ${id} and its data? This cannot be undone.`,
+    forgetList: [
+      'imported matches, their lineups and items',
+      'saved Data Lab queries',
+      'cached Steam profile and rank',
+    ],
+    forgetFinal: 'Delete permanently',
+    forgetBusy: 'Deleting…',
+    cancel: 'Cancel',
+    shortcuts: 'Keyboard shortcuts',
+    keys: [
+      ['Ctrl 1–5', 'Overview, Benchmarks, Meta, Data Lab, Matches'],
+      ['Ctrl R', 'Sync matches'],
+      ['Alt ← / Alt →', 'Previous view, next view (also the mouse side buttons)'],
+      ['↑ ↓ Home End', 'Move through the match list, a chart or a tooltip'],
+      ['Enter', 'Open the selected match'],
+      ['Esc', 'Close the match detail'],
+    ] as [string, string][],
+    method: 'Methodology',
+    methodItems: [
+      [
+        'Win rate',
+        'Always shown with its 95% Wilson confidence interval and the number of matches. Under 10 matches, the row is dimmed and marked “small sample”.',
+      ],
+      [
+        'Signal',
+        'A gap is called a Signal only if it passes three filters: a test corrected for multiple comparisons (Benjamini-Hochberg, q < 0.10), at least 10 matches and a gap of at least 10 points. Only Signals and facts (win, loss, rank change) are colored.',
+      ],
+      [
+        'Meta',
+        'Your wins against or with each hero, compared with your usual level against players of the same badge, using the API’s population references.',
+      ],
+      [
+        'Benchmarks',
+        'Each stat of a match is placed among players of the same hero, tier and month (percentile). The median of your percentiles is given with its interval.',
+      ],
+      [
+        'Data Lab comparison',
+        'Gap between two cohorts with the Newcombe interval, only when they share no match. No invented score: no rating out of 100, no S/A/B tiers.',
+      ],
+    ] as [string, string][],
+    privacy: 'Privacy',
+    privacyText:
+      'LockIQ creates no account and collects nothing. The Steam ID you enter is only used to read your public matches on api.deadlock-api.com. Deleting the profile erases this data from the computer.',
+  },
 };

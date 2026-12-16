@@ -3,10 +3,13 @@ export const fr = {
   appName: 'LockIQ',
   nav: {
     label: 'Navigation principale',
+    analysis: 'Analyse',
+    system: 'Système',
+    method: 'Méthode statistique m1 (docs/01)',
     overview: 'Vue d’ensemble',
     benchmarks: 'Repères',
     meta: 'Meta',
-    lab: 'Lab',
+    lab: 'Data Lab',
     matches: 'Matchs',
     settings: 'Paramètres',
   },
@@ -17,12 +20,17 @@ export const fr = {
   views: {
     overview: 'Votre niveau, vos héros et vos derniers matchs.',
     benchmarks: 'Vos statistiques face aux joueurs du même héros, au même niveau.',
-    meta: 'Vos alliés, vos adversaires et les héros absents.',
+    meta: 'Contre qui et avec qui vous gagnez moins, ou plus, que d’habitude.',
     lab: 'Interrogez vos parties sans écrire de code.',
     matches: 'Historique filtré et détail de chaque match.',
-    settings: 'Langue, données, export et suppression.',
+    settings: 'Langue, données locales, raccourcis et méthode.',
   },
   import: {
+    welcome: 'Bienvenue dans LockIQ',
+    promise:
+      'Vos parties Deadlock analysées sur votre PC, avec des chiffres qui disent toujours leur marge d’erreur.',
+    promises: ['Local', 'Gratuit', 'Sans compte à créer', 'Intervalles de confiance partout'],
+    placeholder: 'steamcommunity.com/id/…, 7656…, pseudo',
     title: 'Importer votre historique',
     label: 'Compte Steam',
     hint: 'Lien de profil, SteamID64, SteamID ou pseudo.',
@@ -75,6 +83,37 @@ export const fr = {
       d === null
         ? 'Hors ligne : dernier rang importé'
         : `Hors ligne : rang de votre match classé du ${d}`,
+    rankDays: (d: string) => `${d} derniers jours`,
+    rankSteps: (n: number) =>
+      n === 0
+        ? 'stable'
+        : `${n > 0 ? 'en hausse' : 'en baisse'} de ${Math.abs(n)} cran${Math.abs(n) > 1 ? 's' : ''}`,
+    rankStepsShort: (n: number) => `${Math.abs(n)} cran${Math.abs(n) > 1 ? 's' : ''}`,
+    rankNoMatch: 'aucun match classé',
+    rankHistory: 'Évolution du rang',
+    rankHint: 'Survolez ou utilisez les flèches pour le détail d’un match',
+    rankFew: 'La courbe apparaît après deux matchs classés.',
+    kpi: 'Chiffres clés',
+    period: (from: string, to: string) => `du ${from} au ${to}`,
+    perMatch: 'Moyenne par match',
+    kdaHint: '(kills + assists) / morts, sur tous les matchs',
+    perMinute: 'Moyenne sur tous les matchs',
+    signals: 'Signaux',
+    signalsScope: (d: string) =>
+      `${d} derniers jours, tous héros · seuls les écarts validés statistiquement`,
+    signalsLoading: 'Recherche des signaux…',
+    signalsNone:
+      'Aucun signal pour l’instant : rien ne s’écarte assez de votre niveau habituel pour être affirmé.',
+    signalsNoneHere: 'Aucun',
+    toBenchmarks: 'Voir les Repères',
+    toMeta: 'Voir la vue Meta',
+    betterThan: (p: string) => `mieux que ${p} %`,
+    metaSignals: 'Adversaires et alliés',
+    points: (n: number) => `${n} pts`,
+    heroMatches: (name: string) => `Voir les matchs de ${name}`,
+    matchCount: (n: string) => `${n} matchs`,
+    openMatch: (name: string, outcome: string, kda: string) =>
+      `${name}, ${outcome}, ${kda} : ouvrir le match`,
     rankChart: (n: string, from: string, to: string) =>
       `Évolution de votre rang sur ${n} matchs classés, de ${from} à ${to}.`,
     span: (n: string, from: string, to: string) => `${n} matchs exploitables, du ${from} au ${to}`,
@@ -103,6 +142,10 @@ export const fr = {
   },
   coverage: {
     title: 'Couverture des données',
+    passHistory: 'Historique',
+    passPlayers: 'Compositions',
+    passItems: 'Objets et statistiques',
+    passDetail: 'Détails (morts)',
     matches: 'Matchs importés',
     eligible: 'Exploitables (mode normal, victoire ou défaite)',
     derived: 'Résultat recalculé (historique ancien)',
@@ -155,7 +198,7 @@ export const fr = {
     counts: (pop: string, kept: string) => `${kept} matchs retenus sur ${pop} dans la population.`,
     excludedNoLineup: (n: string) => `${n} exclus : composition inconnue.`,
     noMatch: 'Aucun match ne correspond à ces conditions.',
-    winRate: 'Victoires (IC 95 %)',
+    winRate: 'Victoires',
     kda: 'KDA',
     soulsPerMin: 'Âmes / min',
     openMatches: (n: string, label: string) => `Voir les ${n} matchs : ${label}`,
@@ -164,6 +207,12 @@ export const fr = {
     multiCount:
       'Un match compte une fois par héros présent : la somme des lignes dépasse le nombre de matchs.',
     files: {
+      templates: 'Pour commencer :',
+      template: {
+        enemies: 'Contre quels héros, sur 100 matchs',
+        duration: 'Selon la durée de la partie',
+        weeks: 'Semaine par semaine, sur 200 matchs',
+      },
       title: 'Mes requêtes',
       none: 'Aucune requête enregistrée.',
       unreadable: 'illisible',
@@ -203,6 +252,14 @@ export const fr = {
     cohort: (x: string) => `Cohorte ${x}`,
     groupByIgnored: 'Ignoré en comparaison : on compare l’ensemble de chaque cohorte.',
     cmp: {
+      diffLabel: 'Écart A − B',
+      pts: 'pts',
+      ci: (low: string, high: string) => `IC 95 % [${low} ; ${high}]`,
+      aBetter: 'A gagne plus →',
+      bBetter: '← B gagne plus',
+      includesZero: 'L’intervalle contient 0 : avec ces effectifs, aucun écart n’est établi.',
+      excludesZero:
+        'L’intervalle exclut 0 : l’écart dépasse le bruit d’échantillonnage, à confirmer sur d’autres matchs.',
       caption: 'Comparaison des deux cohortes',
       retained: 'Retenus / population',
       difference: (d: string, low: string, high: string) =>
@@ -294,6 +351,7 @@ export const fr = {
     },
     fromLab: 'Depuis le Lab :',
     clearLab: 'Tous les matchs',
+    fromOverview: 'Depuis la Vue d’ensemble :',
     fromMeta: 'Depuis la vue Meta :',
     close: 'Fermer',
     derived: 'résultat recalculé',
@@ -316,6 +374,7 @@ export const fr = {
     noBans: 'Aucun héros banni.',
     day: (wins: string, losses: string, others: string) =>
       `${wins} V · ${losses} D${others === '0' ? '' : ` · ${others} autres`}`,
+    others: (n: string) => `${n} autres`,
     dayLabel: (wins: string, losses: string) => `${wins} victoires, ${losses} défaites`,
     kdaRatio: (v: string) => `KDA ${v}`,
     deathless: 'sans mort',
@@ -327,6 +386,20 @@ export const fr = {
     hero: 'Héros',
     allHeroes: 'Tous les héros',
     heroOption: (name: string, n: string) => `${name} (${n})`,
+    daysShort: (d: string) => `${d} j`,
+    profileAll: 'Profil, tous héros',
+    profileOf: (name: string) => `Profil sur ${name}`,
+    tableTitle: 'Vos 10 statistiques',
+    nMatches: (n: string) => `${n} matchs`,
+    themes: {
+      economy: 'Économie',
+      combat: 'Combat',
+      survival: 'Survie',
+      precision: 'Précision',
+      objectives: 'Objectifs',
+    },
+    pointText: (date: string, hero: string, value: string, pct: string) =>
+      `${date}, ${hero} : ${value}, mieux que ${pct} % des joueurs`,
     period: 'Période',
     days: (d: string) => `${d} derniers jours`,
     loading: (done: string, total: string) =>
@@ -362,6 +435,11 @@ export const fr = {
       boss_damage_per_min: 'Dégâts aux objectifs par minute',
       last_hits: 'Last hits',
     },
+    radarLabel: (n: number) =>
+      `Profil sur ${n} statistiques, en percentile face aux joueurs du même héros et du même palier ; le cercle pointillé marque leur médiane (50). Valeurs détaillées dans le tableau.`,
+    radarYou: 'Votre médiane',
+    radarMedian: 'Médiane des joueurs (50)',
+    radarBand: 'Intervalle à 95 %',
     metricShort: {
       net_worth_per_min: 'Âmes/min',
       player_damage_per_min: 'Dégâts héros/min',
@@ -395,6 +473,14 @@ export const fr = {
     matchLoading: 'Chargement des références…',
   },
   meta: {
+    methodTitle: 'Méthode et définitions',
+    sortsShort: { prudent: 'Prudent', raw: 'Brut', matches: 'Matchs' },
+    tipDelta: (d: string, lo: string, hi: string) => `Écart ${d} pts, IC 95 % ${lo} à ${hi}`,
+    tipWins: (w: string, e: string, n: string) =>
+      `${w} victoires pour ${e} attendues, sur ${n} matchs`,
+    tipSignal: 'Signal : l’écart résiste à la correction pour comparaisons multiples.',
+    tipNoSignal: 'Exploratoire : l’écart peut venir du hasard.',
+    tipFew: 'Faible effectif : moins de 10 matchs, jamais un signal.',
     tabsLabel: 'Relation analysée',
     tabs: { enemy: 'Adversaires', ally: 'Alliés' },
     caption: {
@@ -420,6 +506,7 @@ export const fr = {
       label: 'Filtres de la vue Meta',
       period: 'Période',
       days: (days: string) => `${days} derniers jours`,
+      patchShort: 'Gros patch',
       patch: 'Depuis le dernier gros patch',
       hero: 'Héros joué',
       tier: 'Rang du match',
@@ -463,8 +550,71 @@ export const fr = {
     waiting: 'Tâches en attente',
     paused: 'Import en pause',
     error: 'Import arrêté',
+    queue: 'Avancement de la file d’import',
   },
   shortcut: 'Raccourci',
+  settings: {
+    language: 'Langue',
+    languageLabel: 'Langue de l’interface',
+    accountId: (id: string) => `Compte ${id}`,
+    matches: (n: string) => `${n} matchs importés`,
+    data: 'Données',
+    dataLocal:
+      'Tout est stocké sur cet ordinateur, dans une base SQLite locale. Rien n’est envoyé ailleurs que vers api.deadlock-api.com, pour lire vos matchs publics.',
+    cacheTitle: 'Vider le cache',
+    cacheText:
+      'Références de population, rang et profil Steam téléchargés. Ils seront retéléchargés au besoin ; vos matchs restent.',
+    cacheButton: 'Vider le cache',
+    cacheDone: 'Cache vidé.',
+    forgetTitle: 'Supprimer le profil',
+    forgetText: 'Efface le compte suivi et toutes ses données de cet ordinateur.',
+    forgetButton: 'Supprimer le profil…',
+    forgetConfirm: (id: string) =>
+      `Supprimer le compte ${id} et ses données ? Cette action est définitive.`,
+    forgetList: [
+      'les matchs importés, leurs compositions et leurs objets',
+      'les requêtes enregistrées du Data Lab',
+      'le profil Steam et le rang en cache',
+    ],
+    forgetFinal: 'Supprimer définitivement',
+    forgetBusy: 'Suppression…',
+    cancel: 'Annuler',
+    shortcuts: 'Raccourcis clavier',
+    keys: [
+      ['Ctrl 1–5', 'Vue d’ensemble, Repères, Meta, Data Lab, Matchs'],
+      ['Ctrl R', 'Synchroniser les matchs'],
+      ['Alt ← / Alt →', 'Vue précédente, vue suivante (aussi les boutons latéraux de la souris)'],
+      ['↑ ↓ Début Fin', 'Parcourir la liste des matchs, un graphique ou une infobulle'],
+      ['Entrée', 'Ouvrir le match sélectionné'],
+      ['Échap', 'Fermer le détail du match'],
+    ] as [string, string][],
+    method: 'Méthodologie',
+    methodItems: [
+      [
+        'Taux de victoire',
+        'Toujours avec son intervalle de confiance de Wilson à 95 % et le nombre de matchs. Moins de 10 matchs : la ligne est grisée et marquée « faible effectif ».',
+      ],
+      [
+        'Signal',
+        'Un écart n’est appelé Signal que s’il passe trois filtres : test corrigé pour comparaisons multiples (Benjamini-Hochberg, q < 0,10), au moins 10 matchs et un écart d’au moins 10 points. Seuls les Signaux et les faits (victoire, défaite, évolution du rang) sont en couleur.',
+      ],
+      [
+        'Meta',
+        'Vos victoires contre ou avec chaque héros, comparées à votre niveau habituel face à des joueurs de même badge, sur des références de population de l’API.',
+      ],
+      [
+        'Repères',
+        'Chaque statistique d’un match est située parmi les joueurs du même héros, du même palier et du même mois (percentile). La médiane de vos percentiles est donnée avec son intervalle.',
+      ],
+      [
+        'Comparaison du Data Lab',
+        'Écart entre deux cohortes avec l’intervalle de Newcombe, seulement si elles n’ont aucun match commun. Pas de score inventé : aucune note sur 100 ni palier S/A/B.',
+      ],
+    ] as [string, string][],
+    privacy: 'Confidentialité',
+    privacyText:
+      'LockIQ ne crée aucun compte et ne collecte rien. L’identifiant Steam saisi sert uniquement à lire vos matchs publics sur api.deadlock-api.com. Supprimer le profil efface ces données de l’ordinateur.',
+  },
 } as const;
 
 type Widen<T> = {
