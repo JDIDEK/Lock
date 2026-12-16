@@ -93,13 +93,14 @@ export const fr = {
     rankHistory: 'Évolution du rang',
     rankHint: 'Survolez ou utilisez les flèches pour le détail d’un match',
     rankHistoryPoints: 'Points de rang, saison en cours',
-    rankTotal: (n: string) => `${n} points de rang`,
+    division: (into: string, size: string | null) =>
+      size === null ? `${into} pts dans Eternus` : `${into} / ${size} pts`,
     pointsShort: (n: string) => `${n} pts`,
     pointsSpoken: (n: number, s: string) =>
       n === 0 ? 'stable' : `${n > 0 ? 'en hausse' : 'en baisse'} de ${s} points`,
-    pointsMatch: (signed: string, total: string) => `${signed} pts · ${total} au total`,
+    pointsMatch: (signed: string, division: string) => `${signed} pts · ${division}`,
     rankChartPoints: (n: string, from: string, to: string) =>
-      `Évolution de vos points de rang sur ${n} matchs classés de la saison en cours, de ${from} à ${to} points.`,
+      `Évolution de vos points de rang sur ${n} matchs classés de la saison en cours, de ${from} à ${to}.`,
     rankFew: 'La courbe apparaît après deux matchs classés.',
     kpi: 'Chiffres clés',
     period: (from: string, to: string) => `du ${from} au ${to}`,

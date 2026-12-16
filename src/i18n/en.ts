@@ -90,13 +90,14 @@ export const en: Dictionary = {
     rankHistory: 'Rank history',
     rankHint: 'Hover or use the arrow keys for a match’s detail',
     rankHistoryPoints: 'Rank points, current season',
-    rankTotal: (n: string) => `${n} rank points`,
+    division: (into: string, size: string | null) =>
+      size === null ? `${into} pts into Eternus` : `${into} / ${size} pts`,
     pointsShort: (n: string) => `${n} pts`,
     pointsSpoken: (n: number, s: string) =>
       n === 0 ? 'unchanged' : `${n > 0 ? 'up' : 'down'} ${s} points`,
-    pointsMatch: (signed: string, total: string) => `${signed} pts · ${total} total`,
+    pointsMatch: (signed: string, division: string) => `${signed} pts · ${division}`,
     rankChartPoints: (n: string, from: string, to: string) =>
-      `Your rank points over ${n} ranked matches this season, from ${from} to ${to} points.`,
+      `Your rank points over ${n} ranked matches this season, from ${from} to ${to}.`,
     rankFew: 'The chart appears after two ranked matches.',
     kpi: 'Key figures',
     period: (from: string, to: string) => `${from} to ${to}`,

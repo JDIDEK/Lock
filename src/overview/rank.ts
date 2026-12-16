@@ -252,6 +252,22 @@ export function badgeAt(points: number, subRankXp: readonly number[]): number {
 }
 
 /**
+ * Points acquis dans la division : sous Eternus, depuis le début du sous-rang
+ * (`size` = points du sous-rang) ; dans Eternus, depuis le début du palier,
+ * ses sous-rangs ne suivant pas les points (`size` = null).
+ */
+export function divisionProgress(
+  points: number,
+  subRankXp: readonly number[],
+): { badge: number; into: number; size: number | null } {
+  const badge = badgeAt(points, subRankXp);
+  const tier = Math.floor(badge / 10);
+  const sub = badge % 10;
+  const into = points - pointsAt(tier, tier >= TOP_TIER ? 1 : sub, subRankXp);
+  return { badge, into, size: tier >= TOP_TIER ? null : (subRankXp[sub - 1] ?? null) };
+}
+
+/**
  * Total de points après chaque match classé de l'intervalle en cours,
  * reconstruit depuis l'ancre en retranchant les `ranked_delta` (docs/12 §2).
  * null si l'ancre manque, si un écart dépasse un sous-rang sous Eternus
