@@ -6,12 +6,19 @@ import { profileSpec } from '../lab/profile';
 import { type LabRow, runQuery } from '../lab/run';
 import type { MatchRow } from '../matches/data';
 import { badgeLabel } from '../meta/heroes';
-import { loadPlayerRank, type PlayerRank, type RankPoint, rankHistory } from '../overview/rank';
+import {
+  loadPlayerRank,
+  type PlayerRank,
+  type RankPoint,
+  rankChange,
+  rankHistory,
+} from '../overview/rank';
 import { recentDecided } from '../overview/summary';
 import { num, pct, RateBar } from './labShared';
 import { GameIcon } from './ui/GameIcon';
 import { HeroPortrait } from './ui/HeroPortrait';
 import { RankChart } from './ui/RankChart';
+import { legibleColor } from './ui/tierColor';
 import { type Assets, useAssets } from './useAssets';
 import { appDb, type ImportState } from './useImport';
 import { useMatches } from './useMatches';
@@ -83,6 +90,13 @@ export function OverviewView({
   const badge = rank?.now?.badge ?? null;
   const tierName = (tier: number) => assets.ranks.get(tier) ?? String(tier);
   const history = rank?.history ?? [];
+  const official = (tier: number) => assets.tierColors.get(tier);
+  // Trait : 3:1 (WCAG 1.4.11) ; nom du rang en texte : 4,5:1.
+  const lineColor = (tier: number) => {
+    const c = official(tier);
+    return c ? legibleColor(c) : undefined;
+  };
+  const rankColor = badge === null ? undefined : official(Math.floor(badge / 10));
 
   return (
     <div className="mt-6 max-w-6xl">
@@ -94,7 +108,10 @@ export function OverviewView({
           <LevelEmblem badge={badge} assets={assets} />
           <div className="min-w-0">
             <p className="field-label">{t.overview.rank}</p>
-            <p className="text-xl font-semibold tracking-[-0.03em]">
+            <p
+              className="text-xl font-semibold tracking-[-0.03em]"
+              style={rankColor ? { color: legibleColor(rankColor, '#0c0d0f', 4.5) } : undefined}
+            >
               {badge === null ? t.overview.noRank : badgeLabel(badge, assets.ranks)}
             </p>
             {rank?.now && (
@@ -104,6 +121,18 @@ export function OverviewView({
                   : t.overview.rankLocal(rank.now.at === null ? null : date(rank.now.at))}
               </p>
             )}
+            {history.length >= 2 && (
+              <dl className="mt-3 flex gap-2">
+                {[30, 7].map((days) => (
+                  <RankTrend
+                    key={days}
+                    label={t.overview.rankDays(num(days))}
+                    change={rankChange(history, Date.now() / 1000, days)}
+                    t={t}
+                  />
+                ))}
+              </dl>
+            )}
           </div>
         </div>
         {history.length >= 2 && (
@@ -111,6 +140,7 @@ export function OverviewView({
             points={history}
             tierName={tierName}
             emblem={(tier) => assets.emblems.get(tier)}
+            color={lineColor}
             dateLabel={date}
             label={t.overview.rankChart(
               num(history.length),
@@ -158,6 +188,30 @@ export function OverviewView({
 }
 
 /** Emblème en grand ; rien si le niveau ou l'image manque. */
+/** Évolution du rang sur une fenêtre : flèche colorée (un résultat), crans en clair. */
+function RankTrend({ label, change, t }: { label: string; change: number | null; t: Dictionary }) {
+  return (
+    <div className="rounded-md bg-surface px-2.5 py-1.5">
+      <dt className="text-[11px] text-muted">{label}</dt>
+      <dd className="text-sm font-medium tabular-nums">
+        {change === null ? (
+          <span className="text-muted">{t.overview.rankNoMatch}</span>
+        ) : change === 0 ? (
+          <span>{t.overview.rankSteps(0)}</span>
+        ) : (
+          <>
+            <span aria-hidden="true" className={change > 0 ? 'text-jade' : 'text-rose'}>
+              {change > 0 ? '▲' : '▼'}{' '}
+            </span>
+            <span aria-hidden="true">{t.overview.rankStepsShort(change)}</span>
+            <span className="sr-only">{t.overview.rankSteps(change)}</span>
+          </>
+        )}
+      </dd>
+    </div>
+  );
+}
+
 function LevelEmblem({ badge, assets }: { badge: number | null; assets: Assets }) {
   const emblem = badge === null ? undefined : assets.emblems.get(Math.floor(badge / 10));
   if (!emblem)

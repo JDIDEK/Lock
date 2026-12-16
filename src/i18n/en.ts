@@ -72,6 +72,13 @@ export const en: Dictionary = {
       d === null ? 'From your latest ranked match' : `From your latest ranked match, on ${d}`,
     rankLocal: (d: string | null) =>
       d === null ? 'Offline: latest imported rank' : `Offline: rank of your ranked match on ${d}`,
+    rankDays: (d: string) => `Last ${d} days`,
+    rankSteps: (n: number) =>
+      n === 0
+        ? 'unchanged'
+        : `${n > 0 ? 'up' : 'down'} ${Math.abs(n)} step${Math.abs(n) > 1 ? 's' : ''}`,
+    rankStepsShort: (n: number) => `${Math.abs(n)} step${Math.abs(n) > 1 ? 's' : ''}`,
+    rankNoMatch: 'no ranked match',
     rankChart: (n: string, from: string, to: string) =>
       `Your rank over ${n} ranked matches, from ${from} to ${to}.`,
     span: (n: string, from: string, to: string) => `${n} usable matches, from ${from} to ${to}`,
@@ -359,6 +366,11 @@ export const en: Dictionary = {
       boss_damage_per_min: 'Objective damage per minute',
       last_hits: 'Last hits',
     },
+    radarLabel: (n: number) =>
+      `Profile over ${n} stats, as percentiles against players of the same hero and tier; the dashed circle marks their median (50). Detailed values in the table.`,
+    radarYou: 'Your median',
+    radarMedian: 'Players’ median (50)',
+    radarBand: '95% interval',
     metricShort: {
       net_worth_per_min: 'Souls/min',
       player_damage_per_min: 'Hero damage/min',
