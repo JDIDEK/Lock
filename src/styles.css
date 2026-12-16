@@ -73,7 +73,11 @@
       no-repeat right 0.625rem center;
     padding: 0 2rem 0 0.625rem;
     color: var(--color-ivory);
+    /* Une liste placée dans son libellé n'en hérite pas les capitales mono. */
+    font-family: var(--font-sans);
     font-size: 13px;
+    letter-spacing: normal;
+    text-transform: none;
   }
   .field-select:hover {
     background-color: var(--color-raised);
