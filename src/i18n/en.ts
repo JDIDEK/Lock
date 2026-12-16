@@ -366,6 +366,20 @@ export const en: Dictionary = {
     hero: 'Hero',
     allHeroes: 'All heroes',
     heroOption: (name: string, n: string) => `${name} (${n})`,
+    daysShort: (d: string) => `${d} d`,
+    profileAll: 'Profile, all heroes',
+    profileOf: (name: string) => `Profile on ${name}`,
+    tableTitle: 'Your 10 stats',
+    nMatches: (n: string) => `${n} matches`,
+    themes: {
+      economy: 'Economy',
+      combat: 'Combat',
+      survival: 'Survival',
+      precision: 'Precision',
+      objectives: 'Objectives',
+    },
+    pointText: (date: string, hero: string, value: string, pct: string) =>
+      `${date}, ${hero}: ${value}, better than ${pct}% of players`,
     period: 'Period',
     days: (d: string) => `Last ${d} days`,
     loading: (done: string, total: string) =>

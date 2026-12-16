@@ -14,8 +14,10 @@ import {
 import { LOWER_IS_BETTER, type Metric } from '../benchmarks/metrics';
 import { LEVELS } from '../benchmarks/stats';
 import type { Dictionary } from '../i18n/fr';
-import { BenchRadar } from './BenchRadar';
+import { BenchRadar, THEMES } from './BenchRadar';
+import { ChartTooltip, chartKey } from './ui/ChartTooltip';
 import { HeroPortrait } from './ui/HeroPortrait';
+import { Segmented } from './ui/Segmented';
 import { useWidth } from './ui/useWidth';
 import { type Assets, useAssets } from './useAssets';
 import { appDb, type ImportState } from './useImport';
@@ -131,95 +133,124 @@ function Benchmarks({ t, state }: { t: Dictionary; state: Ready }) {
   const rows = useMemo(() => (data ? summarize(data.points, hero) : []), [data, hero]);
   const heroName = (h: number) => assets.heroes.get(h)?.name ?? String(h);
   const metricName = (m: Metric) => t.bench.metric[m];
+  const [hover, setHover] = useState<Metric | null>(null);
+
+  const selectedRow = rows.find((r) => r.metric === settings.metric);
+  const rowTooltip = (r: MetricSummary) => (
+    <>
+      <p className="font-medium">{t.bench.metric[r.metric]}</p>
+      <p className="mt-1 text-muted">
+        {t.bench.col.value} : <span className="text-ivory">{formatMetric(r.metric, r.value)}</span>
+      </p>
+      <p className="text-muted">
+        {t.bench.betterThan(formatPct(r.pct.median))} ·{' '}
+        {t.bench.interval(formatPct(r.pct.low), formatPct(r.pct.high))}
+      </p>
+      <p className="text-muted">{t.bench.nMatches(fmt(r.n))}</p>
+    </>
+  );
 
   return (
-    <div className="mt-10">
-      <fieldset className="flex flex-wrap gap-x-5 gap-y-3">
-        <legend className="sr-only">{t.bench.hero}</legend>
+    <div className="@container mt-5 space-y-4">
+      <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
         <label className="field-label" htmlFor={`${id}-hero`}>
           {t.bench.hero}
-          <select
-            id={`${id}-hero`}
-            className="field-select mt-1.5 block"
-            value={hero ?? ''}
-            onChange={(e) =>
-              setSettings({
-                ...settings,
-                hero: e.target.value === '' ? null : Number(e.target.value),
-              })
-            }
-          >
-            <option value="">{t.bench.allHeroes}</option>
-            {heroes.map(([h, n]) => (
-              <option key={h} value={h}>
-                {t.bench.heroOption(heroName(h), fmt(n))}
-              </option>
-            ))}
-          </select>
+          <span className="mt-1.5 flex items-center gap-2">
+            {hero !== null && <HeroPortrait hero={assets.heroes.get(hero)} />}
+            <select
+              id={`${id}-hero`}
+              className="field-select"
+              value={hero ?? ''}
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  hero: e.target.value === '' ? null : Number(e.target.value),
+                })
+              }
+            >
+              <option value="">{t.bench.allHeroes}</option>
+              {heroes.map(([h, n]) => (
+                <option key={h} value={h}>
+                  {t.bench.heroOption(heroName(h), fmt(n))}
+                </option>
+              ))}
+            </select>
+          </span>
         </label>
-        <label className="field-label" htmlFor={`${id}-period`}>
-          {t.bench.period}
-          <select
-            id={`${id}-period`}
-            className="field-select mt-1.5 block"
-            value={settings.period}
-            onChange={(e) => setSettings({ ...settings, period: Number(e.target.value) as Period })}
-          >
-            {PERIODS.map((p) => (
-              <option key={p} value={p}>
-                {t.bench.days(fmt(p))}
-              </option>
-            ))}
-          </select>
-        </label>
-      </fieldset>
-
-      <div className="mt-8">
-        {load.status === 'loading' ? (
-          <p className="text-muted" role="status" aria-live="polite">
-            {load.total > 0 ? t.bench.loading(fmt(load.done), fmt(load.total)) : t.meta.loading}
-          </p>
-        ) : load.status === 'error' ? (
-          <div role="alert">
-            <p>{t.bench.error}</p>
-            <button type="button" className="btn mt-3" onClick={() => setRetry((n) => n + 1)}>
-              {t.bench.retry}
-            </button>
-          </div>
-        ) : rows.length === 0 ? (
-          <p className="text-muted">{t.bench.none}</p>
-        ) : (
-          <>
-            {hero !== null && (
-              <div className="mb-6 flex items-center gap-3">
-                <HeroPortrait hero={assets.heroes.get(hero)} size="lg" />
-                <p className="text-xl font-semibold tracking-[-0.03em]">{heroName(hero)}</p>
-              </div>
-            )}
-            <div className="mb-8 grid items-center gap-x-12 gap-y-6 lg:grid-cols-[auto_minmax(0,1fr)]">
-              <BenchRadar t={t} rows={rows} />
-              <Signals t={t} rows={rows} name={metricName} />
-            </div>
-            <BenchTable
-              t={t}
-              rows={rows}
-              selected={settings.metric}
-              onSelect={(metric) => setSettings({ ...settings, metric })}
-            />
-            <Detail
-              t={t}
-              assets={assets}
-              metric={settings.metric}
-              points={(data?.points ?? []).filter(
-                (p) => p.metric === settings.metric && (hero === null || p.hero === hero),
-              )}
-              data={data}
-              hero={hero}
-            />
-            <p className="mt-8 max-w-3xl text-sm text-muted">{t.bench.method}</p>
-          </>
-        )}
+        <Segmented
+          label={t.bench.period}
+          value={String(settings.period) as `${Period}`}
+          options={PERIODS.map((p) => ({
+            value: String(p) as `${Period}`,
+            label: t.bench.daysShort(fmt(p)),
+          }))}
+          onChange={(v) => setSettings({ ...settings, period: Number(v) as Period })}
+        />
       </div>
+
+      {load.status === 'loading' ? (
+        <p className="panel p-5 text-muted" role="status" aria-live="polite">
+          {load.total > 0 ? t.bench.loading(fmt(load.done), fmt(load.total)) : t.meta.loading}
+        </p>
+      ) : load.status === 'error' ? (
+        <div role="alert" className="panel p-5">
+          <p>{t.bench.error}</p>
+          <button type="button" className="btn mt-3" onClick={() => setRetry((n) => n + 1)}>
+            {t.bench.retry}
+          </button>
+        </div>
+      ) : rows.length === 0 ? (
+        <p className="panel p-5 text-muted">{t.bench.none}</p>
+      ) : (
+        <>
+          <div className="grid gap-4 @6xl:grid-cols-12">
+            <section
+              aria-labelledby="radar-title"
+              className="panel grid items-center gap-6 p-5 @3xl:grid-cols-[auto_minmax(0,1fr)] @6xl:col-span-5 @6xl:grid-cols-1"
+            >
+              <div>
+                <h2 id="radar-title" className="field-label">
+                  {hero === null ? t.bench.profileAll : t.bench.profileOf(heroName(hero))}
+                </h2>
+                <BenchRadar
+                  t={t}
+                  rows={rows}
+                  active={hover}
+                  onActive={setHover}
+                  onSelect={(metric) => setSettings({ ...settings, metric })}
+                  tooltip={rowTooltip}
+                />
+              </div>
+              <Signals t={t} rows={rows} name={metricName} />
+            </section>
+            <section aria-labelledby="table-title" className="panel min-w-0 p-5 @6xl:col-span-7">
+              <h2 id="table-title" className="text-[15px] font-semibold tracking-[-0.02em]">
+                {t.bench.tableTitle}
+              </h2>
+              <BenchTable
+                t={t}
+                rows={rows}
+                selected={settings.metric}
+                hover={hover}
+                onHover={setHover}
+                onSelect={(metric) => setSettings({ ...settings, metric })}
+              />
+            </section>
+          </div>
+          <Detail
+            t={t}
+            assets={assets}
+            metric={settings.metric}
+            row={selectedRow}
+            points={(data?.points ?? []).filter(
+              (p) => p.metric === settings.metric && (hero === null || p.hero === hero),
+            )}
+            data={data}
+            hero={hero}
+          />
+          <p className="max-w-3xl text-sm text-muted">{t.bench.method}</p>
+        </>
+      )}
     </div>
   );
 }
@@ -236,9 +267,9 @@ function Signals({
   const strong = rows.filter((r) => r.signal && r.pct.median > 50).map((r) => name(r.metric));
   const weak = rows.filter((r) => r.signal && r.pct.median < 50).map((r) => name(r.metric));
   if (strong.length === 0 && weak.length === 0)
-    return <p className="max-w-md text-muted">{t.bench.noSignal}</p>;
+    return <p className="max-w-md text-sm text-muted">{t.bench.noSignal}</p>;
   return (
-    <dl className="flex max-w-md flex-col gap-y-6">
+    <dl className="flex max-w-md flex-col gap-y-5 text-[13px]">
       {strong.length > 0 && (
         <div>
           <dt className="field-label">{t.bench.strengths}</dt>
@@ -255,43 +286,63 @@ function Signals({
   );
 }
 
-const STRIP_W = 280;
+const STRIP_W = 200;
 const STRIP_PAD = 8;
 const stripX = (p: number) => STRIP_PAD + (p / 100) * (STRIP_W - 2 * STRIP_PAD);
 const TICKS = [0, 25, 50, 75, 100];
+
+/** Badge « Signal » : mérité seulement (BH, seuil pratique, N ≥ 10), jamais la couleur seule. */
+function SignalBadge({ t, up }: { t: Dictionary; up: boolean }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded px-1.5 py-px font-mono text-[10px] tracking-[0.06em] uppercase ${
+        up ? 'bg-jade-tint text-jade' : 'bg-rose-tint text-rose'
+      }`}
+    >
+      <span aria-hidden="true">{up ? '▲' : '▼'}</span>
+      {t.bench.signal}
+    </span>
+  );
+}
 
 function BenchTable({
   t,
   rows,
   selected,
+  hover,
+  onHover,
   onSelect,
 }: {
   t: Dictionary;
   rows: MetricSummary[];
   selected: Metric;
+  hover: Metric | null;
+  onHover: (m: Metric | null) => void;
   onSelect: (m: Metric) => void;
 }) {
+  const byMetric = new Map(rows.map((r) => [r.metric, r]));
+  const th = 'h-8 pr-4 font-normal text-muted';
   return (
-    <table className="w-full max-w-5xl border-collapse text-left">
-      <caption className="pb-3 text-left text-sm text-muted">{t.bench.caption}</caption>
-      <thead className="text-muted">
+    <table className="mt-3 w-full border-collapse text-left text-[13px]">
+      <caption className="sr-only">{t.bench.caption}</caption>
+      <thead>
         <tr className="border-b border-border">
-          <th scope="col" className="py-2 pr-4 font-normal">
+          <th scope="col" className={th}>
             {t.bench.col.metric}
           </th>
-          <th scope="col" className="py-2 pr-6 text-right font-normal whitespace-nowrap">
+          <th scope="col" className={`${th} text-right whitespace-nowrap`}>
             {t.bench.col.value}
           </th>
-          <th scope="col" className="py-2 pr-6 text-right font-normal whitespace-nowrap">
+          <th scope="col" className={`${th} text-right whitespace-nowrap`}>
             {t.bench.col.better}
           </th>
-          <th scope="col" className="py-2 pr-6 font-normal">
+          <th scope="col" className={th}>
             <span className="sr-only">{t.bench.col.chart}</span>
             <span aria-hidden="true" className="relative block h-4" style={{ width: STRIP_W }}>
               {TICKS.map((v) => (
                 <span
                   key={v}
-                  className="field-label absolute top-0 -translate-x-1/2 tabular-nums"
+                  className="absolute top-0 -translate-x-1/2 tabular-nums"
                   style={{ left: stripX(v) }}
                 >
                   {v}
@@ -299,55 +350,84 @@ function BenchTable({
               ))}
             </span>
           </th>
-          <th scope="col" className="py-2 text-right font-normal">
-            {t.bench.col.matches}
+          <th scope="col" className={`${th} pr-0 text-right`}>
+            N
           </th>
         </tr>
       </thead>
-      <tbody>
-        {rows.map((r) => {
-          const tone = r.signal ? (r.pct.median > 50 ? 'text-jade' : 'text-rose') : '';
-          const name = t.bench.metric[r.metric];
-          return (
-            <tr
-              key={r.metric}
-              className={`border-b border-border ${r.metric === selected ? 'bg-raised' : ''}`}
-            >
-              <th scope="row" className="py-2.5 pr-4 pl-2 font-normal">
-                <button
-                  type="button"
-                  onClick={() => onSelect(r.metric)}
-                  aria-pressed={r.metric === selected}
-                  aria-label={t.bench.show(name)}
-                  className="text-left hover:underline hover:underline-offset-4"
-                >
-                  <span className="block leading-tight">{name}</span>
-                  {r.signal ? (
-                    <span className={`field-label mb-0 ${tone}`}>{t.bench.signal}</span>
-                  ) : LOWER_IS_BETTER.has(r.metric) ? (
-                    <span className="field-label mb-0">{t.bench.fewer}</span>
-                  ) : null}
-                </button>
+      {THEMES.map((theme) => {
+        const group = theme.metrics.flatMap((m) => {
+          const r = byMetric.get(m);
+          return r ? [r] : [];
+        });
+        if (group.length === 0) return null;
+        return (
+          <tbody key={theme.key}>
+            <tr>
+              <th
+                scope="colgroup"
+                colSpan={5}
+                className="pt-4 pb-1 font-mono text-[10px] font-normal tracking-[0.06em] text-muted uppercase"
+              >
+                {t.bench.themes[theme.key]}
               </th>
-              <td className="py-2.5 pr-6 text-right tabular-nums">
-                {formatMetric(r.metric, r.value)}
-              </td>
-              <td className="py-2.5 pr-6 text-right tabular-nums whitespace-nowrap">
-                <span className={`block font-medium ${tone}`}>
-                  {t.bench.betterThan(formatPct(r.pct.median))}
-                </span>
-                <span className="block text-xs text-muted">
-                  {t.bench.interval(formatPct(r.pct.low), formatPct(r.pct.high))}
-                </span>
-              </td>
-              <td className="py-2.5 pr-6">
-                <Strip row={r} />
-              </td>
-              <td className="py-2.5 text-right tabular-nums">{fmt(r.n)}</td>
             </tr>
-          );
-        })}
-      </tbody>
+            {group.map((r) => {
+              const name = t.bench.metric[r.metric];
+              const isSelected = r.metric === selected;
+              return (
+                <tr
+                  key={r.metric}
+                  onPointerEnter={() => onHover(r.metric)}
+                  onPointerLeave={() => onHover(null)}
+                  className={`border-b border-border-subtle transition-colors ${
+                    isSelected
+                      ? 'bg-raised shadow-[inset_2px_0_0_var(--color-ivory)]'
+                      : r.metric === hover
+                        ? 'bg-raised/50'
+                        : ''
+                  }`}
+                >
+                  <th scope="row" className="py-2 pr-4 pl-2 font-normal">
+                    <button
+                      type="button"
+                      onClick={() => onSelect(r.metric)}
+                      onFocus={() => onHover(r.metric)}
+                      onBlur={() => onHover(null)}
+                      aria-pressed={isSelected}
+                      aria-label={t.bench.show(name)}
+                      className="text-left"
+                    >
+                      <span className="block leading-tight font-medium">{name}</span>
+                      <span className="mt-0.5 flex items-center gap-2">
+                        {r.signal && <SignalBadge t={t} up={r.pct.median > 50} />}
+                        {LOWER_IS_BETTER.has(r.metric) && (
+                          <span className="text-[11px] text-muted">{t.bench.fewer}</span>
+                        )}
+                      </span>
+                    </button>
+                  </th>
+                  <td className="py-2 pr-4 text-right tabular-nums">
+                    {formatMetric(r.metric, r.value)}
+                  </td>
+                  <td className="py-2 pr-4 text-right tabular-nums whitespace-nowrap">
+                    <span className="block font-medium">
+                      {t.bench.betterThan(formatPct(r.pct.median))}
+                    </span>
+                    <span className="block text-xs text-muted">
+                      {t.bench.interval(formatPct(r.pct.low), formatPct(r.pct.high))}
+                    </span>
+                  </td>
+                  <td className="py-2 pr-4">
+                    <Strip row={r} />
+                  </td>
+                  <td className="py-2 text-right text-muted tabular-nums">{fmt(r.n)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        );
+      })}
     </table>
   );
 }
@@ -392,6 +472,7 @@ function Detail({
   t,
   assets,
   metric,
+  row,
   points,
   data,
   hero,
@@ -399,6 +480,7 @@ function Detail({
   t: Dictionary;
   assets: Assets;
   metric: Metric;
+  row: MetricSummary | undefined;
   points: BenchPoint[];
   data: BenchData | null;
   hero: number | null;
@@ -406,14 +488,25 @@ function Detail({
   const name = t.bench.metric[metric];
   if (points.length === 0) return null;
   return (
-    <div className="mt-10 grid gap-10 xl:grid-cols-2">
-      <section aria-label={t.bench.timeTitle(name)}>
-        <h2 className="font-medium">{t.bench.timeTitle(name)}</h2>
-        <TimeChart label={t.bench.timeLabel(name, fmt(points.length))} points={points} />
+    <div className="grid gap-4 @5xl:grid-cols-2">
+      <section aria-labelledby="time-title" className="panel min-w-0 p-5">
+        <header className="flex items-baseline justify-between gap-4">
+          <h2 id="time-title" className="text-[15px] font-semibold tracking-[-0.02em]">
+            {t.bench.timeTitle(name)}
+          </h2>
+          {row && (
+            <p className="text-xs text-muted tabular-nums">
+              {t.bench.betterThan(formatPct(row.pct.median))}
+            </p>
+          )}
+        </header>
+        <TimeChart t={t} assets={assets} metric={metric} points={points} />
         <p className="mt-2 text-xs text-muted">{t.bench.timeNote}</p>
       </section>
-      <section aria-label={t.bench.distTitle(name)}>
-        <h2 className="font-medium">{t.bench.distTitle(name)}</h2>
+      <section aria-labelledby="dist-title" className="panel min-w-0 p-5">
+        <h2 id="dist-title" className="text-[15px] font-semibold tracking-[-0.02em]">
+          {t.bench.distTitle(name)}
+        </h2>
         {hero === null || !data ? (
           <p className="mt-3 text-sm text-muted">{t.bench.pickHero}</p>
         ) : (
@@ -432,11 +525,33 @@ function Detail({
 }
 
 const CH = 200;
+/** Quantiles montrés sous la distribution : niveau et indice dans LEVELS. */
+const QUANTILES: readonly [number, number][] = [
+  [10, 2],
+  [25, 3],
+  [50, 4],
+  [75, 5],
+  [90, 6],
+];
 const CPAD = { top: 10, right: 10, bottom: 22, left: 34 };
 
+const shortDate = (s: number) =>
+  new Date(s * 1000).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
+
 /** Percentile de chaque match dans le temps, et la médiane glissante sur 10 matchs. */
-function TimeChart({ label, points }: { label: string; points: BenchPoint[] }) {
+function TimeChart({
+  t,
+  assets,
+  metric,
+  points,
+}: {
+  t: Dictionary;
+  assets: Assets;
+  metric: Metric;
+  points: BenchPoint[];
+}) {
   const [ref, width] = useWidth<HTMLDivElement>();
+  const [active, setActive] = useState<number | null>(null);
   const sorted = [...points].sort((a, b) => a.t - b.t);
   const roll = rollingMedian(sorted.map((p) => p.pct));
   const innerW = Math.max(0, width - CPAD.left - CPAD.right);
@@ -450,47 +565,105 @@ function TimeChart({ label, points }: { label: string; points: BenchPoint[] }) {
     if (v === null) return;
     d += `${d === '' ? 'M' : 'L'}${x(i)},${y(v)}`;
   });
+  const name = t.bench.metric[metric];
+  const describe = (p: BenchPoint) =>
+    t.bench.pointText(
+      shortDate(p.t),
+      assets.heroes.get(p.hero)?.name ?? String(p.hero),
+      formatMetric(metric, p.value),
+      formatPct(p.pct),
+    );
+  const current = active === null ? undefined : sorted[active];
   return (
-    <div ref={ref} className="mt-3 min-w-0">
-      {width > 0 && (
-        <svg width={width} height={CH} role="img" aria-label={label} className="block">
-          {[0, 25, 50, 75, 100].map((v) => (
-            <g key={v}>
-              <line
-                x1={CPAD.left}
-                x2={width - CPAD.right}
-                y1={y(v)}
-                y2={y(v)}
-                stroke={v === 50 ? 'var(--color-border-strong)' : 'var(--color-border)'}
+    <div ref={ref} className="relative mt-3 min-w-0">
+      {width > 0 && sorted.length > 0 && (
+        <div
+          role="slider"
+          aria-label={t.bench.timeLabel(name, fmt(sorted.length))}
+          aria-valuemin={1}
+          aria-valuemax={sorted.length}
+          aria-valuenow={(active ?? sorted.length - 1) + 1}
+          aria-valuetext={describe(
+            sorted[active ?? sorted.length - 1] ?? (sorted[0] as BenchPoint),
+          )}
+          tabIndex={0}
+          className="rounded-md focus-visible:outline-offset-4"
+          onPointerMove={(e) => {
+            const box = e.currentTarget.getBoundingClientRect();
+            const i = Math.round(
+              ((e.clientX - box.left - CPAD.left) / Math.max(1, innerW)) * (sorted.length - 1),
+            );
+            setActive(Math.min(sorted.length - 1, Math.max(0, i)));
+          }}
+          onPointerLeave={() => setActive(null)}
+          onBlur={() => setActive(null)}
+          onKeyDown={(e) => {
+            const next = chartKey(e.key, active, sorted.length);
+            if (next === null) return;
+            e.preventDefault();
+            setActive(next);
+          }}
+        >
+          <svg width={width} height={CH} aria-hidden="true" className="block">
+            {[0, 25, 50, 75, 100].map((v) => (
+              <g key={v}>
+                <line
+                  x1={CPAD.left}
+                  x2={width - CPAD.right}
+                  y1={y(v)}
+                  y2={y(v)}
+                  stroke={v === 50 ? 'var(--color-border-strong)' : 'var(--color-border)'}
+                  strokeDasharray={v === 50 ? '5 4' : undefined}
+                />
+                <text
+                  x={CPAD.left - 8}
+                  y={y(v) + 4}
+                  textAnchor="end"
+                  className="fill-muted font-mono text-[11px]"
+                >
+                  {v}
+                </text>
+              </g>
+            ))}
+            {sorted.map((p, i) => (
+              <circle
+                key={p.matchId}
+                cx={x(i)}
+                cy={y(p.pct)}
+                r={i === active ? 4.5 : 2.5}
+                fill={i === active ? 'var(--color-ivory)' : 'var(--color-muted)'}
+                opacity={i === active ? 1 : 0.5}
               />
-              <text
-                x={CPAD.left - 8}
-                y={y(v) + 4}
-                textAnchor="end"
-                className="fill-muted font-mono text-[11px]"
-              >
-                {v}
-              </text>
-            </g>
-          ))}
-          {sorted.map((p, i) => (
-            <circle
-              key={p.matchId}
-              cx={x(i)}
-              cy={y(p.pct)}
-              r={2.5}
-              fill="var(--color-muted)"
-              opacity={0.55}
+            ))}
+            <path
+              d={d}
+              fill="none"
+              stroke="var(--color-ivory)"
+              strokeWidth={2}
+              strokeLinejoin="round"
             />
-          ))}
-          <path
-            d={d}
-            fill="none"
-            stroke="var(--color-ivory)"
-            strokeWidth={1.75}
-            strokeLinejoin="round"
-          />
-        </svg>
+            {current && active !== null && (
+              <line
+                x1={x(active)}
+                x2={x(active)}
+                y1={CPAD.top}
+                y2={CH - CPAD.bottom}
+                stroke="var(--color-muted)"
+                strokeDasharray="2 3"
+              />
+            )}
+          </svg>
+        </div>
+      )}
+      {current && active !== null && (
+        <ChartTooltip x={x(active)} y={y(current.pct)} width={width}>
+          <p className="font-mono text-[11px] text-muted">{shortDate(current.t)}</p>
+          <p className="mt-1 font-medium">{formatMetric(metric, current.value)}</p>
+          <p className="text-muted">
+            {t.bench.betterThan(formatPct(current.pct))} ·{' '}
+            {assets.heroes.get(current.hero)?.name ?? current.hero}
+          </p>
+        </ChartTooltip>
       )}
     </div>
   );
@@ -599,6 +772,14 @@ function Distribution({
           </svg>
         )}
       </div>
+      <dl className="mt-3 grid grid-cols-5 gap-2 border-t border-border-subtle pt-3 text-xs">
+        {QUANTILES.map(([lvl, i]) => (
+          <div key={lvl}>
+            <dt className="font-mono text-[10px] tracking-[0.06em] text-muted">P{lvl}</dt>
+            <dd className="tabular-nums">{formatMetric(metric, q[i] ?? 0)}</dd>
+          </div>
+        ))}
+      </dl>
       <p className="mt-2 text-xs text-muted">
         {t.bench.distNote(label, fmt(mine.length), fmt(points.length))}
       </p>
