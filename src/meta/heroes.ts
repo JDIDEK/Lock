@@ -89,6 +89,11 @@ const rankAsset = z.object({
   tier: z.number(),
   name: z.string(),
   images: z.object({ large_webp: z.string().url().optional() }).optional(),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional()
+    .catch(undefined),
 });
 
 interface Rank {
@@ -96,6 +101,8 @@ interface Rank {
   name: string;
   /** Emblème du palier (webp, sans le chiffre du sous-rang). */
   image?: string | null;
+  /** Couleur officielle du palier (#rrggbb). */
+  color?: string | null;
 }
 
 async function rankList(db: Db, options: AssetOptions): Promise<Rank[]> {
@@ -103,12 +110,19 @@ async function rankList(db: Db, options: AssetOptions): Promise<Rank[]> {
     list.flatMap((raw) => {
       const r = rankAsset.safeParse(raw);
       return r.success
-        ? [{ tier: r.data.tier, name: r.data.name, image: r.data.images?.large_webp ?? null }]
+        ? [
+            {
+              tier: r.data.tier,
+              name: r.data.name,
+              image: r.data.images?.large_webp ?? null,
+              color: r.data.color ?? null,
+            },
+          ]
         : [];
     });
   const ranks = await cachedAsset(db, '/v1/assets/ranks', parse, options);
-  // Cache écrit avant l'ajout des emblèmes : on le renouvelle une fois.
-  if (ranks.length > 0 && ranks.every((r) => r.image === undefined))
+  // Cache écrit avant l'ajout des emblèmes ou des couleurs : on le renouvelle une fois.
+  if (ranks.length > 0 && ranks.every((r) => r.image === undefined || r.color === undefined))
     return cachedAsset(db, '/v1/assets/ranks', parse, { ...options, maxAgeMs: 0 });
   return ranks;
 }
@@ -125,6 +139,16 @@ export async function loadRankEmblems(
 ): Promise<Map<number, string>> {
   return new Map(
     (await rankList(db, options)).flatMap((r) => (r.image ? [[r.tier, r.image] as const] : [])),
+  );
+}
+
+/** Couleur officielle de chaque palier de rang (#rrggbb). */
+export async function loadRankColors(
+  db: Db,
+  options: AssetOptions = {},
+): Promise<Map<number, string>> {
+  return new Map(
+    (await rankList(db, options)).flatMap((r) => (r.color ? [[r.tier, r.color] as const] : [])),
   );
 }
 

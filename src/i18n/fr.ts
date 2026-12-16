@@ -75,6 +75,13 @@ export const fr = {
       d === null
         ? 'Hors ligne : dernier rang importé'
         : `Hors ligne : rang de votre match classé du ${d}`,
+    rankDays: (d: string) => `${d} derniers jours`,
+    rankSteps: (n: number) =>
+      n === 0
+        ? 'stable'
+        : `${n > 0 ? 'en hausse' : 'en baisse'} de ${Math.abs(n)} cran${Math.abs(n) > 1 ? 's' : ''}`,
+    rankStepsShort: (n: number) => `${Math.abs(n)} cran${Math.abs(n) > 1 ? 's' : ''}`,
+    rankNoMatch: 'aucun match classé',
     rankChart: (n: string, from: string, to: string) =>
       `Évolution de votre rang sur ${n} matchs classés, de ${from} à ${to}.`,
     span: (n: string, from: string, to: string) => `${n} matchs exploitables, du ${from} au ${to}`,
@@ -362,6 +369,11 @@ export const fr = {
       boss_damage_per_min: 'Dégâts aux objectifs par minute',
       last_hits: 'Last hits',
     },
+    radarLabel: (n: number) =>
+      `Profil sur ${n} statistiques, en percentile face aux joueurs du même héros et du même palier ; le cercle pointillé marque leur médiane (50). Valeurs détaillées dans le tableau.`,
+    radarYou: 'Votre médiane',
+    radarMedian: 'Médiane des joueurs (50)',
+    radarBand: 'Intervalle à 95 %',
     metricShort: {
       net_worth_per_min: 'Âmes/min',
       player_damage_per_min: 'Dégâts héros/min',

@@ -1,6 +1,7 @@
 // Vue Repères (docs/07 §3) : mes statistiques situées parmi les joueurs du même
 // héros, au même palier et le même mois. Tableau, puis deux graphes pour la
 // statistique choisie : match par match, et dans la distribution des joueurs.
+
 import { useEffect, useId, useMemo, useState } from 'react';
 import {
   type BenchData,
@@ -13,6 +14,7 @@ import {
 import { LOWER_IS_BETTER, type Metric } from '../benchmarks/metrics';
 import { LEVELS } from '../benchmarks/stats';
 import type { Dictionary } from '../i18n/fr';
+import { BenchRadar } from './BenchRadar';
 import { HeroPortrait } from './ui/HeroPortrait';
 import { useWidth } from './ui/useWidth';
 import { type Assets, useAssets } from './useAssets';
@@ -194,7 +196,10 @@ function Benchmarks({ t, state }: { t: Dictionary; state: Ready }) {
                 <p className="text-xl font-semibold tracking-[-0.03em]">{heroName(hero)}</p>
               </div>
             )}
-            <Signals t={t} rows={rows} name={metricName} />
+            <div className="mb-8 grid items-center gap-x-12 gap-y-6 lg:grid-cols-[auto_minmax(0,1fr)]">
+              <BenchRadar t={t} rows={rows} />
+              <Signals t={t} rows={rows} name={metricName} />
+            </div>
             <BenchTable
               t={t}
               rows={rows}
@@ -231,9 +236,9 @@ function Signals({
   const strong = rows.filter((r) => r.signal && r.pct.median > 50).map((r) => name(r.metric));
   const weak = rows.filter((r) => r.signal && r.pct.median < 50).map((r) => name(r.metric));
   if (strong.length === 0 && weak.length === 0)
-    return <p className="mb-6 max-w-2xl text-muted">{t.bench.noSignal}</p>;
+    return <p className="max-w-md text-muted">{t.bench.noSignal}</p>;
   return (
-    <dl className="mb-6 flex flex-wrap gap-x-14 gap-y-4">
+    <dl className="flex max-w-md flex-col gap-y-6">
       {strong.length > 0 && (
         <div>
           <dt className="field-label">{t.bench.strengths}</dt>

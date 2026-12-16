@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createDb } from '../db/client';
 import { refCache } from '../db/schema';
 import { createTestDriver } from '../db/test-driver';
-import { badgeLabel, loadRankEmblems, loadRanks } from './heroes';
+import { badgeLabel, loadRankColors, loadRankEmblems, loadRanks } from './heroes';
 
 const RANKS = [
   { tier: 0, name: 'Obscurus', images: {} },
@@ -10,6 +10,7 @@ const RANKS = [
     tier: 11,
     name: 'Eternus',
     images: { large_webp: 'https://assets-bucket.deadlock-api.com/r11.webp' },
+    color: '#5CE9A9',
   },
 ];
 
@@ -35,6 +36,9 @@ describe('rangs', () => {
     expect(names.get(11)).toBe('Eternus');
     expect(emblems.get(11)).toBe('https://assets-bucket.deadlock-api.com/r11.webp');
     expect(emblems.has(0)).toBe(false);
+    const colors = await loadRankColors(db, { fetch: api.fetch, now });
+    expect(colors.get(11)).toBe('#5CE9A9');
+    expect(colors.has(0)).toBe(false);
     expect(api.calls()).toBe(1);
     expect(badgeLabel(114, names)).toBe('Eternus 4');
   });
