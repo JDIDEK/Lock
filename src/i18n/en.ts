@@ -64,9 +64,14 @@ export const en: Dictionary = {
     colKda: 'KDA',
     winShort: 'W',
     lossShort: 'L',
-    level: 'Your match level',
-    levelHint: 'Median badge of your last 20 matches',
-    noLevel: 'Unknown level',
+    rank: 'Current rank',
+    noRank: 'No ranked match',
+    rankLive: (d: string | null) =>
+      d === null ? 'From your latest ranked match' : `From your latest ranked match, on ${d}`,
+    rankLocal: (d: string | null) =>
+      d === null ? 'Offline: latest imported rank' : `Offline: rank of your ranked match on ${d}`,
+    rankChart: (n: string, from: string, to: string) =>
+      `Your rank over ${n} ranked matches, from ${from} to ${to}.`,
     span: (n: string, from: string, to: string) => `${n} usable matches, from ${from} to ${to}`,
     heroes: 'Most played heroes',
     heroesCaption: 'Your most played heroes: matches, win rate with 95% interval, KDA',

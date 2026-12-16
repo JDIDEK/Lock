@@ -6,10 +6,12 @@ import { profileSpec } from '../lab/profile';
 import { type LabRow, runQuery } from '../lab/run';
 import type { MatchRow } from '../matches/data';
 import { badgeLabel } from '../meta/heroes';
-import { medianBadge, recentDecided } from '../overview/summary';
+import { loadPlayerRank, type PlayerRank, type RankPoint, rankHistory } from '../overview/rank';
+import { recentDecided } from '../overview/summary';
 import { num, pct, RateBar } from './labShared';
 import { GameIcon } from './ui/GameIcon';
 import { HeroPortrait } from './ui/HeroPortrait';
+import { RankChart } from './ui/RankChart';
 import { type Assets, useAssets } from './useAssets';
 import { appDb, type ImportState } from './useImport';
 import { useMatches } from './useMatches';
@@ -55,34 +57,74 @@ export function OverviewView({
     };
   }, [state.accountId, version]);
 
+  const [rank, setRank] = useState<{ now: PlayerRank | null; history: RankPoint[] } | null>(null);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: relu quand les données changent.
+  useEffect(() => {
+    let current = true;
+    void appDb().then(async (db) => {
+      const [now, history] = await Promise.all([
+        loadPlayerRank(db, state.accountId, { now: Date.now() }),
+        rankHistory(db, state.accountId),
+      ]);
+      if (current) setRank({ now, history });
+    });
+    return () => {
+      current = false;
+    };
+  }, [state.accountId, version]);
+
   const recent = useMemo(() => recentDecided(matches ?? [], RECENT), [matches]);
   if (byHero === null || matches === null) return null; // lecture locale, quelques ms
 
   const overall = byHero.overall;
   if (overall === null) return <p className="mt-8 text-muted">{t.profile.none}</p>;
   const heroes = [...byHero.rows].sort((a, b) => b.matches - a.matches).slice(0, TOP_HEROES);
-  const level = medianBadge(recent);
+  const badge = rank?.now?.badge ?? null;
+  const tierName = (tier: number) => assets.ranks.get(tier) ?? String(tier);
+  const history = rank?.history ?? [];
 
   return (
     <div className="mt-6 max-w-6xl">
       <section
-        aria-label={t.overview.level}
-        className="flex items-center gap-4 border-b border-border pb-6"
+        aria-label={t.overview.rank}
+        className="grid items-center gap-x-10 gap-y-4 border-b border-border pb-6 lg:grid-cols-[18rem_minmax(0,1fr)]"
       >
-        <LevelEmblem badge={level} assets={assets} />
-        <div className="min-w-0">
-          <p className="field-label">{t.overview.level}</p>
-          <p className="text-xl font-semibold tracking-[-0.03em]">
-            {level === null ? t.overview.noLevel : badgeLabel(level, assets.ranks)}
-          </p>
-          <p className="text-xs text-muted">
-            {t.overview.levelHint}
-            {c.firstMatchAt !== null &&
-              c.lastMatchAt !== null &&
-              ` · ${t.overview.span(num(overall.matches), date(c.firstMatchAt), date(c.lastMatchAt))}`}
-          </p>
+        <div className="flex items-center gap-4">
+          <LevelEmblem badge={badge} assets={assets} />
+          <div className="min-w-0">
+            <p className="field-label">{t.overview.rank}</p>
+            <p className="text-xl font-semibold tracking-[-0.03em]">
+              {badge === null ? t.overview.noRank : badgeLabel(badge, assets.ranks)}
+            </p>
+            {rank?.now && (
+              <p className="text-xs text-muted">
+                {rank.now.source === 'api'
+                  ? t.overview.rankLive(rank.now.at === null ? null : date(rank.now.at))
+                  : t.overview.rankLocal(rank.now.at === null ? null : date(rank.now.at))}
+              </p>
+            )}
+          </div>
         </div>
+        {history.length >= 2 && (
+          <RankChart
+            points={history}
+            tierName={tierName}
+            emblem={(tier) => assets.emblems.get(tier)}
+            dateLabel={date}
+            label={t.overview.rankChart(
+              num(history.length),
+              badgeLabel(history[0]?.badge ?? 0, assets.ranks),
+              badgeLabel(history.at(-1)?.badge ?? 0, assets.ranks),
+            )}
+          />
+        )}
       </section>
+      {c.firstMatchAt !== null && c.lastMatchAt !== null && (
+        <p className="pt-3 text-xs text-muted">
+          {t.overview.span(num(overall.matches), date(c.firstMatchAt), date(c.lastMatchAt))}
+        </p>
+      )}
 
       <dl className="flex flex-wrap justify-between gap-x-10 gap-y-6 border-b border-border py-6">
         <Figure label={t.profile.matches} value={num(overall.matches)} />
