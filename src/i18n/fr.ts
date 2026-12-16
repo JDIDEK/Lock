@@ -155,7 +155,7 @@ export const fr = {
     counts: (pop: string, kept: string) => `${kept} matchs retenus sur ${pop} dans la population.`,
     excludedNoLineup: (n: string) => `${n} exclus : composition inconnue.`,
     noMatch: 'Aucun match ne correspond à ces conditions.',
-    winRate: 'Victoires (IC 95 %)',
+    winRate: 'Victoires',
     kda: 'KDA',
     soulsPerMin: 'Âmes / min',
     openMatches: (n: string, label: string) => `Voir les ${n} matchs : ${label}`,

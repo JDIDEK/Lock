@@ -19,7 +19,7 @@ import {
 } from '../lab/spec';
 import { CompareView, useComparison } from './LabCompare';
 import { LabToolbar, SavedList, useSaved } from './LabFiles';
-import { FEW_MATCHES, KeyIcon, keyLabel, locale, num, pct, RateBar } from './labShared';
+import { FEW_MATCHES, KeyIcon, keyLabel, locale, num, pct, RateAxis, RateBar } from './labShared';
 import { type Assets, useAssets } from './useAssets';
 import { appDb, type ImportState } from './useImport';
 
@@ -113,8 +113,8 @@ function LabBody({
   };
 
   return (
-    <div className="mt-8 grid grid-cols-[16rem_minmax(0,1fr)] gap-8">
-      <div className="space-y-8">
+    <div className="mt-8 grid grid-cols-[16rem_minmax(0,1fr)] items-start gap-8">
+      <div className="space-y-8 rounded-lg bg-surface p-5">
         <SavedList t={t} saved={saved} accountId={accountId} onOpen={openIn} />
         {comparing && (
           <fieldset>
@@ -126,7 +126,7 @@ function LabBody({
                   type="button"
                   aria-pressed={state.active === c}
                   onClick={() => setState({ ...state, active: c })}
-                  className="flex-1 rounded border border-border-strong px-3 py-1.5 text-sm transition-colors duration-150 hover:bg-surface aria-pressed:border-jade aria-pressed:bg-surface aria-pressed:text-jade"
+                  className="btn flex-1 justify-center aria-pressed:border-ivory aria-pressed:bg-raised"
                 >
                   {t.lab.cohort(c.toUpperCase())}
                 </button>
@@ -192,7 +192,7 @@ function LabBody({
           />
         ) : (
           <>
-            <p className="mt-6 max-w-3xl text-lg">{sentence}</p>
+            <p className="mt-8 max-w-3xl text-xl font-medium tracking-[-0.02em]">{sentence}</p>
             {result && specA && (
               <ResultView
                 t={t}
@@ -276,11 +276,7 @@ function Builder({
     return (
       <div className="space-y-3">
         <p className="text-sm text-muted">{t.lab.fixed}</p>
-        <button
-          type="button"
-          onClick={() => onChange(emptyDraft())}
-          className="rounded border border-border-strong px-3 py-1.5 text-sm transition-colors duration-150 hover:bg-surface"
-        >
+        <button type="button" onClick={() => onChange(emptyDraft())} className="btn">
           {t.lab.startOver}
         </button>
       </div>
@@ -290,8 +286,8 @@ function Builder({
   return (
     <form aria-label={t.lab.builder} onSubmit={(e) => e.preventDefault()} className="space-y-6">
       <fieldset>
-        <legend className="text-sm font-medium">{t.lab.population}</legend>
-        <label htmlFor={`${id}-mode`} className="mt-3 block text-xs text-muted">
+        <legend className="field-label text-ivory">{t.lab.population}</legend>
+        <label htmlFor={`${id}-mode`} className="field-label mt-3">
           {t.matches.filter.mode}
         </label>
         <select
@@ -303,7 +299,7 @@ function Builder({
           <option value="normal">{t.matches.filter.normal}</option>
           <option value="all">{t.matches.filter.allModes}</option>
         </select>
-        <label htmlFor={`${id}-last`} className="mt-3 block text-xs text-muted">
+        <label htmlFor={`${id}-last`} className="field-label mt-3">
           {t.lab.lastN}
         </label>
         <input
@@ -318,12 +314,12 @@ function Builder({
       </fieldset>
 
       <fieldset>
-        <legend className="text-sm font-medium">{t.lab.conditions}</legend>
+        <legend className="field-label text-ivory">{t.lab.conditions}</legend>
         <ul className="mt-2 space-y-4">
           {draft.conditions.map((c, i) => (
             <li key={c.id} className="border-t border-border pt-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-muted">{t.lab.kind[c.kind]}</span>
+                <span className="field-label mb-0">{t.lab.kind[c.kind]}</span>
                 <button
                   type="button"
                   onClick={() =>
@@ -422,7 +418,7 @@ function Builder({
             </li>
           ))}
         </ul>
-        <label htmlFor={`${id}-add`} className="mt-4 block text-xs text-muted">
+        <label htmlFor={`${id}-add`} className="field-label mt-4">
           {t.lab.add}
         </label>
         <select
@@ -444,7 +440,7 @@ function Builder({
       </fieldset>
 
       <fieldset>
-        <legend className="text-sm font-medium">{t.lab.groupBy}</legend>
+        <legend className="field-label text-ivory">{t.lab.groupBy}</legend>
         {comparing && <p className="mt-1 text-xs text-muted">{t.lab.groupByIgnored}</p>}
         {[0, 1].map((i) => (
           <select
@@ -471,6 +467,9 @@ function Builder({
     </form>
   );
 }
+
+/** Largeur de la barre d'intervalle du résultat, alignée sur ses graduations. */
+const RATE_W = 160;
 
 function ResultView({
   t,
@@ -502,9 +501,9 @@ function ResultView({
         <p className="mt-8 text-muted">{t.lab.noMatch}</p>
       ) : (
         <div className="mt-6 overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
+          <table className="w-full border-collapse text-left">
             <caption className="sr-only">{t.lab.result}</caption>
-            <thead className="text-xs text-muted">
+            <thead className="text-muted">
               <tr className="border-b border-border">
                 {spec.groupBy.map((g) => (
                   <th key={g} scope="col" className="py-2 pr-4 font-normal first-letter:uppercase">
@@ -514,11 +513,12 @@ function ResultView({
                 <th scope="col" className="py-2 pr-4 text-right font-normal">
                   {t.meta.col.matches}
                 </th>
-                <th scope="col" className="py-2 pr-4 text-right font-normal">
+                <th scope="col" className="py-2 pr-4 text-right font-normal whitespace-nowrap">
                   {t.lab.winRate}
                 </th>
-                <th scope="col" className="w-32 py-2 pr-4 font-normal">
+                <th scope="col" className="py-2 pr-4 font-normal">
                   <span className="sr-only">{t.meta.col.chart}</span>
+                  <RateAxis width={RATE_W} />
                 </th>
                 <th scope="col" className="py-2 pr-4 text-right font-normal">
                   {t.matches.col.kda}
@@ -526,7 +526,7 @@ function ResultView({
                 <th scope="col" className="py-2 pr-4 text-right font-normal">
                   {t.lab.kda}
                 </th>
-                <th scope="col" className="py-2 text-right font-normal">
+                <th scope="col" className="py-2 text-right font-normal whitespace-nowrap">
                   {t.lab.soulsPerMin}
                 </th>
               </tr>
@@ -546,19 +546,24 @@ function ResultView({
                       <th
                         key={spec.groupBy[i]}
                         scope="row"
-                        className="py-2 pr-4 font-normal whitespace-nowrap"
+                        className="py-2.5 pr-4 font-normal whitespace-nowrap"
                       >
-                        <span className="flex items-center gap-2">
+                        <span className="flex items-center gap-3">
                           <KeyIcon
                             g={spec.groupBy[i] as GroupBy}
                             k={row.keys[i] ?? null}
                             assets={assets}
                           />
-                          {l}
+                          <span className="leading-tight">
+                            <span className="block">{l}</span>
+                            {few && i === 0 && (
+                              <span className="field-label mb-0">{t.meta.few}</span>
+                            )}
+                          </span>
                         </span>
                       </th>
                     ))}
-                    <td className="py-2 pr-4 text-right">
+                    <td className="py-2.5 pr-4 text-right tabular-nums">
                       <button
                         type="button"
                         onClick={() => onDrill(row)}
@@ -571,20 +576,20 @@ function ResultView({
                         {num(row.matches)}
                       </button>
                     </td>
-                    <td className="py-2 pr-4 text-right whitespace-nowrap">
-                      {pct(row.winRate)}{' '}
-                      <span className="text-muted">
-                        [{pct(row.low)} ; {pct(row.high)}]
+                    <td className="py-2.5 pr-4 text-right tabular-nums whitespace-nowrap">
+                      <span className="block font-medium">{pct(row.winRate)}</span>
+                      <span className="block text-xs text-muted">
+                        {pct(row.low)} – {pct(row.high)}
                       </span>
                     </td>
-                    <td className="py-2 pr-4">
-                      <RateBar row={row} reference={reference} />
+                    <td className="py-2.5 pr-4">
+                      <RateBar row={row} reference={reference} width={RATE_W} ticks />
                     </td>
-                    <td className="py-2 pr-4 text-right whitespace-nowrap">
+                    <td className="py-2.5 pr-4 text-right tabular-nums whitespace-nowrap">
                       {num(row.kills, 1)} / {num(row.deaths, 1)} / {num(row.assists, 1)}
                     </td>
-                    <td className="py-2 pr-4 text-right">{num(row.kda, 2)}</td>
-                    <td className="py-2 text-right">{num(row.soulsPerMin)}</td>
+                    <td className="py-2.5 pr-4 text-right tabular-nums">{num(row.kda, 2)}</td>
+                    <td className="py-2.5 text-right tabular-nums">{num(row.soulsPerMin)}</td>
                   </tr>
                 );
               })}
