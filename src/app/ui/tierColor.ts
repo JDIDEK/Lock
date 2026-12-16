@@ -28,7 +28,11 @@ const hex = (rgb: Rgb) =>
   `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`;
 
 /** Plus petit mélange vers le blanc qui atteint `ratio` sur `background`. */
-export function legibleColor(color: string, background = '#0c0d0f', ratio = 3): string {
+/** Fonds de l'application, en clair pour les calculs de contraste. */
+export const INK = '#0b0c0f';
+export const SURFACE = '#121418';
+
+export function legibleColor(color: string, background = INK, ratio = 3): string {
   const base = parse(color);
   for (let k = 0; k <= 100; k++) {
     const t = k / 100;

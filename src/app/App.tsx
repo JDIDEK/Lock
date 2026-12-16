@@ -8,7 +8,12 @@ import { MatchesView } from './MatchesView';
 import { MetaView } from './MetaView';
 import { currentView, initialNav, navReducer, PRIMARY_VIEWS, VIEWS, type View } from './navigation';
 import { OverviewView } from './OverviewView';
+import { Icon, type IconName } from './ui/Icon';
+import { Kbd, ViewHeader } from './ui/Panel';
+import { RankBadge } from './ui/RankBadge';
+import { useAssets } from './useAssets';
 import { type ImportState, useImport } from './useImport';
+import { usePlayer } from './usePlayer';
 
 type Props = { t: Dictionary };
 
@@ -64,129 +69,189 @@ export function App({ t, onReady }: Props & { onReady?: () => void }) {
   }, []);
 
   return (
-    <div className="grid h-full grid-cols-[13rem_1fr]">
+    <div className="grid h-full grid-cols-[14.5rem_1fr]">
       <Sidebar
         t={t}
         view={view}
         importState={importState}
         onSelect={(v) => dispatch({ type: 'go', view: v })}
+        onSync={() => sync.current()}
+        onPause={() => void pause()}
+        onResume={() => void resume()}
       />
-      <main className="overflow-y-auto px-8 py-6" aria-labelledby="view-title">
-        {view === 'overview' ? (
-          <div className="view-enter">
-            <PageHeader t={t} view="overview" />
-            {importState.status === 'ready' && (
-              <OverviewView
+      <main className="overflow-y-auto px-8 py-5" aria-labelledby="view-title">
+        <div className="mx-auto max-w-[1440px]">
+          {view === 'overview' ? (
+            <div className="view-enter">
+              {importState.status !== 'no-account' && <PageHeader t={t} view="overview" />}
+              {importState.status === 'ready' && (
+                <OverviewView
+                  t={t}
+                  state={importState}
+                  onOpenLab={() => dispatch({ type: 'go', view: 'lab' })}
+                />
+              )}
+              <ImportPanel
                 t={t}
                 state={importState}
-                onOpenLab={() => dispatch({ type: 'go', view: 'lab' })}
+                onImport={(id) => void importAccount(id)}
+                onPause={() => void pause()}
+                onResume={() => void resume()}
               />
-            )}
-            <ImportPanel
-              t={t}
-              state={importState}
-              onImport={(id) => void importAccount(id)}
-              onPause={() => void pause()}
-              onResume={() => void resume()}
-            />
-          </div>
-        ) : view === 'benchmarks' ? (
-          <div className="view-enter">
-            <PageHeader t={t} view="benchmarks" />
-            <BenchmarksView t={t} state={importState} />
-          </div>
-        ) : view === 'meta' ? (
-          <div className="view-enter max-w-4xl">
-            <PageHeader t={t} view="meta" />
-            <MetaView
-              t={t}
-              importState={importState}
-              onDrill={(d) => {
-                setDrill(d);
-                dispatch({ type: 'go', view: 'matches' });
-              }}
-            />
-          </div>
-        ) : view === 'lab' ? (
-          <div className="view-enter">
-            <PageHeader t={t} view="lab" />
-            <LabView
-              t={t}
-              importState={importState}
-              onDrill={(d) => {
-                setDrill(d);
-                dispatch({ type: 'go', view: 'matches' });
-              }}
-            />
-          </div>
-        ) : view === 'matches' ? (
-          <div className="view-enter">
-            <PageHeader t={t} view="matches" />
-            <MatchesView
-              t={t}
-              importState={importState}
-              drill={drill}
-              onClearDrill={() => setDrill(null)}
-            />
-          </div>
-        ) : (
-          <ViewPlaceholder key={view} t={t} view={view} />
-        )}
+            </div>
+          ) : view === 'benchmarks' ? (
+            <div className="view-enter">
+              <PageHeader t={t} view="benchmarks" />
+              <BenchmarksView t={t} state={importState} />
+            </div>
+          ) : view === 'meta' ? (
+            <div className="view-enter">
+              <PageHeader t={t} view="meta" />
+              <MetaView
+                t={t}
+                importState={importState}
+                onDrill={(d) => {
+                  setDrill(d);
+                  dispatch({ type: 'go', view: 'matches' });
+                }}
+              />
+            </div>
+          ) : view === 'lab' ? (
+            <div className="view-enter">
+              <PageHeader t={t} view="lab" />
+              <LabView
+                t={t}
+                importState={importState}
+                onDrill={(d) => {
+                  setDrill(d);
+                  dispatch({ type: 'go', view: 'matches' });
+                }}
+              />
+            </div>
+          ) : view === 'matches' ? (
+            <div className="view-enter">
+              <PageHeader t={t} view="matches" />
+              <MatchesView
+                t={t}
+                importState={importState}
+                drill={drill}
+                onClearDrill={() => setDrill(null)}
+              />
+            </div>
+          ) : (
+            <ViewPlaceholder key={view} t={t} view={view} />
+          )}
+        </div>
       </main>
     </div>
   );
 }
+
+const ICONS: Record<View, IconName> = {
+  overview: 'overview',
+  benchmarks: 'benchmarks',
+  meta: 'meta',
+  lab: 'lab',
+  matches: 'matches',
+  settings: 'settings',
+};
 
 function Sidebar({
   t,
   view,
   importState,
   onSelect,
-}: Props & { view: View; importState: ImportState; onSelect: (v: View) => void }) {
+  onSync,
+  onPause,
+  onResume,
+}: Props & {
+  view: View;
+  importState: ImportState;
+  onSelect: (v: View) => void;
+  onSync: () => void;
+  onPause: () => void;
+  onResume: () => void;
+}) {
+  const item = (v: View) => {
+    const shortcut = (PRIMARY_VIEWS as readonly View[]).indexOf(v) + 1;
+    const active = v === view;
+    return (
+      <li key={v}>
+        <button
+          type="button"
+          onClick={() => onSelect(v)}
+          aria-current={active ? 'page' : undefined}
+          aria-keyshortcuts={shortcut > 0 ? `Control+${shortcut}` : undefined}
+          className={`flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-[13px] transition-colors duration-150 ${
+            active
+              ? 'bg-raised font-medium text-ivory shadow-[inset_2px_0_0_var(--color-jade)]'
+              : 'text-muted hover:bg-raised/60 hover:text-ivory'
+          }`}
+        >
+          <Icon name={ICONS[v]} />
+          <span className="flex-1 truncate whitespace-nowrap">{t.nav[v]}</span>
+          {shortcut > 0 && (
+            <span aria-hidden="true">
+              <Kbd>Ctrl {shortcut}</Kbd>
+            </span>
+          )}
+        </button>
+      </li>
+    );
+  };
   return (
     <nav
       aria-label={t.nav.label}
-      className="flex flex-col border-r border-border bg-surface/40 py-5"
+      className="flex flex-col border-r border-border bg-surface px-3 py-4"
     >
-      <p className="mb-6 px-5 text-lg font-semibold tracking-[-0.035em]">{t.appName}</p>
-      <ul className="flex flex-1 flex-col">
-        {VIEWS.map((v) => {
-          const shortcut = (PRIMARY_VIEWS as readonly View[]).indexOf(v) + 1;
-          const active = v === view;
-          return (
-            <li key={v} className={v === 'settings' ? 'mt-auto' : undefined}>
-              <button
-                type="button"
-                onClick={() => onSelect(v)}
-                aria-current={active ? 'page' : undefined}
-                aria-keyshortcuts={shortcut > 0 ? `Control+${shortcut}` : undefined}
-                className={`flex h-9 w-full items-center justify-between px-5 text-left text-[13px] transition-colors duration-150 focus-visible:-outline-offset-2 ${
-                  active
-                    ? 'bg-raised font-medium text-ivory shadow-[inset_2px_0_0_var(--color-jade)]'
-                    : 'text-muted hover:bg-raised/60 hover:text-ivory'
-                }`}
-              >
-                <span>{t.nav[v]}</span>
-                {shortcut > 0 && (
-                  <span className="text-xs font-normal text-faint" aria-hidden="true">
-                    Ctrl {shortcut}
-                  </span>
-                )}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      <AccountStatus t={t} state={importState} />
+      <div className="mb-6 flex items-center gap-2.5 px-2.5">
+        <Monogram />
+        <p className="text-[15px] font-semibold tracking-[-0.035em]">{t.appName}</p>
+        <span className="kbd ml-auto" title={t.nav.method}>
+          m1
+        </span>
+      </div>
+      <p className="field-label px-2.5">{t.nav.analysis}</p>
+      <ul className="flex flex-col gap-0.5">{VIEWS.filter((v) => v !== 'settings').map(item)}</ul>
+      <p className="field-label mt-auto px-2.5 pt-6">{t.nav.system}</p>
+      <ul className="flex flex-col gap-0.5">{item('settings')}</ul>
+      <PlayerCard t={t} state={importState} onSync={onSync} onPause={onPause} onResume={onResume} />
     </nav>
   );
 }
 
-/** Compte suivi et état de l'import, visibles depuis toutes les vues. */
-function AccountStatus({ t, state }: Props & { state: ImportState }) {
+/** Monogramme LockIQ : un cadenas réduit à deux formes. */
+function Monogram() {
+  return (
+    <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
+      <rect x="2" y="8" width="16" height="10" rx="2.5" fill="var(--color-ivory)" />
+      <path d="M6 8V6a4 4 0 0 1 8 0v2" fill="none" stroke="var(--color-ivory)" strokeWidth="2" />
+      <rect x="9" y="11.5" width="2" height="3.5" rx="1" fill="var(--color-ink)" />
+    </svg>
+  );
+}
+
+/**
+ * Compte suivi et synchronisation, visibles depuis toutes les vues : avatar,
+ * nom, rang actuel, état de la file et actions (Ctrl+R, pause).
+ */
+function PlayerCard({
+  t,
+  state,
+  onSync,
+  onPause,
+  onResume,
+}: Props & {
+  state: ImportState;
+  onSync: () => void;
+  onPause: () => void;
+  onResume: () => void;
+}) {
+  const player = usePlayer(state);
+  const assets = useAssets();
   if (state.status !== 'ready')
     return (
-      <p className="mt-4 border-t border-border px-5 pt-4 text-xs text-faint">
+      <p className="mt-4 border-t border-border px-2.5 pt-4 text-xs text-muted">
         {t.status.noProfile}
       </p>
     );
@@ -206,33 +271,105 @@ function AccountStatus({ t, state }: Props & { state: ImportState }) {
           : s.kind === 'paused'
             ? t.status.paused
             : t.status.waiting;
+  const name = player?.profile?.name || String(state.accountId);
+  const badge = player?.rank?.badge ?? null;
+  const j = state.coverage.jobs;
+  const total = j.done + j.pending + j.running;
+  const progress = total === 0 ? 1 : j.done / total;
+  const busy = state.activity !== null;
   return (
-    <div className="mt-4 border-t border-border px-5 pt-4 text-xs">
-      <p className="text-faint">{t.status.account}</p>
-      <p className="mt-0.5 truncate text-[13px]">{state.accountId}</p>
-      <p className="mt-1 flex items-center gap-1.5 text-muted" role="status">
+    <div className="mt-4 rounded-xl border border-border bg-ink/60 p-3">
+      <div className="flex items-center gap-2.5">
+        {player?.profile?.avatar ? (
+          <img
+            src={player.profile.avatar}
+            alt=""
+            className="size-9 shrink-0 rounded-lg object-cover"
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="grid size-9 shrink-0 place-items-center rounded-lg bg-raised text-sm font-semibold"
+          >
+            {name.slice(0, 1).toUpperCase()}
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-medium" title={String(state.accountId)}>
+            {name}
+          </p>
+          <p className="truncate text-xs text-muted">
+            <span className="sr-only">{t.status.account} </span>
+            {badge === null ? (
+              t.overview.noRank
+            ) : (
+              <RankBadge badge={badge} assets={assets} size="sm" withName />
+            )}
+          </p>
+        </div>
+      </div>
+      <div className="mt-3 flex items-center gap-1.5 text-xs text-muted" role="status">
         <span
           aria-hidden="true"
-          className={`size-1.5 rounded-full ${
+          className={`size-1.5 shrink-0 rounded-full ${
             s.kind === 'error' ? 'bg-rose' : s.kind === 'idle' ? 'bg-jade' : 'bg-copper'
           }`}
         />
-        {text}
-      </p>
+        <span className="flex-1 truncate">{text}</span>
+        {s.kind === 'paused' ? (
+          <button
+            type="button"
+            onClick={onResume}
+            title={t.import.resume}
+            className="grid size-7 place-items-center rounded-md hover:bg-raised hover:text-ivory"
+          >
+            <Icon name="play" className="size-3.5" />
+            <span className="sr-only">{t.import.resume}</span>
+          </button>
+        ) : (
+          (s.kind === 'running' || s.kind === 'waiting') && (
+            <button
+              type="button"
+              onClick={onPause}
+              title={t.import.pause}
+              className="grid size-7 place-items-center rounded-md hover:bg-raised hover:text-ivory"
+            >
+              <Icon name="pause" className="size-3.5" />
+              <span className="sr-only">{t.import.pause}</span>
+            </button>
+          )
+        )}
+        <button
+          type="button"
+          onClick={onSync}
+          disabled={busy}
+          aria-keyshortcuts="Control+R"
+          title={`${t.import.refresh} (Ctrl+R)`}
+          className="grid size-7 place-items-center rounded-md hover:bg-raised hover:text-ivory disabled:opacity-50"
+        >
+          <Icon name="sync" className={`size-3.5 ${busy ? 'motion-safe:animate-spin' : ''}`} />
+          <span className="sr-only">{t.import.refresh}</span>
+        </button>
+      </div>
+      {s.kind !== 'idle' && s.kind !== 'error' && (
+        <div
+          role="progressbar"
+          aria-label={t.status.queue}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress * 100)}
+          className="mt-2 h-1 overflow-hidden rounded-full bg-raised"
+        >
+          <div className="h-full bg-copper" style={{ width: `${progress * 100}%` }} />
+        </div>
+      )}
     </div>
   );
 }
 
-/** Titre de vue sur une ligne : la hauteur va aux données (docs/06 §4). */
+/** En-tête de vue commun : titre et sous-titre traduits. */
 function PageHeader({ t, view }: Props & { view: View }) {
-  return (
-    <header className="flex items-baseline gap-4">
-      <h1 id="view-title" className="text-[22px] font-semibold tracking-[-0.035em]">
-        {t.nav[view]}
-      </h1>
-      <p className="truncate text-[13px] text-muted">{t.views[view]}</p>
-    </header>
-  );
+  return <ViewHeader title={t.nav[view]} subtitle={t.views[view]} />;
 }
 
 function ViewPlaceholder({ t, view }: Props & { view: View }) {

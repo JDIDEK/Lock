@@ -18,7 +18,7 @@ import { num, pct, RateBar } from './labShared';
 import { GameIcon } from './ui/GameIcon';
 import { HeroPortrait } from './ui/HeroPortrait';
 import { RankChart } from './ui/RankChart';
-import { legibleColor } from './ui/tierColor';
+import { INK, legibleColor } from './ui/tierColor';
 import { type Assets, useAssets } from './useAssets';
 import { appDb, type ImportState } from './useImport';
 import { useMatches } from './useMatches';
@@ -110,7 +110,7 @@ export function OverviewView({
             <p className="field-label">{t.overview.rank}</p>
             <p
               className="text-xl font-semibold tracking-[-0.03em]"
-              style={rankColor ? { color: legibleColor(rankColor, '#0c0d0f', 4.5) } : undefined}
+              style={rankColor ? { color: legibleColor(rankColor, INK, 4.5) } : undefined}
             >
               {badge === null ? t.overview.noRank : badgeLabel(badge, assets.ranks)}
             </p>
