@@ -50,6 +50,18 @@
         "installMode": "currentUser"
       }
     },
-    "longDescription": "LockIQ analyse vos parties Deadlock en local : taux de victoire avec intervalles de confiance, adversaires et alliés comparés à une population de référence, Data Lab pour poser vos propres questions. Aucune donnée n'est envoyée ailleurs que vers l'API publique deadlock-api.com. Non officiel, sans affiliation avec Valve."
+    "longDescription": "LockIQ analyse vos parties Deadlock en local : taux de victoire avec intervalles de confiance, adversaires et alliés comparés à une population de référence, Data Lab pour poser vos propres questions. Aucune donnée n'est envoyée ailleurs que vers l'API publique deadlock-api.com ; GitHub est seulement consulté pour proposer les mises à jour. Non officiel, sans affiliation avec Valve."
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "endpoints": [
+        "https://github.com/JDIDEK/Lock/releases/latest/download/latest.json"
+      ],
+      "requireSignedVersion": true,
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

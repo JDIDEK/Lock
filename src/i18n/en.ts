@@ -547,6 +547,25 @@ export const en: Dictionary = {
     queue: 'Import queue progress',
   },
   shortcut: 'Shortcut',
+  update: {
+    title: 'Updates',
+    available: (v: string) => `Version ${v} available`,
+    hint: 'Verified and signed. Your data stays in place.',
+    install: 'Install and restart',
+    installNamed: (v: string) => `Install version ${v}`,
+    details: 'Notes',
+    later: 'Later',
+    installing: 'Downloading and checking the signature…',
+    current: (v: string) => `Installed version: ${v}`,
+    unavailable: 'Available in the desktop app.',
+    check: 'Check for updates',
+    checking: 'Checking…',
+    upToDate: 'LockIQ is up to date.',
+    error: 'Cannot check right now. Try again later.',
+    notes: 'What’s new',
+    privacy:
+      'On launch, LockIQ asks GitHub once whether a newer version exists. Nothing is installed without your consent; on Linux, installing the package asks for your password.',
+  },
   settings: {
     language: 'Language',
     languageLabel: 'Interface language',
@@ -554,7 +573,7 @@ export const en: Dictionary = {
     matches: (n: string) => `${n} matches imported`,
     data: 'Data',
     dataLocal:
-      'Everything is stored on this computer, in a local SQLite database. Nothing is sent anywhere except api.deadlock-api.com, to read your public matches.',
+      'Everything is stored on this computer, in a local SQLite database. Nothing is sent anywhere except api.deadlock-api.com, to read your public matches, and GitHub, to know whether an update exists.',
     cacheTitle: 'Clear the cache',
     cacheText:
       'Downloaded population references, rank and Steam profile. They will be downloaded again when needed; your matches stay.',

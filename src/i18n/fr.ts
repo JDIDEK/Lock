@@ -553,6 +553,25 @@ export const fr = {
     queue: 'Avancement de la file d’import',
   },
   shortcut: 'Raccourci',
+  update: {
+    title: 'Mises à jour',
+    available: (v: string) => `Version ${v} disponible`,
+    hint: 'Vérifiée et signée. Vos données restent en place.',
+    install: 'Installer et redémarrer',
+    installNamed: (v: string) => `Installer la version ${v}`,
+    details: 'Notes',
+    later: 'Plus tard',
+    installing: 'Téléchargement et vérification de la signature…',
+    current: (v: string) => `Version installée : ${v}`,
+    unavailable: 'Disponible dans l’application de bureau.',
+    check: 'Rechercher une mise à jour',
+    checking: 'Recherche en cours…',
+    upToDate: 'LockIQ est à jour.',
+    error: 'Impossible de vérifier pour l’instant. Réessayez plus tard.',
+    notes: 'Nouveautés',
+    privacy:
+      'Au lancement, LockIQ consulte GitHub une fois pour savoir si une version plus récente existe. Rien ne s’installe sans votre accord ; sous Linux, l’installation du paquet demande votre mot de passe.',
+  },
   settings: {
     language: 'Langue',
     languageLabel: 'Langue de l’interface',
@@ -560,7 +579,7 @@ export const fr = {
     matches: (n: string) => `${n} matchs importés`,
     data: 'Données',
     dataLocal:
-      'Tout est stocké sur cet ordinateur, dans une base SQLite locale. Rien n’est envoyé ailleurs que vers api.deadlock-api.com, pour lire vos matchs publics.',
+      'Tout est stocké sur cet ordinateur, dans une base SQLite locale. Rien n’est envoyé ailleurs que vers api.deadlock-api.com, pour lire vos matchs publics, et GitHub, pour savoir si une mise à jour existe.',
     cacheTitle: 'Vider le cache',
     cacheText:
       'Références de population, rang et profil Steam téléchargés. Ils seront retéléchargés au besoin ; vos matchs restent.',
