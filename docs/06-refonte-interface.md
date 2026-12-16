@@ -1,6 +1,6 @@
 # Refonte de l'interface
 
-Date : 15/12/2026. Demande de josselin : « une interface bien meilleure, au niveau de ce qui se fait de mieux (DPM.lol, etc.) ». Ordre habituel : constat, références, critique, décision. Décision résumée dans l'ADR 0007.
+Date : 15/12/2026. Demande de josselin : « une interface bien meilleure, au niveau de ce qui se fait de mieux (DPM.lol, etc.) ». Ordre habituel : constat, références, critique, décision. Décision résumée dans l'ADR 0007. Polices et couleurs remplacées le 16/12 par l'ADR 0008 (direction « Précision » : Geist et Geist Mono, palette graphite).
 
 ## 1. Constat sur l'interface actuelle
 

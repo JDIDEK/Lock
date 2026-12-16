@@ -591,7 +591,7 @@ function MatchDrawer({
             id={titleId}
             ref={heading}
             tabIndex={-1}
-            className="truncate font-display text-2xl font-semibold tracking-[-0.02em]"
+            className="truncate text-2xl font-semibold tracking-[-0.035em]"
           >
             {hero?.name ?? t.meta.unknownHero(String(row.heroId))}
           </h2>

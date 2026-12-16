@@ -152,7 +152,7 @@ function FilterBar({
   const tiers = [
     ...new Set([...(options?.tiers ?? []), ...(filter.tier === null ? [] : [filter.tier])]),
   ].sort((a, b) => a - b);
-  const select = 'mt-1 block rounded border border-border-strong bg-surface px-2 py-1.5 text-sm';
+  const select = 'field-select mt-1 block';
   const num = (v: string) => (v === '' ? null : Number(v));
   return (
     <fieldset>
