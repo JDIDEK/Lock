@@ -35,10 +35,8 @@ export function useSaved(accountId: number): Saved {
   return { entries, reload };
 }
 
-const button =
-  'rounded border border-border-strong px-3 py-1.5 text-sm transition-colors duration-150 hover:bg-surface disabled:opacity-60';
-const link =
-  'rounded text-sm text-muted underline decoration-border-strong underline-offset-4 transition-colors duration-150 hover:text-ivory hover:decoration-ivory disabled:opacity-60';
+const button = 'btn disabled:opacity-60';
+const link = 'btn disabled:opacity-60';
 
 export function SavedList({
   t,
@@ -62,7 +60,7 @@ export function SavedList({
 
   return (
     <section aria-labelledby={`${id}-title`}>
-      <h3 id={`${id}-title`} className="text-sm font-medium">
+      <h3 id={`${id}-title`} className="field-label text-ivory">
         {t.lab.files.title}
       </h3>
       {saved.entries.length === 0 ? (
@@ -174,9 +172,9 @@ export function LabToolbar({
   const fileName = () => cleanName(name) ?? t.lab.files.untitled;
 
   return (
-    <div>
+    <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
       <form
-        className="flex flex-wrap items-end gap-x-3 gap-y-2"
+        className="flex items-end gap-x-3"
         onSubmit={(e) => {
           e.preventDefault();
           void run(async () => {
@@ -191,7 +189,7 @@ export function LabToolbar({
         }}
       >
         <div>
-          <label htmlFor={`${id}-name`} className="block text-xs text-muted">
+          <label htmlFor={`${id}-name`} className="field-label">
             {t.lab.files.name}
           </label>
           <input
@@ -199,22 +197,14 @@ export function LabToolbar({
             maxLength={80}
             value={name}
             onChange={(e) => onName(e.target.value)}
-            className="mt-1 w-56 rounded border border-border-strong bg-surface px-2 py-1.5 text-sm text-ivory"
+            className="h-8 w-56 rounded-md border border-border-strong bg-surface px-2.5 text-[13px] text-ivory"
           />
         </div>
         <button type="submit" className={button} disabled={!spec}>
           {exists ? t.lab.files.replace : t.lab.files.save}
         </button>
-        <button
-          type="button"
-          className={`${button} ml-auto aria-pressed:border-jade aria-pressed:text-jade`}
-          aria-pressed={comparing}
-          onClick={onToggleCompare}
-        >
-          {comparing ? t.lab.stopCompare : t.lab.compare}
-        </button>
       </form>
-      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+      <div className="ml-auto flex flex-wrap items-center gap-2">
         <button
           type="button"
           className={link}
@@ -280,6 +270,14 @@ export function LabToolbar({
             {t.lab.files.exportCsv}
           </button>
         )}
+        <button
+          type="button"
+          className={`${button} aria-pressed:border-ivory aria-pressed:bg-raised`}
+          aria-pressed={comparing}
+          onClick={onToggleCompare}
+        >
+          {comparing ? t.lab.stopCompare : t.lab.compare}
+        </button>
       </div>
       <p role="status" className="mt-2 min-h-5 text-sm text-muted">
         {status}

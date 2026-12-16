@@ -158,7 +158,7 @@ export const en: Dictionary = {
       `${kept} matches retained out of ${pop} in the population.`,
     excludedNoLineup: (n: string) => `${n} left out: lineup unknown.`,
     noMatch: 'No match fits these conditions.',
-    winRate: 'Wins (95% CI)',
+    winRate: 'Wins',
     kda: 'KDA',
     soulsPerMin: 'Souls / min',
     openMatches: (n: string, label: string) => `Show the ${n} matches: ${label}`,
