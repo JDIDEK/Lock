@@ -21,7 +21,7 @@ export function Segmented<T extends string>({
       <span id={`${name}-label`} className="field-label mb-1.5">
         {label}
       </span>
-      <div className="flex h-9 rounded-md border border-border-strong p-0.5">
+      <div className="inline-flex h-9 rounded-md border border-border-strong p-0.5">
         {options.map((o) => (
           <label
             key={o.value}

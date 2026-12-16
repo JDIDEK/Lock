@@ -23,7 +23,7 @@ export const fr = {
     meta: 'Contre qui et avec qui vous gagnez moins, ou plus, que d’habitude.',
     lab: 'Interrogez vos parties sans écrire de code.',
     matches: 'Historique filtré et détail de chaque match.',
-    settings: 'Langue, données, export et suppression.',
+    settings: 'Langue, données locales, raccourcis et méthode.',
   },
   import: {
     welcome: 'Bienvenue dans LockIQ',
@@ -374,6 +374,7 @@ export const fr = {
     noBans: 'Aucun héros banni.',
     day: (wins: string, losses: string, others: string) =>
       `${wins} V · ${losses} D${others === '0' ? '' : ` · ${others} autres`}`,
+    others: (n: string) => `${n} autres`,
     dayLabel: (wins: string, losses: string) => `${wins} victoires, ${losses} défaites`,
     kdaRatio: (v: string) => `KDA ${v}`,
     deathless: 'sans mort',
@@ -552,6 +553,68 @@ export const fr = {
     queue: 'Avancement de la file d’import',
   },
   shortcut: 'Raccourci',
+  settings: {
+    language: 'Langue',
+    languageLabel: 'Langue de l’interface',
+    accountId: (id: string) => `Compte ${id}`,
+    matches: (n: string) => `${n} matchs importés`,
+    data: 'Données',
+    dataLocal:
+      'Tout est stocké sur cet ordinateur, dans une base SQLite locale. Rien n’est envoyé ailleurs que vers api.deadlock-api.com, pour lire vos matchs publics.',
+    cacheTitle: 'Vider le cache',
+    cacheText:
+      'Références de population, rang et profil Steam téléchargés. Ils seront retéléchargés au besoin ; vos matchs restent.',
+    cacheButton: 'Vider le cache',
+    cacheDone: 'Cache vidé.',
+    forgetTitle: 'Supprimer le profil',
+    forgetText: 'Efface le compte suivi et toutes ses données de cet ordinateur.',
+    forgetButton: 'Supprimer le profil…',
+    forgetConfirm: (id: string) =>
+      `Supprimer le compte ${id} et ses données ? Cette action est définitive.`,
+    forgetList: [
+      'les matchs importés, leurs compositions et leurs objets',
+      'les requêtes enregistrées du Data Lab',
+      'le profil Steam et le rang en cache',
+    ],
+    forgetFinal: 'Supprimer définitivement',
+    forgetBusy: 'Suppression…',
+    cancel: 'Annuler',
+    shortcuts: 'Raccourcis clavier',
+    keys: [
+      ['Ctrl 1–5', 'Vue d’ensemble, Repères, Meta, Data Lab, Matchs'],
+      ['Ctrl R', 'Synchroniser les matchs'],
+      ['Alt ← / Alt →', 'Vue précédente, vue suivante (aussi les boutons latéraux de la souris)'],
+      ['↑ ↓ Début Fin', 'Parcourir la liste des matchs, un graphique ou une infobulle'],
+      ['Entrée', 'Ouvrir le match sélectionné'],
+      ['Échap', 'Fermer le détail du match'],
+    ] as [string, string][],
+    method: 'Méthodologie',
+    methodItems: [
+      [
+        'Taux de victoire',
+        'Toujours avec son intervalle de confiance de Wilson à 95 % et le nombre de matchs. Moins de 10 matchs : la ligne est grisée et marquée « faible effectif ».',
+      ],
+      [
+        'Signal',
+        'Un écart n’est appelé Signal que s’il passe trois filtres : test corrigé pour comparaisons multiples (Benjamini-Hochberg, q < 0,10), au moins 10 matchs et un écart d’au moins 10 points. Seuls les Signaux et les faits (victoire, défaite, évolution du rang) sont en couleur.',
+      ],
+      [
+        'Meta',
+        'Vos victoires contre ou avec chaque héros, comparées à votre niveau habituel face à des joueurs de même badge, sur des références de population de l’API.',
+      ],
+      [
+        'Repères',
+        'Chaque statistique d’un match est située parmi les joueurs du même héros, du même palier et du même mois (percentile). La médiane de vos percentiles est donnée avec son intervalle.',
+      ],
+      [
+        'Comparaison du Data Lab',
+        'Écart entre deux cohortes avec l’intervalle de Newcombe, seulement si elles n’ont aucun match commun. Pas de score inventé : aucune note sur 100 ni palier S/A/B.',
+      ],
+    ] as [string, string][],
+    privacy: 'Confidentialité',
+    privacyText:
+      'LockIQ ne crée aucun compte et ne collecte rien. L’identifiant Steam saisi sert uniquement à lire vos matchs publics sur api.deadlock-api.com. Supprimer le profil efface ces données de l’ordinateur.',
+  },
 } as const;
 
 type Widen<T> = {
