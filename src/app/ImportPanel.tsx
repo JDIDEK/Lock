@@ -7,21 +7,25 @@ import { parseSteamInput } from '../domain/steam-id';
 import type { Dictionary } from '../i18n/fr';
 import type { Coverage } from '../ingest/coverage';
 import { type ImportStatus, importStatus } from '../ingest/status';
+import { Icon } from './ui/Icon';
 import type { ImportState } from './useImport';
 
 type Props = {
   t: Dictionary;
   state: ImportState;
   onImport: (accountId: number) => void;
+  onDemo?: () => void;
   onPause: () => void;
   onResume: () => void;
 };
 
-export function ImportPanel({ t, state, onImport, onPause, onResume }: Props) {
+export function ImportPanel({ t, state, onImport, onDemo, onPause, onResume }: Props) {
   if (state.status === 'unavailable')
     return <p className="mt-12 text-muted">{t.import.unavailable}</p>;
   if (state.status === 'loading') return null;
-  if (state.status === 'no-account') return <AccountForm t={t} onImport={onImport} />;
+  if (state.status === 'no-account')
+    return <AccountForm t={t} onImport={onImport} onDemo={onDemo} />;
+  if (state.isDemo) return null;
   const busy = state.activity !== null;
   const status = importStatus({
     error: state.error,
@@ -31,7 +35,7 @@ export function ImportPanel({ t, state, onImport, onPause, onResume }: Props) {
   });
   const button = 'btn disabled:opacity-60';
   return (
-    <section className="panel mt-4 px-5 py-4" aria-labelledby="coverage-title">
+    <section className="panel-subtle mt-4 px-5 py-4" aria-labelledby="coverage-title">
       <div className="flex items-center justify-between gap-6">
         <div>
           <h2 id="coverage-title" className="text-[15px] font-semibold tracking-[-0.02em]">
@@ -165,7 +169,17 @@ function CoverageList({ t, coverage: c }: { t: Dictionary; coverage: Coverage })
   );
 }
 
-function AccountForm({ t, onImport }: { t: Dictionary; onImport: (accountId: number) => void }) {
+function AccountForm({
+  t,
+  onImport,
+  onDemo,
+  compact = false,
+}: {
+  t: Dictionary;
+  onImport: (accountId: number) => void;
+  onDemo?: (() => void) | undefined;
+  compact?: boolean;
+}) {
   const inputId = useId();
   const hintId = useId();
   const [value, setValue] = useState('');
@@ -210,27 +224,40 @@ function AccountForm({ t, onImport }: { t: Dictionary; onImport: (accountId: num
 
   return (
     <section
-      className="mx-auto flex max-w-2xl flex-col items-center py-16 text-center"
-      aria-labelledby="view-title"
+      className={
+        compact
+          ? 'w-full text-left'
+          : 'mx-auto flex max-w-2xl flex-col items-center py-14 text-center'
+      }
+      aria-labelledby={compact ? undefined : 'view-title'}
     >
-      <svg viewBox="0 0 20 20" className="size-10" aria-hidden="true">
-        <rect x="2" y="8" width="16" height="10" rx="2.5" fill="var(--color-ivory)" />
-        <path d="M6 8V6a4 4 0 0 1 8 0v2" fill="none" stroke="var(--color-ivory)" strokeWidth="2" />
-        <rect x="9" y="11.5" width="2" height="3.5" rx="1" fill="var(--color-ink)" />
-      </svg>
-      <h1 id="view-title" className="mt-5 text-[32px] font-semibold tracking-[-0.04em]">
-        {t.import.welcome}
-      </h1>
-      <p className="mt-2 max-w-lg text-[15px] text-muted">{t.import.promise}</p>
-      <ul className="mt-5 flex flex-wrap justify-center gap-2 text-xs text-muted">
-        {t.import.promises.map((p) => (
-          <li key={p} className="rounded-full border border-border px-3 py-1">
-            {p}
-          </li>
-        ))}
-      </ul>
+      {!compact && (
+        <>
+          <svg viewBox="0 0 20 20" className="size-10" aria-hidden="true">
+            <rect x="2" y="8" width="16" height="10" rx="2.5" fill="var(--color-ivory)" />
+            <path
+              d="M6 8V6a4 4 0 0 1 8 0v2"
+              fill="none"
+              stroke="var(--color-ivory)"
+              strokeWidth="2"
+            />
+            <rect x="9" y="11.5" width="2" height="3.5" rx="1" fill="var(--color-ink)" />
+          </svg>
+          <h1 id="view-title" className="mt-5 text-[32px] font-semibold tracking-[-0.04em]">
+            {t.import.welcome}
+          </h1>
+          <p className="mt-2 max-w-lg text-[15px] text-muted">{t.import.promise}</p>
+          <ul className="mt-5 flex flex-wrap justify-center gap-2 text-xs text-muted">
+            {t.import.promises.map((p) => (
+              <li key={p} className="rounded-full border border-border px-3 py-1">
+                {p}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
-      <div className="mt-12 w-full text-left">
+      <div className={compact ? 'w-full' : 'mt-10 w-full text-left'}>
         {local.length > 0 && (
           <>
             <h2 className="field-label">{t.import.detected}</h2>
@@ -258,7 +285,7 @@ function AccountForm({ t, onImport }: { t: Dictionary; onImport: (accountId: num
                 </li>
               ))}
             </ul>
-            <p className="mt-8 mb-2 text-sm text-muted">{t.import.orManual}</p>
+            <p className="mt-6 mb-2 text-sm text-muted">{t.import.orManual}</p>
           </>
         )}
         <form onSubmit={submit}>
@@ -317,8 +344,69 @@ function AccountForm({ t, onImport }: { t: Dictionary; onImport: (accountId: num
             </ul>
           </div>
         )}
+        {!compact && onDemo && (
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
+            <div>
+              <p className="text-sm font-medium">{t.demo.ctaTitle}</p>
+              <p className="text-xs text-muted">{t.demo.ctaBody}</p>
+            </div>
+            <button type="button" onClick={onDemo} className="btn shrink-0">
+              <Icon name="sparkles" className="size-3.5 text-copper" />
+              {t.demo.ctaButton}
+            </button>
+          </div>
+        )}
       </div>
     </section>
+  );
+}
+
+/** Modale légère pour ajouter un second profil Steam sans effacer le premier. */
+export function AddAccountDialog({
+  open,
+  onClose,
+  t,
+  onImport,
+}: {
+  open: boolean;
+  onClose: () => void;
+  t: Dictionary;
+  onImport: (accountId: number) => void;
+}) {
+  if (!open) return null;
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t.profiles.addAccount}
+      className="fixed inset-0 z-50 flex items-start justify-center bg-ink/70 px-4 pt-[10vh]"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          onClose();
+        }
+      }}
+    >
+      <div className="view-enter w-full max-w-xl rounded-xl border border-border-strong bg-surface p-6 shadow-[0_24px_64px_rgb(0_0_0/0.65)]">
+        <header className="mb-5 flex items-center justify-between gap-4">
+          <h2 className="text-lg font-semibold tracking-[-0.02em]">{t.profiles.addAccount}</h2>
+          <button type="button" onClick={onClose} aria-label={t.matches.close} className="btn px-2">
+            <Icon name="close" className="size-3.5" />
+          </button>
+        </header>
+        <AccountForm
+          t={t}
+          compact
+          onImport={(id) => {
+            onImport(id);
+            onClose();
+          }}
+        />
+      </div>
+    </div>
   );
 }
 

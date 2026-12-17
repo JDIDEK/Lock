@@ -11,6 +11,8 @@ export interface Hero {
   name: string;
   /** Petit portrait (webp), absent pour certains héros en développement. */
   icon: string | null;
+  /** Carte verticale haute résolution (webp), pour les dossiers et en-têtes. */
+  card?: string | null;
 }
 
 /** Les assets changent avec les patchs : une relecture par semaine suffit. */
@@ -60,28 +62,33 @@ export async function cachedAsset<T>(
 const heroAsset = z.object({
   id: z.number(),
   name: z.string(),
-  images: z.object({ icon_image_small_webp: z.string().url().optional() }).optional(),
+  images: z
+    .object({
+      icon_image_small_webp: z.string().url().optional(),
+      icon_hero_card_webp: z.string().url().optional(),
+    })
+    .optional(),
 });
 
 export async function loadHeroes(db: Db, options: AssetOptions = {}): Promise<Map<number, Hero>> {
-  const heroes = await cachedAsset(
-    db,
-    '/v1/assets/heroes',
-    (list) =>
-      list.flatMap((raw) => {
-        const r = heroAsset.safeParse(raw);
-        return r.success
-          ? [
-              {
-                id: r.data.id,
-                name: r.data.name,
-                icon: r.data.images?.icon_image_small_webp ?? null,
-              },
-            ]
-          : [];
-      }),
-    options,
-  );
+  const parse = (list: unknown[]) =>
+    list.flatMap((raw) => {
+      const r = heroAsset.safeParse(raw);
+      return r.success
+        ? [
+            {
+              id: r.data.id,
+              name: r.data.name,
+              icon: r.data.images?.icon_image_small_webp ?? null,
+              card: r.data.images?.icon_hero_card_webp ?? null,
+            },
+          ]
+        : [];
+    });
+  let heroes = await cachedAsset(db, '/v1/assets/heroes', parse, options);
+  // Cache écrit avant l'ajout des cartes de héros : renouvelé une fois.
+  if (heroes.length > 0 && heroes.every((h) => h.card === undefined))
+    heroes = await cachedAsset(db, '/v1/assets/heroes', parse, { ...options, maxAgeMs: 0 });
   return new Map(heroes.map((h) => [h.id, h]));
 }
 

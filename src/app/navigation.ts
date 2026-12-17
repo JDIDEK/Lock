@@ -3,7 +3,15 @@
  * (ADR 0002). Alt+← et Alt+→ parcourent la pile comme un navigateur.
  */
 
-export const VIEWS = ['overview', 'benchmarks', 'meta', 'lab', 'matches', 'settings'] as const;
+export const VIEWS = [
+  'overview',
+  'benchmarks',
+  'meta',
+  'lab',
+  'matches',
+  'hero',
+  'settings',
+] as const;
 export type View = (typeof VIEWS)[number];
 
 /** Vues principales, accessibles par Ctrl+1 à Ctrl+5. */

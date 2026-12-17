@@ -47,17 +47,21 @@ describe('vue Matchs : données', () => {
     expect(detail.bans).toBeNull();
   });
 
-  it('composition connue : mon équipe d’abord, 6 contre 6, moi inclus', async () => {
+  it('composition connue : mon équipe d’abord, 6 contre 6, moi inclus, objets chargés', async () => {
     const db = await setup({ players: true });
     const rows = await loadMyMatches(db, ACCOUNT);
     const full = rows.find((r) => r.hasPlayers && r.gameMode === 1);
     expect(full).toBeDefined();
     if (!full) return;
     expect(full.hasItems).toBe(true);
+    expect(full.allies).toHaveLength(5);
+    expect(full.enemies).toHaveLength(6);
     const detail = await loadMatchDetail(db, full);
     expect(detail.teams.map((t) => t.length)).toEqual([6, 6]);
     expect(detail.teams[0]?.some((p) => p.accountId === ACCOUNT)).toBe(true);
     expect(detail.teams[0]?.every((p) => p.team === full.team)).toBe(true);
+    expect(detail.items.length).toBeGreaterThan(0);
+    expect(Array.isArray(detail.deaths)).toBe(true);
   });
 
   it('filtres : héros, résultat, mode', async () => {

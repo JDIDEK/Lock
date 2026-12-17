@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Dictionary } from '../i18n/fr';
 import type { Relation } from '../meta/cells';
 import { type MetaFilter, type MetaResult, NO_FILTER } from '../meta/compute';
@@ -6,15 +6,30 @@ import type { Hero } from '../meta/heroes';
 import { type MetaRow, type MetaSort, presentMeta, sortRows } from '../meta/present';
 import type { Drilldown } from './LabView';
 import { ChartTooltip } from './ui/ChartTooltip';
+import { HeroCombobox } from './ui/HeroCombobox';
 import { HeroPortrait } from './ui/HeroPortrait';
+import { Icon } from './ui/Icon';
 import { KpiTile } from './ui/Panel';
 import { Segmented } from './ui/Segmented';
 import { NeutralBadge, SignalBadge } from './ui/SignalBadge';
+import { TablePanelSkeleton } from './ui/Skeleton';
 import { type Assets, useAssets } from './useAssets';
 import type { ImportState } from './useImport';
 import { type MetaPeriod, PERIODS, useMeta } from './useMeta';
 
-type Props = { t: Dictionary; importState: ImportState; onDrill: (d: Drilldown) => void };
+export interface MetaPreset {
+  hero?: number | null;
+  relation?: Relation;
+  seq: number;
+}
+
+type Props = {
+  t: Dictionary;
+  importState: ImportState;
+  onDrill: (d: Drilldown) => void;
+  onOpenHero?: (heroId: number) => void;
+  preset?: MetaPreset | null;
+};
 
 const RELATIONS: readonly Relation[] = ['enemy', 'ally'];
 const SORTS: readonly MetaSort[] = ['prudent', 'raw', 'matches'];
@@ -36,7 +51,7 @@ interface Settings {
 let saved: Settings = { period: 90, filter: NO_FILTER, sort: 'prudent' };
 let savedRelation: Relation = 'enemy';
 
-export function MetaView({ t, importState, onDrill }: Props) {
+export function MetaView({ t, importState, onDrill, onOpenHero, preset }: Props) {
   const [relation, setRelationRaw] = useState<Relation>(savedRelation);
   const [settings, setSettingsRaw] = useState<Settings>(saved);
   const [options, setOptions] = useState<MetaResult['options'] | null>(null);
@@ -52,6 +67,15 @@ export function MetaView({ t, importState, onDrill }: Props) {
     saved = s;
     setSettingsRaw(s);
   };
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: appliqué une fois par preset entrant.
+  useEffect(() => {
+    if (!preset) return;
+    if (preset.relation) setRelation(preset.relation);
+    if (preset.hero !== undefined) {
+      setSettings({ ...saved, filter: { ...saved.filter, hero: preset.hero } });
+    }
+  }, [preset?.seq]);
 
   if (importState.status !== 'ready') {
     return (
@@ -125,6 +149,7 @@ export function MetaView({ t, importState, onDrill }: Props) {
           assets={assets}
           onOptions={setOptions}
           onDrill={onDrill}
+          onOpenHero={onOpenHero}
         />
       </div>
     </div>
@@ -172,24 +197,19 @@ function FilterBar({
             onChange({ ...settings, period: v === 'patch' ? 'patch' : (Number(v) as 30 | 90) })
           }
         />
-        <label className="field-label mb-0" htmlFor={`${id}-hero`}>
-          {t.meta.filters.hero}
-          <select
-            id={`${id}-hero`}
-            value={filter.hero ?? ''}
-            onChange={(e) =>
-              onChange({ ...settings, filter: { ...filter, hero: num(e.target.value) } })
-            }
-            className={select}
-          >
-            <option value="">{t.meta.filters.all}</option>
-            {heroes.map((h) => (
-              <option key={h} value={h}>
-                {heroName(h)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <HeroCombobox
+          label={t.meta.filters.hero}
+          value={filter.hero}
+          options={heroes.map((h) => ({
+            id: h,
+            name: heroName(h),
+            hero: assets.heroes.get(h),
+          }))}
+          allLabel={t.meta.filters.all}
+          searchPlaceholder={t.common.searchHero}
+          noResultLabel={t.common.noHeroMatch}
+          onChange={(hero) => onChange({ ...settings, filter: { ...filter, hero } })}
+        />
         <label className="field-label mb-0" htmlFor={`${id}-tier`}>
           {t.meta.filters.tier}
           <select
@@ -229,6 +249,7 @@ function MetaPanel({
   assets,
   onOptions,
   onDrill,
+  onOpenHero,
 }: {
   t: Dictionary;
   accountId: number;
@@ -239,6 +260,7 @@ function MetaPanel({
   assets: Assets;
   onOptions: (o: MetaResult['options']) => void;
   onDrill: (d: Drilldown) => void;
+  onOpenHero: ((heroId: number) => void) | undefined;
 }) {
   const [retry, setRetry] = useState(0);
   const state = useMeta(accountId, relation, dataVersion, retry, settings.period, settings.filter);
@@ -249,22 +271,16 @@ function MetaPanel({
   }, [ready, onOptions]);
 
   if (state.status === 'loading') {
-    return (
-      <p className="text-muted" role="status" aria-live="polite">
-        {state.total > 0 ? t.meta.loadingRefs(fmt(state.done), fmt(state.total)) : t.meta.loading}
-      </p>
-    );
+    const label =
+      state.total > 0 ? t.meta.loadingRefs(fmt(state.done), fmt(state.total)) : t.meta.loading;
+    return <TablePanelSkeleton label={label} rows={8} />;
   }
   if (state.status === 'no-patch') return <p className="text-muted">{t.meta.noPatch}</p>;
   if (state.status === 'error') {
     return (
-      <div role="alert">
+      <div role="alert" className="panel p-5">
         <p>{t.meta.error}</p>
-        <button
-          type="button"
-          onClick={() => setRetry((n) => n + 1)}
-          className="mt-3 rounded border border-border-strong px-3 py-1.5 text-sm transition-colors duration-150 hover:bg-surface"
-        >
+        <button type="button" onClick={() => setRetry((n) => n + 1)} className="btn mt-3">
           {t.meta.retry}
         </button>
       </div>
@@ -308,6 +324,7 @@ function MetaPanel({
           source: 'meta',
         })
       }
+      onOpenHero={onOpenHero}
     />
   );
 }
@@ -322,6 +339,7 @@ export function MetaTable({
   sort,
   rowLabel,
   onDrill,
+  onOpenHero,
 }: {
   t: Dictionary;
   relation: Relation;
@@ -332,13 +350,20 @@ export function MetaTable({
   sort: MetaSort;
   rowLabel: (row: MetaRow) => string;
   onDrill: (row: MetaRow) => void;
+  onOpenHero?: ((heroId: number) => void) | undefined;
 }) {
+  const [search, setSearch] = useState('');
+  const table = useMemo(() => presentMeta(result), [result]);
+  const sortedRows = useMemo(() => sortRows(table.rows, sort), [table.rows, sort]);
+  const heroName = (h: number) => heroes.get(h)?.name ?? t.meta.unknownHero(String(h));
+  const q = search.trim().toLowerCase();
+  const rows = q
+    ? sortedRows.filter((r) => heroName(r.hero).toLowerCase().includes(q))
+    : sortedRows;
+
   if (result.groups.length === 0)
     return <p className="text-muted">{t.meta.noMatches(span, filtered)}</p>;
-  const table = presentMeta(result);
-  const rows = sortRows(table.rows, sort);
   const signals = table.rows.filter((r) => r.signal);
-  const heroName = (h: number) => heroes.get(h)?.name ?? t.meta.unknownHero(String(h));
 
   return (
     <>
@@ -392,10 +417,25 @@ export function MetaTable({
       </section>
 
       <section aria-label={t.meta.caption[relation]} className="panel p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted">{t.meta.caption[relation]}</p>
+          <div className="relative">
+            <Icon
+              name="search"
+              className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted"
+            />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t.common.searchHero}
+              aria-label={t.common.searchHero}
+              className="h-8 w-52 rounded-md border border-border-strong bg-ink/70 pr-2.5 pl-8 text-[13px] text-ivory placeholder:text-muted"
+            />
+          </div>
+        </div>
         <table className="w-full border-collapse text-left text-[13px]">
-          <caption className="pb-3 text-left text-sm text-muted">
-            {t.meta.caption[relation]}
-          </caption>
+          <caption className="sr-only">{t.meta.caption[relation]}</caption>
           <thead className="sticky top-0 z-[1] bg-surface text-muted">
             <tr className="border-b border-border">
               <th scope="col" className="py-2 pr-4 font-normal">
@@ -434,13 +474,15 @@ export function MetaTable({
                 axis={table.axis}
                 label={rowLabel(row)}
                 onDrill={() => onDrill(row)}
+                onOpenHero={onOpenHero ? () => onOpenHero(row.hero) : undefined}
               />
             ))}
           </tbody>
         </table>
+        {rows.length === 0 && <p className="py-6 text-sm text-muted">{t.common.noHeroMatch}</p>}
         <p className="mt-3 text-xs text-muted">{t.meta.legend}</p>
       </section>
-      <details className="panel px-5 py-3 text-sm text-muted">
+      <details className="panel-subtle px-5 py-3 text-sm text-muted">
         <summary className="cursor-pointer hover:text-ivory">{t.meta.methodTitle}</summary>
         <div className="mt-3 max-w-3xl space-y-2">
           <p>
@@ -461,6 +503,7 @@ function Row({
   axis,
   label,
   onDrill,
+  onOpenHero,
 }: {
   t: Dictionary;
   row: MetaRow;
@@ -468,9 +511,11 @@ function Row({
   axis: number;
   label: string;
   onDrill: () => void;
+  onOpenHero?: (() => void) | undefined;
 }) {
   const tone = row.signal ? (row.delta > 0 ? 'text-jade' : 'text-rose') : '';
   const [tip, setTip] = useState(false);
+  const name = hero?.name ?? t.meta.unknownHero(String(row.hero));
   return (
     <tr
       className={`border-b border-border-subtle hover:bg-raised/40 ${row.few ? 'text-muted' : ''}`}
@@ -479,9 +524,17 @@ function Row({
         <span className="flex items-center gap-3">
           <HeroPortrait hero={hero} />
           <span className="leading-tight">
-            <span className="block font-medium">
-              {hero?.name ?? t.meta.unknownHero(String(row.hero))}
-            </span>
+            {onOpenHero ? (
+              <button
+                type="button"
+                onClick={onOpenHero}
+                className="block font-medium text-left hover:underline"
+              >
+                {name}
+              </button>
+            ) : (
+              <span className="block font-medium">{name}</span>
+            )}
             {row.signal ? (
               <SignalBadge up={row.delta > 0}>{t.meta.signal}</SignalBadge>
             ) : row.few ? (

@@ -1,12 +1,22 @@
-// État de l'import pour l'interface : compte suivi, couverture et activité.
-// La base est lue depuis le fil principal ; l'import tourne dans le worker.
+// État de l'import pour l'interface : multi-profils, compte actif, couverture,
+// activité du worker et mode démo (cahier §3.3, §5.1).
 import { isTauri } from '@tauri-apps/api/core';
 import { asc } from 'drizzle-orm';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createDb, type Db, tauriDriver } from '../db/client';
 import { account } from '../db/schema';
+import { DEMO_ACCOUNT_ID, seedDemoAccount } from '../demo/seed';
 import { type Coverage, getCoverage } from '../ingest/coverage';
 import { type ImportEvent, type Importer, startImporter } from '../ingest/importer';
+import { resetAssetCaches } from './useAssets';
+
+export interface AccountSummary {
+  accountId: number;
+  personaName: string | null;
+  avatarUrl: string | null;
+  addedAt: number;
+  isDemo: boolean;
+}
 
 export type ImportState =
   | { status: 'unavailable' } // hors de l'application de bureau
@@ -15,6 +25,8 @@ export type ImportState =
   | {
       status: 'ready';
       accountId: number;
+      isDemo: boolean;
+      accounts: AccountSummary[];
       coverage: Coverage;
       activity: string | null;
       error: string | null;
@@ -22,7 +34,14 @@ export type ImportState =
       paused: boolean;
     };
 
+const ACTIVE_KEY = 'lockiq:active-account';
+
 let shared: Promise<{ db: Db; importer: Importer }> | null = null;
+let demoActive = false;
+
+export function isDemoMode(): boolean {
+  return demoActive;
+}
 
 /** Une seule base et un seul worker pour toute l'application. */
 function connect() {
@@ -38,11 +57,50 @@ export async function appDb(): Promise<Db> {
   return (await connect()).db;
 }
 
-/** Compte suivi : le premier ajouté (un seul profil pour l'instant). */
-async function trackedAccount(): Promise<number | null> {
+function readStoredAccount(): number | null {
+  try {
+    const raw = localStorage.getItem(ACTIVE_KEY);
+    const n = raw ? Number(raw) : Number.NaN;
+    return Number.isInteger(n) && n > 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredAccount(id: number | null): void {
+  try {
+    if (id === null) localStorage.removeItem(ACTIVE_KEY);
+    else localStorage.setItem(ACTIVE_KEY, String(id));
+  } catch {
+    // Stockage local indisponible
+  }
+}
+
+async function listAccounts(): Promise<AccountSummary[]> {
   const { db } = await connect();
-  const first = await db.select().from(account).orderBy(asc(account.addedAt)).limit(1).get();
-  return first?.accountId ?? null;
+  const rows = await db.select().from(account).orderBy(asc(account.addedAt)).all();
+  return rows.map((r) => ({
+    accountId: r.accountId,
+    personaName: r.personaName,
+    avatarUrl: r.avatarUrl,
+    addedAt: r.addedAt,
+    isDemo: r.accountId === DEMO_ACCOUNT_ID,
+  }));
+}
+
+/** Résout le compte actif : celui mémorisé s'il existe encore, sinon le premier compte réel. */
+async function resolveAccount(preferred?: number | null): Promise<{
+  active: number | null;
+  accounts: AccountSummary[];
+}> {
+  const accounts = await listAccounts();
+  if (accounts.length === 0) return { active: null, accounts };
+  const target = preferred ?? readStoredAccount();
+  if (target !== null && accounts.some((a) => a.accountId === target)) {
+    return { active: target, accounts };
+  }
+  const firstReal = accounts.find((a) => !a.isDemo) ?? accounts[0];
+  return { active: firstReal?.accountId ?? null, accounts };
 }
 
 /** Tâche en cours à afficher ; `undefined` = inchangée. */
@@ -65,36 +123,46 @@ export function useImport() {
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestActivity = useRef<string | null>(null);
   const paused = useRef(false);
+  const activeRef = useRef<number | null>(readStoredAccount());
 
-  const refresh = useCallback(async (activity?: string | null, error?: string | null) => {
-    const { db } = await connect();
-    const accountId = await trackedAccount();
-    if (accountId === null) {
-      setState({ status: 'no-account' });
-      return;
-    }
-    const coverage = await getCoverage(db, accountId);
-    setState((prev) => ({
-      status: 'ready',
-      accountId,
-      coverage,
-      activity: activity !== undefined ? activity : prev.status === 'ready' ? prev.activity : null,
-      error: error !== undefined ? error : prev.status === 'ready' ? prev.error : null,
-      paused: paused.current,
-    }));
-  }, []);
+  const refresh = useCallback(
+    async (activity?: string | null, error?: string | null, preferred?: number | null) => {
+      const { db } = await connect();
+      const { active, accounts } = await resolveAccount(preferred ?? activeRef.current);
+      if (active === null) {
+        activeRef.current = null;
+        demoActive = false;
+        writeStoredAccount(null);
+        setState({ status: 'no-account' });
+        return;
+      }
+      activeRef.current = active;
+      demoActive = active === DEMO_ACCOUNT_ID;
+      writeStoredAccount(active);
+      const coverage = await getCoverage(db, active);
+      setState((prev) => ({
+        status: 'ready',
+        accountId: active,
+        isDemo: active === DEMO_ACCOUNT_ID,
+        accounts,
+        coverage,
+        activity:
+          activity !== undefined ? activity : prev.status === 'ready' ? prev.activity : null,
+        error: error !== undefined ? error : prev.status === 'ready' ? prev.error : null,
+        paused: paused.current,
+      }));
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!isTauri()) return;
     let unsubscribe: (() => void) | undefined;
     void connect().then(({ importer }) => {
       unsubscribe = importer.onEvent((event) => {
-        // La tâche en cours est suivie à chaque événement : un `job_started` reçu
-        // pendant l'attente du minuteur ne doit pas être perdu.
         const activity = activityOf(event);
         if (activity !== undefined) latestActivity.current = activity;
         const error = event.type === 'crashed' ? event.error : undefined;
-        // Au plus une relecture de la couverture toutes les 500 ms pendant l'import.
         if (event.type === 'paused') paused.current = true;
         if (event.type === 'forgotten') paused.current = false;
         if (
@@ -112,9 +180,9 @@ export function useImport() {
         }
       });
       void refresh();
-      // Au lancement : reprise de la file et synchro incrémentale du compte suivi (F04, F07).
-      void trackedAccount().then((accountId) => {
-        if (accountId !== null) importer.importAccount(accountId);
+      // Au lancement : reprise de la file et synchro incrémentale du compte actif (jamais pour la démo).
+      void resolveAccount(activeRef.current).then(({ active }) => {
+        if (active !== null && active !== DEMO_ACCOUNT_ID) importer.importAccount(active);
       });
     });
     return () => unsubscribe?.();
@@ -124,16 +192,39 @@ export function useImport() {
     async (accountId: number) => {
       const { importer } = await connect();
       paused.current = false;
+      activeRef.current = accountId;
+      writeStoredAccount(accountId);
       importer.importAccount(accountId);
       setState((prev) =>
         prev.status === 'ready'
-          ? { ...prev, activity: 'history', paused: false, error: null }
+          ? { ...prev, accountId, isDemo: false, activity: 'history', paused: false, error: null }
           : { status: 'loading' },
       );
-      setTimeout(() => void refresh('history'), 300);
+      setTimeout(() => void refresh('history', null, accountId), 300);
     },
     [refresh],
   );
+
+  /** Bascule instantanément vers un autre profil déjà importé (cahier §3.3). */
+  const selectAccount = useCallback(
+    async (accountId: number) => {
+      activeRef.current = accountId;
+      writeStoredAccount(accountId);
+      await refresh(null, null, accountId);
+    },
+    [refresh],
+  );
+
+  /** Démarre le mode démo sur données fictives locales. */
+  const startDemo = useCallback(async () => {
+    const { db } = await connect();
+    setState({ status: 'loading' });
+    await seedDemoAccount(db);
+    resetAssetCaches();
+    activeRef.current = DEMO_ACCOUNT_ID;
+    writeStoredAccount(DEMO_ACCOUNT_ID);
+    await refresh(null, null, DEMO_ACCOUNT_ID);
+  }, [refresh]);
 
   /** Pause après la tâche en cours ; l'état passe à « en pause » quand le worker confirme. */
   const pause = useCallback(async () => {
@@ -146,10 +237,15 @@ export function useImport() {
     void refresh();
   }, [refresh]);
 
-  /** Supprime le profil suivi et ses données ; l'accueil revient une fois fait. */
+  /** Supprime un profil et ses données ; bascule vers un autre profil ou l'accueil. */
   const forget = useCallback(async (accountId: number) => {
+    if (activeRef.current === accountId) {
+      activeRef.current = null;
+      writeStoredAccount(null);
+    }
+    if (accountId === DEMO_ACCOUNT_ID) resetAssetCaches();
     (await connect()).importer.forget(accountId);
   }, []);
 
-  return { state, importAccount, pause, resume, forget };
+  return { state, importAccount, selectAccount, startDemo, pause, resume, forget };
 }

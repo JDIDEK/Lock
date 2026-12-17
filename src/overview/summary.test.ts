@@ -4,6 +4,7 @@ import type { MatchRow } from '../matches/data';
 import { recentDecided } from './summary';
 
 const row = (p: Partial<MatchRow>): MatchRow => ({
+  accountId: 1,
   matchId: 1,
   startTime: 0,
   heroId: 1,
@@ -21,6 +22,12 @@ const row = (p: Partial<MatchRow>): MatchRow => ({
   bansKnown: true,
   hasItems: true,
   hasDetail: true,
+  denies: 0,
+  heroLevel: null,
+  rankedDelta: null,
+  usedDemotionProtection: null,
+  allies: [],
+  enemies: [],
   ...p,
 });
 

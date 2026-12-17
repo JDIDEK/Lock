@@ -1,10 +1,12 @@
 // Vue d'ensemble (F05, docs/06 §5) : niveau, chiffres clés, héros principaux et
 // derniers résultats. Mêmes définitions et même code que le Lab.
 import { useEffect, useMemo, useState } from 'react';
+import type { Metric } from '../benchmarks/metrics';
 import type { Dictionary } from '../i18n/fr';
 import { profileSpec } from '../lab/profile';
 import { type LabRow, runQuery } from '../lab/run';
 import type { MatchRow } from '../matches/data';
+import type { Relation } from '../meta/cells';
 import { badgeLabel } from '../meta/heroes';
 import {
   divisionProgress,
@@ -25,16 +27,20 @@ import type { Drilldown } from './LabView';
 import { num, pct, RateBar } from './labShared';
 import type { View } from './navigation';
 import { QuickSignals } from './QuickSignals';
+import { ActivityHeatmap } from './ui/ActivityHeatmap';
 import { GameIcon } from './ui/GameIcon';
 import { HeroPortrait } from './ui/HeroPortrait';
+import { Icon } from './ui/Icon';
 import { DeltaPill, KpiTile } from './ui/Panel';
 import { RankChart } from './ui/RankChart';
+import { OverviewSkeleton } from './ui/Skeleton';
 import { legibleColor, SURFACE } from './ui/tierColor';
-import { type Assets, useAssets } from './useAssets';
+import { type Assets, useAssets, useBigPatches } from './useAssets';
 import { appDb, type ImportState } from './useImport';
 import { useMatches } from './useMatches';
 
 type Ready = Extract<ImportState, { status: 'ready' }>;
+type RankWindow = '7' | '30' | 'all';
 
 const RECENT = 20;
 const TOP_HEROES = 6;
@@ -50,13 +56,19 @@ export function OverviewView({
   t,
   state,
   onOpenView,
+  onOpenHero,
+  onOpenBenchMetric,
+  onOpenMetaRelation,
   onDrill,
   onOpenMatch,
 }: {
   t: Dictionary;
   state: Ready;
   onOpenView: (view: View) => void;
-  /** Matchs d'un héros, dans la vue Matchs. */
+  onOpenHero?: (heroId: number) => void;
+  onOpenBenchMetric?: (metric: Metric) => void;
+  onOpenMetaRelation?: (relation: Relation, heroId: number) => void;
+  /** Matchs d'un héros ou d'un jour, dans la vue Matchs. */
   onDrill: (d: Drilldown) => void;
   /** Un match ouvert dans la vue Matchs. */
   onOpenMatch: (matchId: number) => void;
@@ -65,8 +77,10 @@ export function OverviewView({
   // Recalculé quand les données du compte changent, pas à chaque événement d'import.
   const version = `${c.matches}|${c.eligible}|${c.withPlayers}`;
   const assets = useAssets();
+  const patches = useBigPatches();
   const matches = useMatches(state.accountId, version);
   const [byHero, setByHero] = useState<{ rows: LabRow[]; overall: LabRow | null } | null>(null);
+  const [rankWindow, setRankWindow] = useState<RankWindow>('all');
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: relu quand les données changent.
   useEffect(() => {
@@ -104,7 +118,7 @@ export function OverviewView({
   }, [state.accountId, version]);
 
   const recent = useMemo(() => recentDecided(matches ?? [], RECENT), [matches]);
-  if (byHero === null || matches === null) return null; // lecture locale, quelques ms
+  if (byHero === null || matches === null) return <OverviewSkeleton label={t.meta.loading} />;
 
   const overall = byHero.overall;
   if (overall === null) return <p className="mt-8 text-muted">{t.profile.none}</p>;
@@ -114,8 +128,16 @@ export function OverviewView({
   const history = rank?.history ?? [];
   // Points de rang de la saison en cours si la reconstruction tient (docs/12), sinon des crans.
   const season = rank ? rankPoints(rank.history, rank.now?.anchor ?? null, rank.seasons) : null;
-  const curve = season?.points ?? history;
-  const scale = season ? pointsScale(season.points, season.season.subRankXp) : null;
+  const fullCurve = season?.points ?? history;
+  const nowSec = Date.now() / 1000;
+  const curve =
+    rankWindow === 'all'
+      ? fullCurve
+      : fullCurve.filter((p) => p.t >= nowSec - Number(rankWindow) * 86_400);
+  const scale =
+    season && curve.length >= 2
+      ? pointsScale(curve as (RankPoint & { points: number })[], season.season.subRankXp)
+      : null;
   const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${num(Math.abs(n))}`;
   // Affiché comme en jeu : rang et points dans la division, pas le total (docs/12 §4).
   const division = (points: number) => {
@@ -143,14 +165,13 @@ export function OverviewView({
     id === undefined ? '–' : (assets.heroes.get(id)?.name ?? t.meta.unknownHero(String(id)));
   const outcomeText = (o: RankPoint['outcome']) =>
     o === 'win' ? t.matches.outcome.win : o === 'loss' ? t.matches.outcome.loss : '';
-  const nowSec = Date.now() / 1000;
 
   return (
     <div className="@container mt-6 space-y-4">
       <div className="grid gap-4 @4xl:grid-cols-12">
         <section
           aria-labelledby="rank-title"
-          className="panel relative flex flex-col overflow-hidden p-5 @4xl:col-span-4"
+          className="panel-hero relative flex flex-col overflow-hidden p-5 @4xl:col-span-4"
         >
           {rankColor && (
             // Halo de palier (docs/09 §3) : identité de rang, décoratif.
@@ -210,12 +231,43 @@ export function OverviewView({
             </dl>
           )}
         </section>
-        <section aria-labelledby="rank-chart-title" className="panel min-w-0 p-5 @4xl:col-span-8">
-          <header className="mb-2 flex items-baseline justify-between gap-4">
-            <h2 id="rank-chart-title" className="field-label">
-              {season ? t.overview.rankHistoryPoints : t.overview.rankHistory}
-            </h2>
-            <p className="text-xs text-muted">{t.overview.rankHint}</p>
+        <section
+          aria-labelledby="rank-chart-title"
+          className="panel-hero min-w-0 p-5 @4xl:col-span-8"
+        >
+          <header className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 id="rank-chart-title" className="field-label mb-0">
+                {season ? t.overview.rankHistoryPoints : t.overview.rankHistory}
+              </h2>
+              <p className="text-xs text-muted">{t.overview.rankHint}</p>
+            </div>
+            {fullCurve.length >= 2 && (
+              <fieldset
+                aria-label={t.overview.rankZoom}
+                className="inline-flex h-7 rounded-md border border-border bg-ink/60 p-0.5"
+              >
+                {(
+                  [
+                    ['7', t.bench.daysShort('7')],
+                    ['30', t.bench.daysShort('30')],
+                    ['all', season ? t.overview.rankSeason : t.matches.filter.allModes],
+                  ] as const
+                ).map(([val, lbl]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    aria-pressed={rankWindow === val}
+                    onClick={() => setRankWindow(val)}
+                    className={`rounded px-2 text-[11px] font-medium transition-colors ${
+                      rankWindow === val ? 'bg-raised text-ivory' : 'text-muted hover:text-ivory'
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </fieldset>
+            )}
           </header>
           {curve.length >= 2 ? (
             <RankChart
@@ -225,6 +277,11 @@ export function OverviewView({
               emblem={(tier) => assets.emblems.get(tier)}
               color={lineColor}
               dateLabel={date}
+              patches={patches}
+              patchLabel={t.common.patchShort}
+              onSelect={(p) => {
+                if (p.matchId !== undefined) onOpenMatch(p.matchId);
+              }}
               label={
                 season
                   ? t.overview.rankChartPoints(
@@ -255,6 +312,9 @@ export function OverviewView({
                       </span>
                     )}
                   </p>
+                  {p.matchId !== undefined && (
+                    <p className="mt-1 text-[11px] text-faint">{t.common.clickToOpenMatch}</p>
+                  )}
                 </>
               )}
               describe={(p) =>
@@ -270,7 +330,7 @@ export function OverviewView({
               }
             />
           ) : (
-            <p className="text-sm text-muted">{t.overview.rankFew}</p>
+            <p className="py-6 text-sm text-muted">{t.overview.rankFew}</p>
           )}
         </section>
       </div>
@@ -329,6 +389,20 @@ export function OverviewView({
         benchVersion={`${c.matches}|${c.withItems}`}
         assets={assets}
         onOpen={onOpenView}
+        onOpenBenchMetric={onOpenBenchMetric}
+        onOpenMetaRelation={onOpenMetaRelation}
+      />
+
+      <ActivityHeatmap
+        t={t}
+        matches={matches}
+        onSelectDay={(cell) =>
+          onDrill({
+            ids: cell.matchIds,
+            label: date(cell.day),
+            source: 'overview',
+          })
+        }
       />
 
       <div className="grid gap-4 @4xl:grid-cols-12">
@@ -340,11 +414,13 @@ export function OverviewView({
           total={byHero.rows.length}
           onOpenLab={() => onOpenView('lab')}
           onHero={(heroId) =>
-            onDrill({
-              ids: (matches ?? []).filter((m) => m.heroId === heroId).map((m) => m.matchId),
-              label: heroName(heroId),
-              source: 'overview',
-            })
+            onOpenHero
+              ? onOpenHero(heroId)
+              : onDrill({
+                  ids: (matches ?? []).filter((m) => m.heroId === heroId).map((m) => m.matchId),
+                  label: heroName(heroId),
+                  source: 'overview',
+                })
           }
         />
         <RecentForm t={t} rows={recent} assets={assets} onOpen={onOpenMatch} />
@@ -455,7 +531,15 @@ function HeroTable({
                 <td className="pr-4">
                   <RateBar row={r} reference={overall.winRate} width={160} ticks />
                 </td>
-                <td className="text-right font-medium">{num(r.kda, 2)}</td>
+                <td className="text-right font-medium">
+                  <span className="inline-flex items-center justify-end gap-1.5">
+                    {num(r.kda, 2)}
+                    <Icon
+                      name="chevronRight"
+                      className="size-3.5 text-faint opacity-0 transition-opacity group-hover:opacity-100"
+                    />
+                  </span>
+                </td>
               </tr>
             );
           })}

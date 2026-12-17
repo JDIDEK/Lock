@@ -55,6 +55,9 @@ export function RankChart({
   dateLabel,
   tooltip,
   describe,
+  patches = [],
+  patchLabel = 'Patch',
+  onSelect,
 }: {
   points: readonly RankPoint[];
   scale: RankScale;
@@ -70,6 +73,11 @@ export function RankChart({
   tooltip: (p: RankPoint) => ReactNode;
   /** Même contenu en une phrase, lue au clavier. */
   describe: (p: RankPoint) => string;
+  /** Dates des gros patchs (secondes Unix) pour annoter la courbe. */
+  patches?: readonly number[];
+  patchLabel?: string;
+  /** Clic ou Entrée sur le point actif : ouvre le match correspondant. */
+  onSelect?: (p: RankPoint) => void;
 }) {
   const id = useId();
   const [ref, width] = useWidth<HTMLDivElement>();
@@ -90,6 +98,13 @@ export function RankChart({
     points.map((_, i) => x(i)),
     ords.map(y),
   );
+
+  const patchMarks: { idx: number; t: number }[] = [];
+  for (const pt of patches) {
+    if (pt <= first.t || pt >= last.t) continue;
+    const idx = points.findIndex((p) => p.t >= pt);
+    if (idx > 0) patchMarks.push({ idx, t: pt });
+  }
 
   const ink = (tier: number) => color(tier) ?? 'var(--color-ivory)';
   const lastTier = Math.floor(last.badge / 10);
@@ -112,14 +127,22 @@ export function RankChart({
           aria-valuenow={(active ?? points.length - 1) + 1}
           aria-valuetext={describe(points[active ?? points.length - 1] ?? last)}
           tabIndex={0}
-          className="rounded-md focus-visible:outline-offset-4"
+          className={`rounded-md focus-visible:outline-offset-4 ${onSelect ? 'cursor-pointer' : ''}`}
           onPointerMove={(e) => {
             const box = e.currentTarget.getBoundingClientRect();
             setActive(Math.min(points.length - 1, Math.max(0, nearest(e.clientX - box.left))));
           }}
           onPointerLeave={() => setActive(null)}
           onBlur={() => setActive(null)}
+          onClick={() => {
+            if (activePoint && onSelect) onSelect(activePoint);
+          }}
           onKeyDown={(e) => {
+            if (e.key === 'Enter' && activePoint && onSelect) {
+              e.preventDefault();
+              onSelect(activePoint);
+              return;
+            }
             const next = chartKey(e.key, active, points.length);
             if (next === null) return;
             e.preventDefault();
@@ -147,6 +170,31 @@ export function RankChart({
                 strokeDasharray="2 5"
               />
             ))}
+
+            {/* Repères verticaux des gros patchs sur la période affichée. */}
+            {patchMarks.map((pm) => {
+              const px = (x(pm.idx - 1) + x(pm.idx)) / 2;
+              return (
+                <g key={pm.t}>
+                  <line
+                    x1={px}
+                    x2={px}
+                    y1={PAD.top}
+                    y2={bottom}
+                    stroke="var(--color-copper)"
+                    strokeOpacity={0.45}
+                    strokeDasharray="3 3"
+                  />
+                  <text
+                    x={px + 3}
+                    y={PAD.top + 9}
+                    className="fill-copper font-mono text-[9px] uppercase"
+                  >
+                    {patchLabel}
+                  </text>
+                </g>
+              );
+            })}
 
             {/* Débuts de palier : pointillés à la couleur du palier, emblème en axe. */}
             {scale.lines.map(({ tier, at }) => {

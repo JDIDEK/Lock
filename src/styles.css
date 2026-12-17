@@ -117,6 +117,31 @@
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
   }
 
+  /* Panneau vedette (rang, dossier héros, radar) : relief légèrement plus présent. */
+  .panel-hero {
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.025) 0%, transparent 48%), var(--color-surface);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.07),
+      0 10px 30px rgb(0 0 0 / 0.22);
+  }
+
+  /* Panneau secondaire en retrait (méthode, notes, couverture). */
+  .panel-subtle {
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 12px;
+    background: rgb(18 20 24 / 0.55);
+  }
+
+  /* Squelette de chargement à la forme du contenu final (cahier §2.2). */
+  .skeleton {
+    border-radius: 6px;
+    background: var(--color-raised);
+    animation: skeleton-pulse 1.5s ease-in-out infinite;
+  }
+
   /* Touche de raccourci. */
   .kbd {
     display: inline-flex;
@@ -140,6 +165,34 @@
   }
 }
 
+/* Barres de défilement sombres (WebKitGTK Linux & WebView2 Windows). */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-border-strong);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
 /* Une seule animation par zone : l'entrée du contenu d'une vue. */
 @keyframes view-in {
   from {
@@ -148,12 +201,23 @@
   }
 }
 
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
 .view-enter {
   animation: view-in 160ms var(--ease-out-expo);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .view-enter {
+  .view-enter,
+  .skeleton {
     animation: none;
   }
 }

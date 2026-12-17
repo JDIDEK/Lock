@@ -5,10 +5,11 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { Locale } from '../i18n';
 import type { Dictionary } from '../i18n/fr';
 import { clearRefCache } from '../ingest/forget';
+import { Icon } from './ui/Icon';
 import { Kbd } from './ui/Panel';
 import { RankBadge } from './ui/RankBadge';
 import { Segmented } from './ui/Segmented';
-import { useAssets } from './useAssets';
+import { resetAssetCaches, useAssets } from './useAssets';
 import { appDb, type ImportState } from './useImport';
 import { usePlayer } from './usePlayer';
 import type { Updates } from './useUpdate';
@@ -22,6 +23,8 @@ export function SettingsView({
   locale,
   onLocale,
   onForget,
+  onSelectAccount,
+  onAddAccount,
 }: {
   t: Dictionary;
   state: ImportState;
@@ -29,11 +32,20 @@ export function SettingsView({
   locale: Locale;
   onLocale: (l: Locale) => void;
   onForget: (accountId: number) => void;
+  onSelectAccount?: (accountId: number) => void;
+  onAddAccount?: () => void;
 }) {
   const s = t.settings;
   return (
     <div className="mt-5 max-w-3xl space-y-4">
-      {state.status === 'ready' && <Profile t={t} state={state} />}
+      {state.status === 'ready' && (
+        <Profile
+          t={t}
+          state={state}
+          onSelectAccount={onSelectAccount}
+          onAddAccount={onAddAccount}
+        />
+      )}
 
       <section className="panel px-5 py-4" aria-labelledby="settings-lang">
         <h2 id="settings-lang" className="text-[15px] font-medium">
@@ -99,35 +111,78 @@ export function SettingsView({
 function Profile({
   t,
   state,
+  onSelectAccount,
+  onAddAccount,
 }: {
   t: Dictionary;
   state: Extract<ImportState, { status: 'ready' }>;
+  onSelectAccount?: ((accountId: number) => void) | undefined;
+  onAddAccount?: (() => void) | undefined;
 }) {
   const player = usePlayer(state);
   const assets = useAssets();
   const name = player?.profile?.name || String(state.accountId);
   return (
-    <section className="panel flex items-center gap-4 px-5 py-4" aria-labelledby="settings-profile">
-      {player?.profile?.avatar ? (
-        <img src={player.profile.avatar} alt="" className="size-14 rounded-lg" />
-      ) : (
-        <span
-          aria-hidden="true"
-          className="grid size-14 place-items-center rounded-lg bg-raised text-xl font-semibold"
-        >
-          {name.slice(0, 1).toUpperCase()}
-        </span>
-      )}
-      <div className="min-w-0 flex-1">
-        <h2 id="settings-profile" className="truncate text-lg font-semibold">
-          {name}
-        </h2>
-        <p className="mt-0.5 flex flex-wrap items-center gap-x-4 text-[13px] text-muted">
-          <RankBadge badge={player?.rank?.badge ?? null} assets={assets} size="sm" withName />
-          <span>{t.settings.accountId(String(state.accountId))}</span>
-          <span>{t.settings.matches(num(state.coverage.matches))}</span>
-        </p>
+    <section className="panel px-5 py-4" aria-labelledby="settings-profile">
+      <div className="flex flex-wrap items-center gap-4">
+        {player?.profile?.avatar ? (
+          <img src={player.profile.avatar} alt="" className="size-14 rounded-lg" />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="grid size-14 place-items-center rounded-lg bg-raised text-xl font-semibold"
+          >
+            {name.slice(0, 1).toUpperCase()}
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <h2 id="settings-profile" className="truncate text-lg font-semibold">
+            {name}
+          </h2>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-4 text-[13px] text-muted">
+            <RankBadge badge={player?.rank?.badge ?? null} assets={assets} size="sm" withName />
+            <span>{t.settings.accountId(String(state.accountId))}</span>
+            <span>{t.settings.matches(num(state.coverage.matches))}</span>
+          </p>
+        </div>
+        {onAddAccount && (
+          <button type="button" onClick={onAddAccount} className="btn shrink-0">
+            <Icon name="plus" className="size-3.5" />
+            {t.profiles.addAccount}
+          </button>
+        )}
       </div>
+      {state.accounts.length > 1 && onSelectAccount && (
+        <div className="mt-4 border-t border-border-subtle pt-4">
+          <p className="field-label">{t.profiles.switchTitle}</p>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {state.accounts.map((acc) => {
+              const active = acc.accountId === state.accountId;
+              return (
+                <li key={acc.accountId}>
+                  <button
+                    type="button"
+                    onClick={() => onSelectAccount(acc.accountId)}
+                    aria-pressed={active}
+                    className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[13px] transition-colors ${
+                      active
+                        ? 'border-jade/60 bg-raised font-medium text-ivory'
+                        : 'border-border bg-ink/50 text-muted hover:bg-raised hover:text-ivory'
+                    }`}
+                  >
+                    <span>{acc.personaName ?? String(acc.accountId)}</span>
+                    {acc.isDemo && (
+                      <span className="rounded bg-copper/15 px-1.5 py-0.5 font-mono text-[10px] text-copper">
+                        {t.demo.badge}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }
@@ -179,6 +234,7 @@ function Data({
           onClick={async () => {
             setCache('busy');
             await clearRefCache(await appDb());
+            resetAssetCaches();
             setCache('done');
           }}
         >

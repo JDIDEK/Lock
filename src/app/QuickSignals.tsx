@@ -1,14 +1,17 @@
 // Signaux rapides de la Vue d'ensemble (docs/09 §4) : rien que les Signaux déjà
-// validés dans Repères (90 jours, tous héros) et Meta (90 jours), avec un lien vers
-// la vue qui les explique. Aucun nouveau calcul : mêmes fonctions, mêmes caches.
+// validés dans Repères (90 jours, tous héros) et Meta (90 jours), avec des liens
+// profonds vers la métrique ou la relation exacte.
 import { useEffect, useState } from 'react';
 import { loadBenchData, type MetricSummary, summarize } from '../benchmarks/compute';
+import type { Metric } from '../benchmarks/metrics';
 import type { Dictionary } from '../i18n/fr';
 import type { Relation } from '../meta/cells';
 import { NO_FILTER } from '../meta/compute';
 import { presentMeta } from '../meta/present';
 import type { View } from './navigation';
 import { HeroPortrait } from './ui/HeroPortrait';
+import { Icon } from './ui/Icon';
+import { Skeleton } from './ui/Skeleton';
 import type { Assets } from './useAssets';
 import { appDb } from './useImport';
 import { useMeta } from './useMeta';
@@ -22,6 +25,8 @@ export function QuickSignals({
   benchVersion,
   assets,
   onOpen,
+  onOpenBenchMetric,
+  onOpenMetaRelation,
 }: {
   t: Dictionary;
   accountId: number;
@@ -30,6 +35,8 @@ export function QuickSignals({
   benchVersion: string;
   assets: Assets;
   onOpen: (view: View) => void;
+  onOpenBenchMetric?: ((metric: Metric) => void) | undefined;
+  onOpenMetaRelation?: ((relation: Relation, heroId: number) => void) | undefined;
 }) {
   const bench = useBenchSignals(accountId, benchVersion);
   const enemy = useMetaSignals(accountId, 'enemy', version);
@@ -53,9 +60,15 @@ export function QuickSignals({
         <p className="text-xs text-muted">{t.overview.signalsScope(String(DAYS))}</p>
       </header>
       {loading && strong.length + weak.length + meta.length === 0 ? (
-        <p className="mt-3 text-sm text-muted" role="status">
-          {t.overview.signalsLoading}
-        </p>
+        <div
+          className="mt-4 grid gap-6 @3xl:grid-cols-3"
+          role="status"
+          aria-label={t.overview.signalsLoading}
+        >
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </div>
       ) : none ? (
         <p className="mt-3 max-w-2xl text-sm text-muted">{t.overview.signalsNone}</p>
       ) : (
@@ -67,16 +80,28 @@ export function QuickSignals({
             onLink={() => onOpen('benchmarks')}
           >
             {strong.map((r) => (
-              <li key={r.metric} className="flex items-baseline justify-between gap-3">
-                <span>
-                  <span aria-hidden="true" className="mr-1.5 text-jade">
-                    ▲
+              <li key={r.metric}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenBenchMetric ? onOpenBenchMetric(r.metric) : onOpen('benchmarks')
+                  }
+                  className="group flex w-full items-baseline justify-between gap-3 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-raised"
+                >
+                  <span>
+                    <span aria-hidden="true" className="mr-1.5 text-jade">
+                      ▲
+                    </span>
+                    <span className="group-hover:underline">{t.bench.metric[r.metric]}</span>
                   </span>
-                  {t.bench.metric[r.metric]}
-                </span>
-                <span className="text-muted tabular-nums">
-                  {t.overview.betterThan(String(Math.round(r.pct.median)))}
-                </span>
+                  <span className="inline-flex items-center gap-1 text-muted tabular-nums">
+                    {t.overview.betterThan(String(Math.round(r.pct.median)))}
+                    <Icon
+                      name="chevronRight"
+                      className="size-3 text-faint opacity-0 transition-opacity group-hover:opacity-100"
+                    />
+                  </span>
+                </button>
               </li>
             ))}
           </SignalGroup>
@@ -87,16 +112,28 @@ export function QuickSignals({
             onLink={() => onOpen('benchmarks')}
           >
             {weak.map((r) => (
-              <li key={r.metric} className="flex items-baseline justify-between gap-3">
-                <span>
-                  <span aria-hidden="true" className="mr-1.5 text-rose">
-                    ▼
+              <li key={r.metric}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenBenchMetric ? onOpenBenchMetric(r.metric) : onOpen('benchmarks')
+                  }
+                  className="group flex w-full items-baseline justify-between gap-3 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-raised"
+                >
+                  <span>
+                    <span aria-hidden="true" className="mr-1.5 text-rose">
+                      ▼
+                    </span>
+                    <span className="group-hover:underline">{t.bench.metric[r.metric]}</span>
                   </span>
-                  {t.bench.metric[r.metric]}
-                </span>
-                <span className="text-muted tabular-nums">
-                  {t.overview.betterThan(String(Math.round(r.pct.median)))}
-                </span>
+                  <span className="inline-flex items-center gap-1 text-muted tabular-nums">
+                    {t.overview.betterThan(String(Math.round(r.pct.median)))}
+                    <Icon
+                      name="chevronRight"
+                      className="size-3 text-faint opacity-0 transition-opacity group-hover:opacity-100"
+                    />
+                  </span>
+                </button>
               </li>
             ))}
           </SignalGroup>
@@ -109,16 +146,26 @@ export function QuickSignals({
             {meta.map((r) => {
               const hero = assets.heroes.get(r.hero);
               return (
-                <li key={`${r.relation}-${r.hero}`} className="flex items-center gap-2.5">
-                  <HeroPortrait hero={hero} size="sm" />
-                  <span className="min-w-0 flex-1 truncate">
-                    {hero?.name ?? t.meta.unknownHero(String(r.hero))}
-                    <span className="text-muted"> · {t.meta.tabs[r.relation]}</span>
-                  </span>
-                  <span className={`tabular-nums ${r.delta > 0 ? 'text-jade' : 'text-rose'}`}>
-                    <span aria-hidden="true">{r.delta > 0 ? '▲ ' : '▼ '}</span>
-                    {t.overview.points(Math.abs(Math.round(r.delta)))}
-                  </span>
+                <li key={`${r.relation}-${r.hero}`}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenMetaRelation ? onOpenMetaRelation(r.relation, r.hero) : onOpen('meta')
+                    }
+                    className="group flex w-full items-center gap-2.5 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-raised"
+                  >
+                    <HeroPortrait hero={hero} size="sm" />
+                    <span className="min-w-0 flex-1 truncate">
+                      <span className="group-hover:underline">
+                        {hero?.name ?? t.meta.unknownHero(String(r.hero))}
+                      </span>
+                      <span className="text-muted"> · {t.meta.tabs[r.relation]}</span>
+                    </span>
+                    <span className={`tabular-nums ${r.delta > 0 ? 'text-jade' : 'text-rose'}`}>
+                      <span aria-hidden="true">{r.delta > 0 ? '▲ ' : '▼ '}</span>
+                      {t.overview.points(Math.abs(Math.round(r.delta)))}
+                    </span>
+                  </button>
                 </li>
               );
             })}
@@ -148,7 +195,7 @@ function SignalGroup({
       {children.length === 0 ? (
         <p className="text-sm text-muted">{empty}</p>
       ) : (
-        <ul className="space-y-1.5 text-[13px]">{children}</ul>
+        <ul className="space-y-1 text-[13px]">{children}</ul>
       )}
       <button
         type="button"
