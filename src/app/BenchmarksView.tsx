@@ -2,7 +2,7 @@
 // héros, au même palier et le même mois. Tableau, puis deux graphes pour la
 // statistique choisie : match par match, et dans la distribution des joueurs.
 
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   type BenchData,
   type BenchPoint,
@@ -16,12 +16,19 @@ import { LEVELS } from '../benchmarks/stats';
 import type { Dictionary } from '../i18n/fr';
 import { BenchRadar, THEMES } from './BenchRadar';
 import { ChartTooltip, chartKey } from './ui/ChartTooltip';
-import { HeroPortrait } from './ui/HeroPortrait';
+import { HeroCombobox } from './ui/HeroCombobox';
 import { Segmented } from './ui/Segmented';
 import { SignalBadge } from './ui/SignalBadge';
+import { TablePanelSkeleton } from './ui/Skeleton';
 import { useWidth } from './ui/useWidth';
-import { type Assets, useAssets } from './useAssets';
+import { type Assets, useAssets, useBigPatches } from './useAssets';
 import { appDb, type ImportState } from './useImport';
+
+export interface BenchPreset {
+  hero?: number | null;
+  metric?: Metric;
+  seq: number;
+}
 
 type Ready = Extract<ImportState, { status: 'ready' }>;
 type Period = 30 | 90 | 180;
@@ -76,7 +83,17 @@ let saved: { hero: number | null; period: Period; metric: Metric } = {
   metric: 'net_worth_per_min',
 };
 
-export function BenchmarksView({ t, state }: { t: Dictionary; state: ImportState }) {
+export function BenchmarksView({
+  t,
+  state,
+  preset,
+  onOpenMatch,
+}: {
+  t: Dictionary;
+  state: ImportState;
+  preset?: BenchPreset | null;
+  onOpenMatch?: (matchId: number) => void;
+}) {
   if (state.status !== 'ready') {
     return (
       <section className="mt-12 border-t border-border pt-6" aria-label={t.empty.title}>
@@ -85,17 +102,38 @@ export function BenchmarksView({ t, state }: { t: Dictionary; state: ImportState
       </section>
     );
   }
-  return <Benchmarks t={t} state={state} />;
+  return <Benchmarks t={t} state={state} preset={preset} onOpenMatch={onOpenMatch} />;
 }
 
-function Benchmarks({ t, state }: { t: Dictionary; state: Ready }) {
+function Benchmarks({
+  t,
+  state,
+  preset,
+  onOpenMatch,
+}: {
+  t: Dictionary;
+  state: Ready;
+  preset?: BenchPreset | null | undefined;
+  onOpenMatch?: ((matchId: number) => void) | undefined;
+}) {
   const assets = useAssets();
-  const id = useId();
+  const patches = useBigPatches();
   const [settings, setSettingsRaw] = useState(saved);
   const setSettings = (s: typeof saved) => {
     saved = s;
     setSettingsRaw(s);
   };
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: appliqué une fois par preset entrant.
+  useEffect(() => {
+    if (!preset) return;
+    setSettings({
+      ...saved,
+      ...(preset.hero !== undefined ? { hero: preset.hero } : {}),
+      ...(preset.metric !== undefined ? { metric: preset.metric } : {}),
+    });
+  }, [preset?.seq]);
+
   const [load, setLoad] = useState<LoadState>({ status: 'loading', done: 0, total: 0 });
   const [retry, setRetry] = useState(0);
   const c = state.coverage;
@@ -154,30 +192,20 @@ function Benchmarks({ t, state }: { t: Dictionary; state: Ready }) {
   return (
     <div className="@container mt-5 space-y-4">
       <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
-        <label className="field-label mb-0" htmlFor={`${id}-hero`}>
-          {t.bench.hero}
-          <span className="mt-1.5 flex items-center gap-2">
-            {hero !== null && <HeroPortrait hero={assets.heroes.get(hero)} />}
-            <select
-              id={`${id}-hero`}
-              className="field-select"
-              value={hero ?? ''}
-              onChange={(e) =>
-                setSettings({
-                  ...settings,
-                  hero: e.target.value === '' ? null : Number(e.target.value),
-                })
-              }
-            >
-              <option value="">{t.bench.allHeroes}</option>
-              {heroes.map(([h, n]) => (
-                <option key={h} value={h}>
-                  {t.bench.heroOption(heroName(h), fmt(n))}
-                </option>
-              ))}
-            </select>
-          </span>
-        </label>
+        <HeroCombobox
+          label={t.bench.hero}
+          value={hero}
+          options={heroes.map(([h, n]) => ({
+            id: h,
+            name: heroName(h),
+            hero: assets.heroes.get(h),
+            count: n,
+          }))}
+          allLabel={t.bench.allHeroes}
+          searchPlaceholder={t.common.searchHero}
+          noResultLabel={t.common.noHeroMatch}
+          onChange={(next) => setSettings({ ...settings, hero: next })}
+        />
         <Segmented
           label={t.bench.period}
           value={String(settings.period) as `${Period}`}
@@ -190,9 +218,10 @@ function Benchmarks({ t, state }: { t: Dictionary; state: Ready }) {
       </div>
 
       {load.status === 'loading' ? (
-        <p className="panel p-5 text-muted" role="status" aria-live="polite">
-          {load.total > 0 ? t.bench.loading(fmt(load.done), fmt(load.total)) : t.meta.loading}
-        </p>
+        <TablePanelSkeleton
+          label={load.total > 0 ? t.bench.loading(fmt(load.done), fmt(load.total)) : t.meta.loading}
+          rows={10}
+        />
       ) : load.status === 'error' ? (
         <div role="alert" className="panel p-5">
           <p>{t.bench.error}</p>
@@ -207,7 +236,7 @@ function Benchmarks({ t, state }: { t: Dictionary; state: Ready }) {
           <div className="grid gap-4 @6xl:grid-cols-12">
             <section
               aria-labelledby="radar-title"
-              className="panel grid items-center gap-6 p-5 @3xl:grid-cols-[auto_minmax(0,1fr)] @6xl:col-span-5 @6xl:grid-cols-1"
+              className="panel-hero grid items-center gap-6 p-5 @3xl:grid-cols-[auto_minmax(0,1fr)] @6xl:col-span-5 @6xl:grid-cols-1"
             >
               <div>
                 <h2 id="radar-title" className="field-label">
@@ -248,6 +277,8 @@ function Benchmarks({ t, state }: { t: Dictionary; state: Ready }) {
             )}
             data={data}
             hero={hero}
+            patches={patches}
+            onOpenMatch={onOpenMatch}
           />
           <p className="max-w-3xl text-sm text-muted">{t.bench.method}</p>
         </>
@@ -465,6 +496,8 @@ function Detail({
   points,
   data,
   hero,
+  patches,
+  onOpenMatch,
 }: {
   t: Dictionary;
   assets: Assets;
@@ -473,6 +506,8 @@ function Detail({
   points: BenchPoint[];
   data: BenchData | null;
   hero: number | null;
+  patches: readonly number[];
+  onOpenMatch?: ((matchId: number) => void) | undefined;
 }) {
   const name = t.bench.metric[metric];
   if (points.length === 0) return null;
@@ -489,7 +524,14 @@ function Detail({
             </p>
           )}
         </header>
-        <TimeChart t={t} assets={assets} metric={metric} points={points} />
+        <TimeChart
+          t={t}
+          assets={assets}
+          metric={metric}
+          points={points}
+          patches={patches}
+          onOpenMatch={onOpenMatch}
+        />
         <p className="mt-2 text-xs text-muted">{t.bench.timeNote}</p>
       </section>
       <section aria-labelledby="dist-title" className="panel min-w-0 p-5">
@@ -533,11 +575,15 @@ function TimeChart({
   assets,
   metric,
   points,
+  patches,
+  onOpenMatch,
 }: {
   t: Dictionary;
   assets: Assets;
   metric: Metric;
   points: BenchPoint[];
+  patches: readonly number[];
+  onOpenMatch?: ((matchId: number) => void) | undefined;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
@@ -554,6 +600,19 @@ function TimeChart({
     if (v === null) return;
     d += `${d === '' ? 'M' : 'L'}${x(i)},${y(v)}`;
   });
+
+  // Repères de gros patchs tombant entre le premier et le dernier match affiché.
+  const patchMarks: { idx: number; t: number }[] = [];
+  if (sorted.length >= 2) {
+    const t0 = sorted[0]?.t ?? 0;
+    const t1 = sorted.at(-1)?.t ?? 0;
+    for (const pt of patches) {
+      if (pt <= t0 || pt >= t1) continue;
+      const idx = sorted.findIndex((p) => p.t >= pt);
+      if (idx > 0) patchMarks.push({ idx, t: pt });
+    }
+  }
+
   const name = t.bench.metric[metric];
   const describe = (p: BenchPoint) =>
     t.bench.pointText(
@@ -576,7 +635,7 @@ function TimeChart({
             sorted[active ?? sorted.length - 1] ?? (sorted[0] as BenchPoint),
           )}
           tabIndex={0}
-          className="rounded-md focus-visible:outline-offset-4"
+          className={`rounded-md focus-visible:outline-offset-4 ${onOpenMatch ? 'cursor-pointer' : ''}`}
           onPointerMove={(e) => {
             const box = e.currentTarget.getBoundingClientRect();
             const i = Math.round(
@@ -586,7 +645,15 @@ function TimeChart({
           }}
           onPointerLeave={() => setActive(null)}
           onBlur={() => setActive(null)}
+          onClick={() => {
+            if (current && onOpenMatch) onOpenMatch(current.matchId);
+          }}
           onKeyDown={(e) => {
+            if (e.key === 'Enter' && current && onOpenMatch) {
+              e.preventDefault();
+              onOpenMatch(current.matchId);
+              return;
+            }
             const next = chartKey(e.key, active, sorted.length);
             if (next === null) return;
             e.preventDefault();
@@ -614,6 +681,29 @@ function TimeChart({
                 </text>
               </g>
             ))}
+            {patchMarks.map((pm) => {
+              const px = (x(pm.idx - 1) + x(pm.idx)) / 2;
+              return (
+                <g key={pm.t}>
+                  <line
+                    x1={px}
+                    x2={px}
+                    y1={CPAD.top}
+                    y2={CH - CPAD.bottom}
+                    stroke="var(--color-copper)"
+                    strokeOpacity={0.45}
+                    strokeDasharray="3 3"
+                  />
+                  <text
+                    x={px + 3}
+                    y={CPAD.top + 9}
+                    className="fill-copper font-mono text-[9px] uppercase"
+                  >
+                    {t.common.patchShort}
+                  </text>
+                </g>
+              );
+            })}
             {sorted.map((p, i) => (
               <circle
                 key={p.matchId}
@@ -652,6 +742,9 @@ function TimeChart({
             {t.bench.betterThan(formatPct(current.pct))} ·{' '}
             {assets.heroes.get(current.hero)?.name ?? current.hero}
           </p>
+          {onOpenMatch && (
+            <p className="mt-1 text-[11px] text-faint">{t.common.clickToOpenMatch}</p>
+          )}
         </ChartTooltip>
       )}
     </div>

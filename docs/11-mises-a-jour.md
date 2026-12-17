@@ -65,3 +65,19 @@ vivent que sur son PC et dans les secrets GitHub `TAURI_SIGNING_PRIVATE_KEY` et
 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. La vérification au lancement est donc
 active ; tant que le dépôt est privé, `latest.json` répond 404 et la recherche
 échoue sans bruit (seule la section Paramètres l'indique).
+
+## Tag SemVer automatique sur merge de PR
+
+Le workflow `.github/workflows/auto-tag.yml` s'exécute à chaque PR fusionnée sur
+`main` :
+
+- Il détermine l'incrément via les labels GitHub de la PR (`skip-release` >
+  `major` > `minor` > `patch`), avec détection automatique en secours sur le
+  titre, le corps et la branche (`!:` / `BREAKING CHANGE` → `major`, `feat:` /
+  `feat/` → `minor`, sinon `patch`).
+- `scripts/auto-version.mjs` met à jour `package.json`, `src-tauri/tauri.conf.json`,
+  `src-tauri/Cargo.toml` et `src-tauri/Cargo.lock`, puis crée le commit
+  `chore(release): vX.Y.Z` et le tag annoté `vX.Y.Z`.
+- Il enchaîne directement sur `.github/workflows/release.yml` (`workflow_call`)
+  pour construire et signer les artefacts Windows et Linux en brouillon.
+

@@ -17,17 +17,20 @@ import {
   type MatchDetail,
   type MatchFilters,
   type MatchRow,
-  type Participant,
 } from '../matches/data';
 import { groupByDay } from '../matches/days';
 import { offsetsOf, scrollToShowAt, visibleRange } from '../matches/virtual';
 import { cellLabel, formatMetric, formatPct } from './BenchmarksView';
 import type { Drilldown } from './LabView';
+import { BuildTimelinePanel, DeathsAnalysisPanel, EnhancedTeamTable } from './MatchDetailPanels';
 import { GameIcon, type GameIconName } from './ui/GameIcon';
+import { HeroCombobox } from './ui/HeroCombobox';
 import { HeroPortrait } from './ui/HeroPortrait';
+import { Icon } from './ui/Icon';
 import { RankBadge } from './ui/RankBadge';
 import { Segmented } from './ui/Segmented';
-import { type Assets, useAssets } from './useAssets';
+import { TablePanelSkeleton } from './ui/Skeleton';
+import { type Assets, useAssets, useItemAssets } from './useAssets';
 import { appDb, type ImportState } from './useImport';
 import { useMatches } from './useMatches';
 
@@ -36,9 +39,11 @@ type Props = {
   importState: ImportState;
   drill: Drilldown | null;
   onClearDrill: () => void;
-  /** Match à ouvrir à l'arrivée (depuis la Vue d'ensemble), puis oublié. */
+  /** Match à ouvrir à l'arrivée (depuis la Vue d'ensemble, Repères ou Palette), puis oublié. */
   focus?: number | null;
   onFocused?: () => void;
+  /** Ouvre le dossier d'un héros depuis le tableau de scores ou l'en-tête. */
+  onOpenHero?: (heroId: number) => void;
 };
 
 const OVERSCAN = 10;
@@ -47,6 +52,8 @@ const locale = () => document.documentElement.lang || undefined;
 const num = (v: number) => v.toLocaleString(locale());
 const kda = (k: number, d: number, a: number) => `${k} / ${d} / ${a}`;
 const duration = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${num(Math.abs(n))}`;
+
 /** Année affichée seulement si ce n'est pas l'année en cours : la colonne reste étroite. */
 const dateTime = (s: number) => {
   const d = new Date(s * 1000);
@@ -93,7 +100,6 @@ const dayTitle = (s: number) => {
   });
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
-const thousands = (v: number) => `${num(Math.round(v / 100) / 10)}k`;
 
 export function MatchesView({
   t,
@@ -102,6 +108,7 @@ export function MatchesView({
   onClearDrill,
   focus = null,
   onFocused,
+  onOpenHero,
 }: Props) {
   const version = useRef('');
   if (importState.status !== 'ready') {
@@ -124,6 +131,7 @@ export function MatchesView({
       onClearDrill={onClearDrill}
       focus={focus}
       onFocused={onFocused}
+      onOpenHero={onOpenHero}
     />
   );
 }
@@ -136,6 +144,7 @@ function MatchesBody({
   onClearDrill,
   focus,
   onFocused,
+  onOpenHero,
 }: {
   t: Dictionary;
   accountId: number;
@@ -144,6 +153,7 @@ function MatchesBody({
   onClearDrill: () => void;
   focus: number | null;
   onFocused: (() => void) | undefined;
+  onOpenHero: ((heroId: number) => void) | undefined;
 }) {
   const rows = useMatches(accountId, dataVersion);
   const assets = useAssets();
@@ -159,7 +169,7 @@ function MatchesBody({
     onFocused?.();
   }, [focus, rows]);
 
-  // Depuis le Lab ou la vue Meta : exactement les matchs de la ligne, sans autre filtre.
+  // Depuis le Lab, Meta ou Vue d'ensemble : exactement les matchs de la ligne, sans autre filtre.
   const filtered = useMemo(() => {
     if (!rows) return [];
     if (drill) {
@@ -168,16 +178,14 @@ function MatchesBody({
     }
     return filterMatches(rows, filters);
   }, [rows, filters, drill]);
-  const heroesPlayed = useMemo(() => {
-    const ids = [...new Set((rows ?? []).map((r) => r.heroId))];
-    return ids.sort((a, b) =>
-      (assets.heroes.get(a)?.name ?? String(a)).localeCompare(
-        assets.heroes.get(b)?.name ?? String(b),
-      ),
-    );
-  }, [rows, assets.heroes]);
 
-  if (!rows) return null; // lecture locale : quelques dizaines de ms, pas d'indicateur (cahier §2.2)
+  const heroCounts = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const r of rows ?? []) counts.set(r.heroId, (counts.get(r.heroId) ?? 0) + 1);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  }, [rows]);
+
+  if (!rows) return <TablePanelSkeleton label={t.meta.loading} rows={10} />;
   if (rows.length === 0) return <p className="mt-10 text-muted">{t.matches.none}</p>;
 
   const close = () => {
@@ -198,7 +206,9 @@ function MatchesBody({
                   ? t.matches.fromMeta
                   : drill.source === 'overview'
                     ? t.matches.fromOverview
-                    : t.matches.fromLab}
+                    : drill.source === 'hero'
+                      ? t.matches.fromHero
+                      : t.matches.fromLab}
               </span>{' '}
               {drill.label}
             </p>
@@ -211,7 +221,7 @@ function MatchesBody({
             t={t}
             filters={filters}
             onChange={setFilters}
-            heroes={heroesPlayed}
+            heroes={heroCounts}
             assets={assets}
           />
         )}
@@ -238,6 +248,7 @@ function MatchesBody({
           accountId={accountId}
           assets={assets}
           onClose={close}
+          onOpenHero={onOpenHero}
         />
       )}
     </div>
@@ -254,32 +265,30 @@ function Filters({
   t: Dictionary;
   filters: MatchFilters;
   onChange: (f: MatchFilters) => void;
-  heroes: number[];
+  heroes: [number, number][];
   assets: Assets;
 }) {
-  const id = useId();
+  const options = useMemo(
+    () =>
+      heroes.map(([h, count]) => ({
+        id: h,
+        name: assets.heroes.get(h)?.name ?? t.meta.unknownHero(String(h)),
+        hero: assets.heroes.get(h),
+        count,
+      })),
+    [heroes, assets.heroes, t.meta],
+  );
   return (
     <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
-      <div>
-        <label htmlFor={`${id}-hero`} className="field-label">
-          {t.matches.filter.hero}
-        </label>
-        <select
-          id={`${id}-hero`}
-          className="field-select min-w-44"
-          value={filters.hero ?? ''}
-          onChange={(e) =>
-            onChange({ ...filters, hero: e.target.value === '' ? null : Number(e.target.value) })
-          }
-        >
-          <option value="">{t.matches.filter.allHeroes}</option>
-          {heroes.map((h) => (
-            <option key={h} value={h}>
-              {assets.heroes.get(h)?.name ?? t.meta.unknownHero(String(h))}
-            </option>
-          ))}
-        </select>
-      </div>
+      <HeroCombobox
+        label={t.matches.filter.hero}
+        value={filters.hero}
+        options={options}
+        allLabel={t.matches.filter.allHeroes}
+        searchPlaceholder={t.common.searchHero}
+        noResultLabel={t.common.noHeroMatch}
+        onChange={(hero) => onChange({ ...filters, hero })}
+      />
       <Segmented
         label={t.matches.filter.result}
         value={filters.result}
@@ -358,7 +367,7 @@ function MatchTable({
     if (scroller.current) scroller.current.scrollTop = 0;
   }, [rows]);
 
-  const columns = compact ? 3 : 6;
+  const columns = compact ? 3 : 7;
   const { start, end } = visibleRange(offsets, scrollTop, viewport, OVERSCAN);
   const total = offsets[offsets.length - 1] ?? 0;
 
@@ -423,17 +432,16 @@ function MatchTable({
     >
       <table className="w-full table-fixed border-collapse" aria-rowcount={items.length + 1}>
         <caption className="sr-only">{t.matches.caption}</caption>
-        {/* Fenêtre large : le héros garde une largeur fixe et la colonne du badge
-            prend le reste, pour que les chiffres restent près du portrait. */}
         <colgroup>
-          <col className={compact ? undefined : 'w-60'} />
-          <col className="w-28" />
+          <col className={compact ? undefined : 'w-52'} />
+          <col className="w-32" />
           <col className="w-32" />
           {!compact && (
             <>
-              <col className="w-32" />
+              <col className="w-28" />
+              <col className="w-24" />
               <col />
-              <col className="w-20" />
+              <col className="w-24" />
             </>
           )}
         </colgroup>
@@ -453,8 +461,11 @@ function MatchTable({
                 <th scope="col" className={`${th} text-right`}>
                   <IconLabel icon="souls" label={t.matches.col.netWorth} />
                 </th>
-                <th scope="col" className={`${th} pl-6`}>
+                <th scope="col" className={`${th} pl-4`}>
                   <IconLabel icon="ranked" label={t.matches.col.badge} />
+                </th>
+                <th scope="col" className={`${th} hidden xl:table-cell`}>
+                  {t.matches.col.lineup}
                 </th>
                 <th scope="col" className={`${th} text-right`}>
                   {t.matches.col.time}
@@ -497,6 +508,15 @@ function MatchTable({
                         {t.matches.dayLabel(num(s.wins), num(s.losses))}
                       </span>
                     </span>
+                    {s.rankedDelta !== null && s.rankedDelta !== 0 && (
+                      <span
+                        className={`ml-2 inline-flex rounded-full px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums ${
+                          s.rankedDelta > 0 ? 'bg-jade-tint text-jade' : 'bg-rose-tint text-rose'
+                        }`}
+                      >
+                        {signed(s.rankedDelta)} pts
+                      </span>
+                    )}
                   </th>
                 </tr>
               );
@@ -516,21 +536,34 @@ function MatchTable({
                   onOpen(row, e.currentTarget);
                 }}
                 onFocus={() => setActive(index)}
-                className={`h-14 cursor-pointer border-t border-border-subtle transition-colors duration-150 focus-visible:-outline-offset-2 ${
+                className={`group h-14 cursor-pointer border-t border-border-subtle transition-colors duration-150 focus-visible:-outline-offset-2 ${
                   isSelected ? 'bg-raised' : 'hover:bg-raised/60'
                 }`}
               >
                 <td className={`truncate pr-4 pl-4 ${outcomeEdge(row.outcome)}`}>
                   <span className="flex items-center gap-3">
                     <HeroPortrait hero={hero} size="row" />
-                    <span className="truncate text-[15px] font-medium">
-                      {hero?.name ?? t.meta.unknownHero(String(row.heroId))}
+                    <span className="min-w-0">
+                      <span className="block truncate text-[15px] font-medium">
+                        {hero?.name ?? t.meta.unknownHero(String(row.heroId))}
+                      </span>
                     </span>
                   </span>
                 </td>
                 <td className="pr-4 leading-tight">
-                  <span className={`block text-[13px] font-medium ${outcomeTone(row.outcome)}`}>
-                    {t.matches.outcome[row.outcome]}
+                  <span className="flex items-center gap-1.5">
+                    <span className={`text-[13px] font-medium ${outcomeTone(row.outcome)}`}>
+                      {t.matches.outcome[row.outcome]}
+                    </span>
+                    {row.rankedDelta !== null && row.rankedDelta !== 0 && (
+                      <span
+                        className={`font-mono text-[11px] tabular-nums ${
+                          row.rankedDelta > 0 ? 'text-jade' : 'text-rose'
+                        }`}
+                      >
+                        {signed(row.rankedDelta)}
+                      </span>
+                    )}
                   </span>
                   <span className="flex items-center gap-1 text-xs text-muted">
                     <GameIcon name="duration" className="size-2.5" />
@@ -560,11 +593,28 @@ function MatchTable({
                         )}
                       </span>
                     </td>
-                    <td className="pr-4 pl-6 text-[13px]">
+                    <td className="pr-4 pl-4 text-[13px]">
                       <RankBadge badge={row.averageBadge} assets={assets} />
                     </td>
+                    <td className="hidden pr-4 xl:table-cell">
+                      {row.enemies && row.enemies.length > 0 ? (
+                        <div className="flex items-center gap-1" aria-hidden="true">
+                          {row.enemies.slice(0, 6).map((hid) => (
+                            <HeroPortrait key={hid} hero={assets.heroes.get(hid)} size="sm" />
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-faint">–</span>
+                      )}
+                    </td>
                     <td className="pr-4 text-right text-[13px] text-muted">
-                      {clock(row.startTime)}
+                      <span className="inline-flex items-center justify-end gap-1.5">
+                        {clock(row.startTime)}
+                        <Icon
+                          name="chevronRight"
+                          className="size-3.5 text-faint opacity-0 transition-opacity group-hover:opacity-100"
+                        />
+                      </span>
                     </td>
                   </>
                 )}
@@ -617,25 +667,37 @@ function Spacer({ height, columns }: { height: number; columns: number }) {
   );
 }
 
+type DrawerTab = 'summary' | 'build' | 'deaths';
+const DRAWER_TABS: readonly DrawerTab[] = ['summary', 'build', 'deaths'];
+
 function MatchDrawer({
   t,
   row,
   accountId,
   assets,
   onClose,
+  onOpenHero,
 }: {
   t: Dictionary;
   row: MatchRow;
   accountId: number;
   assets: Assets;
   onClose: () => void;
+  onOpenHero: ((heroId: number) => void) | undefined;
 }) {
   const [detail, setDetail] = useState<MatchDetail | null>(null);
+  const [tab, setTab] = useState<DrawerTab>('summary');
+  const [expanded, setExpanded] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const itemCatalog = useItemAssets();
   const heading = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
+  const tabId = useId();
 
   useEffect(() => {
     let cancelled = false;
+    setTab('summary');
+    setCopied(false);
     void appDb()
       .then((db) => loadMatchDetail(db, row))
       .then((d) => {
@@ -647,6 +709,16 @@ function MatchDrawer({
     };
   }, [row]);
 
+  const copyId = async () => {
+    try {
+      await navigator.clipboard.writeText(String(row.matchId));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Presse-papiers indisponible
+    }
+  };
+
   const hero = assets.heroes.get(row.heroId);
   const available: [string, boolean][] = [
     [t.matches.data.players, row.hasPlayers],
@@ -654,6 +726,22 @@ function MatchDrawer({
     [t.matches.data.items, row.hasItems],
     [t.matches.data.detail, row.hasDetail],
   ];
+  const maxSouls = Math.max(
+    1,
+    ...(detail?.teams.flatMap((team) => team.map((p) => p.netWorth)) ?? [row.netWorth]),
+  );
+
+  const onTabKey = (e: KeyboardEvent) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const idx = DRAWER_TABS.indexOf(tab);
+    const next =
+      DRAWER_TABS[
+        (idx + (e.key === 'ArrowRight' ? 1 : DRAWER_TABS.length - 1)) % DRAWER_TABS.length
+      ] ?? 'summary';
+    setTab(next);
+    document.getElementById(`${tabId}-${next}`)?.focus();
+  };
 
   return (
     <aside
@@ -664,12 +752,22 @@ function MatchDrawer({
           onClose();
         }
       }}
-      className="view-enter fixed top-0 right-0 bottom-0 z-20 w-[27.5rem] overflow-y-auto border-l border-border bg-surface shadow-[-16px_0_40px_rgb(0_0_0/0.35)]"
+      className={`view-enter fixed top-0 right-0 bottom-0 z-20 overflow-y-auto border-l border-border bg-surface shadow-[-16px_0_40px_rgb(0_0_0/0.4)] transition-[width] duration-150 ${
+        expanded ? 'w-[min(92vw,60rem)]' : 'w-[27.5rem]'
+      }`}
     >
       <header
-        className={`border-b border-border bg-raised px-6 pt-6 pb-5 ${outcomeTop(row.outcome)}`}
+        className={`relative overflow-hidden border-b border-border bg-raised px-6 pt-6 pb-5 ${outcomeTop(row.outcome)}`}
       >
-        <div className="flex items-start gap-4">
+        {hero?.card && (
+          <img
+            src={hero.card}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-4 right-0 h-56 w-44 object-cover opacity-[0.12] [mask-image:linear-gradient(to_left,black_20%,transparent_100%)]"
+          />
+        )}
+        <div className="relative flex items-start gap-4">
           <HeroPortrait hero={hero} size="lg" />
           <div className="min-w-0 flex-1">
             <h2
@@ -678,103 +776,226 @@ function MatchDrawer({
               tabIndex={-1}
               className="truncate text-2xl font-semibold tracking-[-0.035em]"
             >
-              {hero?.name ?? t.meta.unknownHero(String(row.heroId))}
+              {onOpenHero ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenHero(row.heroId)}
+                  className="hover:underline"
+                >
+                  {hero?.name ?? t.meta.unknownHero(String(row.heroId))}
+                </button>
+              ) : (
+                (hero?.name ?? t.meta.unknownHero(String(row.heroId)))
+              )}
             </h2>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[13px]">
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
               <span
                 className={`rounded-full px-2 py-0.5 text-xs font-medium ${outcomePill(row.outcome)}`}
               >
                 {t.matches.outcome[row.outcome]}
               </span>
+              {row.rankedDelta !== null && row.rankedDelta !== 0 && (
+                <span
+                  className={`font-mono text-xs font-medium tabular-nums ${
+                    row.rankedDelta > 0 ? 'text-jade' : 'text-rose'
+                  }`}
+                >
+                  {signed(row.rankedDelta)} pts
+                </span>
+              )}
               <span className="text-muted">{dateTime(row.startTime)}</span>
             </p>
             {row.derived && <p className="text-xs text-muted">{t.matches.derived}</p>}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-keyshortcuts="Escape"
-            className="btn shrink-0"
-          >
-            {t.matches.close}
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setExpanded((v) => !v)}
+              title={expanded ? t.matches.collapseDrawer : t.matches.expandDrawer}
+              aria-label={expanded ? t.matches.collapseDrawer : t.matches.expandDrawer}
+              className="btn px-2"
+            >
+              <Icon name={expanded ? 'collapse' : 'expand'} className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-keyshortcuts="Escape"
+              className="btn shrink-0"
+            >
+              {t.matches.close}
+            </button>
+          </div>
         </div>
-        <dl className="mt-5 grid grid-cols-3 gap-2">
+        <dl className="relative mt-5 grid grid-cols-3 gap-2">
           <Stat
             label={t.matches.col.kda}
             value={kda(row.kills, row.deaths, row.assists)}
             detail={ratio(t, row)}
           />
-          <Stat label={t.matches.col.netWorth} icon="souls" value={num(row.netWorth)} />
+          <Stat
+            label={t.matches.col.netWorth}
+            icon="souls"
+            value={num(row.netWorth)}
+            detail={t.matches.perMin(
+              num(Math.round((row.netWorth * 60) / Math.max(1, row.durationS))),
+            )}
+          />
           <Stat label={t.matches.col.duration} icon="duration" value={duration(row.durationS)} />
         </dl>
       </header>
-      <div className="px-6 pb-6">
-        <MatchBenchmarks t={t} accountId={accountId} matchId={row.matchId} assets={assets} />
 
-        <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-[13px]">
-          <dt className="text-muted">{t.matches.col.badge}</dt>
-          <dd>
-            <RankBadge badge={row.averageBadge} assets={assets} size="sm" withName />
-          </dd>
-          {detail?.averageBadgeTeams.some((b) => b !== null && b > 0) && (
-            <>
-              <dt className="text-muted">{t.matches.badges}</dt>
-              <dd className="flex flex-wrap gap-x-4">
-                {detail.averageBadgeTeams.map((b, i) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: deux équipes, ordre fixe.
-                  <RankBadge key={i} badge={b} assets={assets} size="sm" withName />
-                ))}
-              </dd>
-            </>
-          )}
-          <dt className="text-muted">{t.matches.matchId}</dt>
-          <dd>{row.matchId}</dd>
-          <dt className="text-muted">{t.matches.available}</dt>
-          <dd>
-            <ul className="flex flex-wrap gap-x-3">
-              {available.map(([label, ok]) => (
-                <li key={label} className={ok ? '' : 'text-faint line-through'}>
-                  {label}
-                  <span className="sr-only"> : {ok ? t.matches.yes : t.matches.no}</span>
-                </li>
-              ))}
-            </ul>
-          </dd>
-        </dl>
+      {/* Onglets internes du tiroir : Résumé & Équipes | Build & Objets | Morts & Survie */}
+      <div
+        role="tablist"
+        aria-label={t.matches.tabsLabel}
+        className="flex gap-1 border-b border-border bg-surface px-6 pt-2"
+      >
+        {DRAWER_TABS.map((key) => {
+          const active = tab === key;
+          const badge =
+            key === 'build' && detail && detail.items.length > 0
+              ? detail.items.length
+              : key === 'deaths' && detail && detail.deaths.length > 0
+                ? detail.deaths.length
+                : null;
+          return (
+            <button
+              key={key}
+              id={`${tabId}-${key}`}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              tabIndex={active ? 0 : -1}
+              onClick={() => setTab(key)}
+              onKeyDown={onTabKey}
+              className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-[13px] transition-colors ${
+                active
+                  ? 'border-ivory font-medium text-ivory'
+                  : 'border-transparent text-muted hover:text-ivory'
+              }`}
+            >
+              <span>{t.matches.tabs[key]}</span>
+              {badge !== null && (
+                <span className="rounded bg-raised px-1.5 py-0.5 font-mono text-[10px] text-muted tabular-nums">
+                  {badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
 
-        {detail && detail.teams.length > 0 && (
+      <div className="px-6 pb-8">
+        {tab === 'summary' && (
           <>
-            <TeamTable
-              t={t}
-              title={t.matches.myTeam}
-              players={detail.teams[0] ?? []}
-              assets={assets}
-              me={row}
-            />
-            <TeamTable
-              t={t}
-              title={t.matches.enemyTeam}
-              players={detail.teams[1] ?? []}
-              assets={assets}
-              me={row}
-            />
+            <MatchBenchmarks t={t} accountId={accountId} matchId={row.matchId} assets={assets} />
+
+            <dl className="mt-4 grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-1.5 text-[13px]">
+              <dt className="text-muted">{t.matches.col.badge}</dt>
+              <dd>
+                <RankBadge badge={row.averageBadge} assets={assets} size="sm" withName />
+              </dd>
+              {detail?.averageBadgeTeams.some((b) => b !== null && b > 0) && (
+                <>
+                  <dt className="text-muted">{t.matches.badges}</dt>
+                  <dd className="flex flex-wrap gap-x-4">
+                    {detail.averageBadgeTeams.map((b, i) => (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: deux équipes, ordre fixe.
+                      <RankBadge key={i} badge={b} assets={assets} size="sm" withName />
+                    ))}
+                  </dd>
+                </>
+              )}
+              <dt className="text-muted">{t.matches.matchId}</dt>
+              <dd className="flex items-center gap-2 font-mono text-xs">
+                <span>{row.matchId}</span>
+                <button
+                  type="button"
+                  onClick={() => void copyId()}
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-muted transition-colors hover:bg-raised hover:text-ivory"
+                >
+                  <Icon
+                    name={copied ? 'check' : 'copy'}
+                    className={`size-3 ${copied ? 'text-jade' : ''}`}
+                  />
+                  {copied ? t.common.copied : t.common.copy}
+                </button>
+              </dd>
+              <dt className="text-muted">{t.matches.available}</dt>
+              <dd>
+                <ul className="flex flex-wrap gap-x-3">
+                  {available.map(([label, ok]) => (
+                    <li key={label} className={ok ? '' : 'text-faint line-through'}>
+                      {label}
+                      <span className="sr-only"> : {ok ? t.matches.yes : t.matches.no}</span>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </dl>
+
+            {detail && detail.teams.length > 0 && (
+              <div className={expanded ? 'grid gap-6 md:grid-cols-2' : undefined}>
+                <EnhancedTeamTable
+                  t={t}
+                  title={t.matches.myTeam}
+                  players={detail.teams[0] ?? []}
+                  maxSouls={maxSouls}
+                  assets={assets}
+                  me={row}
+                  expanded={expanded}
+                  onHero={onOpenHero}
+                />
+                <EnhancedTeamTable
+                  t={t}
+                  title={t.matches.enemyTeam}
+                  players={detail.teams[1] ?? []}
+                  maxSouls={maxSouls}
+                  assets={assets}
+                  me={row}
+                  expanded={expanded}
+                  onHero={onOpenHero}
+                />
+              </div>
+            )}
+            {detail && detail.teams.length === 0 && (
+              <p className="mt-6 text-[13px] text-muted">{t.matches.noPlayers}</p>
+            )}
+
+            {detail && (
+              <p className="mt-6 text-[13px] text-muted">
+                {detail.bans === null
+                  ? t.matches.bansUnknown
+                  : detail.bans.length === 0
+                    ? t.matches.noBans
+                    : t.matches.bans(
+                        detail.bans.map((b) => assets.heroes.get(b)?.name ?? String(b)).join(', '),
+                      )}
+              </p>
+            )}
           </>
         )}
-        {detail && detail.teams.length === 0 && (
-          <p className="mt-6 text-[13px] text-muted">{t.matches.noPlayers}</p>
+
+        {tab === 'build' && (
+          <BuildTimelinePanel
+            t={t}
+            row={row}
+            items={detail?.items ?? []}
+            catalog={itemCatalog}
+            expanded={expanded}
+          />
         )}
 
-        {detail && (
-          <p className="mt-6 text-[13px] text-muted">
-            {detail.bans === null
-              ? t.matches.bansUnknown
-              : detail.bans.length === 0
-                ? t.matches.noBans
-                : t.matches.bans(
-                    detail.bans.map((b) => assets.heroes.get(b)?.name ?? String(b)).join(', '),
-                  )}
-          </p>
+        {tab === 'deaths' && (
+          <DeathsAnalysisPanel
+            t={t}
+            row={row}
+            deaths={detail?.deaths ?? []}
+            teams={detail?.teams ?? []}
+            assets={assets}
+            expanded={expanded}
+          />
         )}
       </div>
     </aside>
@@ -867,66 +1088,5 @@ function Stat({
       <dd className="mt-0.5 text-lg font-semibold tracking-[-0.01em]">{value}</dd>
       {detail && <dd className="text-xs text-muted">{detail}</dd>}
     </div>
-  );
-}
-
-function TeamTable({
-  t,
-  title,
-  players,
-  assets,
-  me,
-}: {
-  t: Dictionary;
-  title: string;
-  players: Participant[];
-  assets: Assets;
-  me: MatchRow;
-}) {
-  const kills = players.reduce((s, p) => s + p.kills, 0);
-  const souls = players.reduce((s, p) => s + p.netWorth, 0);
-  return (
-    <table className="mt-6 w-full table-fixed border-collapse text-[13px]">
-      <caption className="mb-1.5 text-left">
-        <span className="font-medium">{title}</span>
-        <span className="ml-2 text-xs text-muted">
-          {t.matches.teamTotals(num(kills), thousands(souls))}
-        </span>
-      </caption>
-      <thead className="text-xs text-faint">
-        <tr>
-          <th scope="col" className="pb-1 pr-2 text-left font-normal">
-            {t.matches.col.hero}
-          </th>
-          <th scope="col" className="w-24 pb-1 pr-2 text-right font-normal">
-            {t.matches.col.kda}
-          </th>
-          <th scope="col" className="w-14 pb-1 text-right font-normal">
-            <IconLabel icon="souls" label={t.matches.col.netWorth} />
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {players.map((p) => {
-          const isMe = p.heroId === me.heroId && p.team === me.team;
-          const hero = assets.heroes.get(p.heroId);
-          return (
-            <tr key={p.playerSlot} className={`border-t border-border ${isMe ? 'bg-raised' : ''}`}>
-              <th scope="row" className="h-9 truncate pr-2 pl-1 text-left font-normal">
-                <span className="flex items-center gap-2">
-                  <HeroPortrait hero={hero} size="sm" />
-                  <span className="truncate">
-                    {hero?.name ?? t.meta.unknownHero(String(p.heroId))}
-                    {isMe && <span className="text-muted"> · {t.matches.you}</span>}
-                  </span>
-                </span>
-              </th>
-              <td className="pr-2 text-right">{kda(p.kills, p.deaths, p.assists)}</td>
-              <td className="pr-1 text-right">{thousands(p.netWorth)}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
   );
 }

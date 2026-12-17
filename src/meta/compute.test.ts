@@ -216,7 +216,14 @@ describe('loadHeroes', () => {
       calls++;
       return new Response(
         JSON.stringify([
-          { id: 1, name: 'Infernus', images: { icon_image_small_webp: 'https://a.test/i.webp' } },
+          {
+            id: 1,
+            name: 'Infernus',
+            images: {
+              icon_image_small_webp: 'https://a.test/i.webp',
+              icon_hero_card_webp: 'https://a.test/c.webp',
+            },
+          },
           { id: 2, name: 'Sans image' },
           { name: 'invalide' },
         ]),
@@ -225,8 +232,8 @@ describe('loadHeroes', () => {
     };
     const heroes = await loadHeroes(db, { now: NOW, fetch: online });
     expect([...heroes.values()]).toEqual([
-      { id: 1, name: 'Infernus', icon: 'https://a.test/i.webp' },
-      { id: 2, name: 'Sans image', icon: null },
+      { id: 1, name: 'Infernus', icon: 'https://a.test/i.webp', card: 'https://a.test/c.webp' },
+      { id: 2, name: 'Sans image', icon: null, card: null },
     ]);
     const offline = async (): Promise<Response> => {
       throw new TypeError('hors ligne');

@@ -2,10 +2,20 @@
 // par version des données, puis filtres en mémoire.
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
-import { match, matchBan, matchPlayer, myFinalStats, myMatch, type Outcome } from '../db/schema';
+import {
+  match,
+  matchBan,
+  matchPlayer,
+  myDeath,
+  myFinalStats,
+  myItem,
+  myMatch,
+  type Outcome,
+} from '../db/schema';
 import { NORMAL_GAME_MODE } from '../ingest/normalize';
 
 export interface MatchRow {
+  accountId: number;
   matchId: number;
   startTime: number;
   heroId: number;
@@ -16,6 +26,10 @@ export interface MatchRow {
   deaths: number;
   assists: number;
   netWorth: number;
+  denies: number;
+  heroLevel: number | null;
+  rankedDelta: number | null;
+  usedDemotionProtection: boolean | null;
   durationS: number;
   gameMode: number;
   averageBadge: number | null;
@@ -23,40 +37,96 @@ export interface MatchRow {
   bansKnown: boolean;
   hasItems: boolean;
   hasDetail: boolean;
+  /** Héros alliés (hors moi) et adverses pour la miniature de composition. */
+  allies?: number[];
+  enemies?: number[];
+}
+
+/** Décode `team:heroId,team:heroId,…` en listes d'alliés (hors moi) et d'adversaires. */
+function parseLineup(
+  encoded: string | null,
+  myTeam: number,
+  myHeroId: number,
+): { allies: number[]; enemies: number[] } | null {
+  if (!encoded) return null;
+  const allies: number[] = [];
+  const enemies: number[] = [];
+  let skippedSelf = false;
+  for (const part of encoded.split(',')) {
+    const [tStr, hStr] = part.split(':');
+    const t = Number(tStr);
+    const h = Number(hStr);
+    if (!Number.isFinite(t) || !Number.isFinite(h)) continue;
+    if (t === myTeam) {
+      if (!skippedSelf && h === myHeroId) {
+        skippedSelf = true;
+        continue;
+      }
+      allies.push(h);
+    } else {
+      enemies.push(h);
+    }
+  }
+  return { allies, enemies };
 }
 
 /** Mes matchs, du plus récent au plus ancien. */
 export async function loadMyMatches(db: Db, accountId: number): Promise<MatchRow[]> {
-  const rows = await db
-    .select({
-      matchId: myMatch.matchId,
-      startTime: myMatch.startTime,
-      heroId: myMatch.heroId,
-      team: myMatch.team,
-      outcome: myMatch.outcome,
-      outcomeSource: myMatch.outcomeSource,
-      kills: myMatch.kills,
-      deaths: myMatch.deaths,
-      assists: myMatch.assists,
-      netWorth: myMatch.netWorth,
-      durationS: match.durationS,
-      gameMode: match.gameMode,
-      averageBadge: match.averageBadge,
-      hasPlayers: match.hasPlayers,
-      bansKnown: match.bansKnown,
-      hasDetail: match.hasDetail,
-      hasItems: sql<number>`exists (select 1 from ${myFinalStats} where ${myFinalStats.accountId} = ${myMatch.accountId} and ${myFinalStats.matchId} = ${myMatch.matchId})`,
-    })
-    .from(myMatch)
-    .innerJoin(match, eq(match.matchId, myMatch.matchId))
-    .where(eq(myMatch.accountId, accountId))
-    .orderBy(desc(myMatch.startTime), desc(myMatch.matchId))
-    .all();
-  return rows.map(({ outcomeSource, hasItems, ...r }) => ({
-    ...r,
-    derived: outcomeSource === 'derive',
-    hasItems: Boolean(hasItems),
-  }));
+  const [rows, lineups] = await Promise.all([
+    db
+      .select({
+        accountId: myMatch.accountId,
+        matchId: myMatch.matchId,
+        startTime: myMatch.startTime,
+        heroId: myMatch.heroId,
+        team: myMatch.team,
+        outcome: myMatch.outcome,
+        outcomeSource: myMatch.outcomeSource,
+        kills: myMatch.kills,
+        deaths: myMatch.deaths,
+        assists: myMatch.assists,
+        netWorth: myMatch.netWorth,
+        denies: myMatch.denies,
+        heroLevel: myMatch.heroLevel,
+        rankedDelta: myMatch.rankedDelta,
+        usedDemotionProtection: myMatch.usedDemotionProtection,
+        durationS: match.durationS,
+        gameMode: match.gameMode,
+        averageBadge: match.averageBadge,
+        hasPlayers: match.hasPlayers,
+        bansKnown: match.bansKnown,
+        hasDetail: match.hasDetail,
+        hasItems: sql<number>`exists (select 1 from ${myFinalStats} where ${myFinalStats.accountId} = ${myMatch.accountId} and ${myFinalStats.matchId} = ${myMatch.matchId})`,
+      })
+      .from(myMatch)
+      .innerJoin(match, eq(match.matchId, myMatch.matchId))
+      .where(eq(myMatch.accountId, accountId))
+      .orderBy(desc(myMatch.startTime), desc(myMatch.matchId))
+      .all(),
+    db
+      .select({
+        matchId: matchPlayer.matchId,
+        encoded: sql<string>`group_concat(${matchPlayer.team} || ':' || ${matchPlayer.heroId})`,
+      })
+      .from(matchPlayer)
+      .innerJoin(myMatch, eq(myMatch.matchId, matchPlayer.matchId))
+      .where(eq(myMatch.accountId, accountId))
+      .groupBy(matchPlayer.matchId)
+      .all(),
+  ]);
+
+  const lineupByMatch = new Map(lineups.map((l) => [l.matchId, l.encoded]));
+  return rows.map(({ outcomeSource, hasItems, ...r }) => {
+    const lineup = r.hasPlayers
+      ? parseLineup(lineupByMatch.get(r.matchId) ?? null, r.team, r.heroId)
+      : null;
+    return {
+      ...r,
+      derived: outcomeSource === 'derive',
+      hasItems: Boolean(hasItems),
+      ...(lineup ? { allies: lineup.allies, enemies: lineup.enemies } : {}),
+    };
+  });
 }
 
 export type ResultFilter = 'all' | 'win' | 'loss' | 'other';
@@ -87,12 +157,35 @@ export interface Participant {
   accountId: number | null;
   team: number;
   heroId: number;
+  pregameHeroId: number | null;
   kills: number;
   deaths: number;
   assists: number;
   netWorth: number;
   lastHits: number;
+  denies: number;
   level: number | null;
+  assignedLane: number | null;
+}
+
+export interface MatchItemEvent {
+  seq: number;
+  itemId: number;
+  upgradeId: number;
+  gameTimeS: number;
+  soldTimeS: number | null;
+  netWorthAtBuy: number | null;
+  imbuedAbilityId: number | null;
+}
+
+export interface MatchDeathEvent {
+  seq: number;
+  gameTimeS: number;
+  killerSlot: number | null;
+  timeToKillS: number | null;
+  deathDurationS: number | null;
+  deathX: number | null;
+  deathY: number | null;
 }
 
 export interface MatchDetail {
@@ -101,22 +194,29 @@ export interface MatchDetail {
   /** `null` : bans inconnus pour ce match (jamais « aucun ban »). */
   bans: number[] | null;
   averageBadgeTeams: [number | null, number | null];
+  /** Achats, améliorations et ventes d'objets du joueur pour ce match. */
+  items: MatchItemEvent[];
+  /** Morts détaillées du joueur (temps, tueur, TTK, coordonnées). */
+  deaths: MatchDeathEvent[];
 }
 
 export async function loadMatchDetail(db: Db, row: MatchRow): Promise<MatchDetail> {
-  const [players, bans, badges] = await Promise.all([
+  const [players, bans, badges, items, deaths] = await Promise.all([
     db
       .select({
         playerSlot: matchPlayer.playerSlot,
         accountId: matchPlayer.accountId,
         team: matchPlayer.team,
         heroId: matchPlayer.heroId,
+        pregameHeroId: matchPlayer.pregameHeroId,
         kills: matchPlayer.kills,
         deaths: matchPlayer.deaths,
         assists: matchPlayer.assists,
         netWorth: matchPlayer.netWorth,
         lastHits: matchPlayer.lastHits,
+        denies: matchPlayer.denies,
         level: matchPlayer.level,
+        assignedLane: matchPlayer.assignedLane,
       })
       .from(matchPlayer)
       .where(eq(matchPlayer.matchId, row.matchId))
@@ -134,6 +234,34 @@ export async function loadMatchDetail(db: Db, row: MatchRow): Promise<MatchDetai
       .from(match)
       .where(and(eq(match.matchId, row.matchId)))
       .get(),
+    db
+      .select({
+        seq: myItem.seq,
+        itemId: myItem.itemId,
+        upgradeId: myItem.upgradeId,
+        gameTimeS: myItem.gameTimeS,
+        soldTimeS: myItem.soldTimeS,
+        netWorthAtBuy: myItem.netWorthAtBuy,
+        imbuedAbilityId: myItem.imbuedAbilityId,
+      })
+      .from(myItem)
+      .where(and(eq(myItem.accountId, row.accountId), eq(myItem.matchId, row.matchId)))
+      .orderBy(asc(myItem.gameTimeS), asc(myItem.seq))
+      .all(),
+    db
+      .select({
+        seq: myDeath.seq,
+        gameTimeS: myDeath.gameTimeS,
+        killerSlot: myDeath.killerSlot,
+        timeToKillS: myDeath.timeToKillS,
+        deathDurationS: myDeath.deathDurationS,
+        deathX: myDeath.deathX,
+        deathY: myDeath.deathY,
+      })
+      .from(myDeath)
+      .where(and(eq(myDeath.accountId, row.accountId), eq(myDeath.matchId, row.matchId)))
+      .orderBy(asc(myDeath.gameTimeS), asc(myDeath.seq))
+      .all(),
   ]);
   const mine = players.filter((p) => p.team === row.team);
   const theirs = players.filter((p) => p.team !== row.team);
@@ -141,5 +269,7 @@ export async function loadMatchDetail(db: Db, row: MatchRow): Promise<MatchDetai
     teams: players.length ? [mine, theirs] : [],
     bans: bans ? bans.map((b) => b.heroId) : null,
     averageBadgeTeams: [badges?.t0 ?? null, badges?.t1 ?? null],
+    items,
+    deaths,
   };
 }

@@ -1,13 +1,18 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
+import type { Metric } from '../benchmarks/metrics';
 import type { Locale } from '../i18n';
 import type { Dictionary } from '../i18n/fr';
 import { importStatus } from '../ingest/status';
+import type { QuerySpec } from '../lab/spec';
+import type { Relation } from '../meta/cells';
 import { METHOD_VERSION } from '../stats/core';
-import { BenchmarksView } from './BenchmarksView';
-import { ImportPanel } from './ImportPanel';
-import { type Drilldown, LabView } from './LabView';
+import { BenchmarksView, type BenchPreset } from './BenchmarksView';
+import { CommandPalette } from './CommandPalette';
+import { HeroView } from './HeroView';
+import { AddAccountDialog, ImportPanel } from './ImportPanel';
+import { type Drilldown, type LabPreset, LabView } from './LabView';
 import { MatchesView } from './MatchesView';
-import { MetaView } from './MetaView';
+import { type MetaPreset, MetaView } from './MetaView';
 import { currentView, initialNav, navReducer, PRIMARY_VIEWS, VIEWS, type View } from './navigation';
 import { OverviewView } from './OverviewView';
 import { SettingsView } from './SettingsView';
@@ -29,16 +34,32 @@ export function App({
 }: Props & { onReady?: () => void; locale?: Locale; onLocale?: (l: Locale) => void }) {
   const [nav, dispatch] = useReducer(navReducer, undefined, () => initialNav());
   const view = currentView(nav);
-  const { state: importState, importAccount, pause, resume, forget } = useImport();
+  const {
+    state: importState,
+    importAccount,
+    selectAccount,
+    startDemo,
+    pause,
+    resume,
+    forget,
+  } = useImport();
   const updates = useUpdate();
-  // Matchs ouverts depuis une ligne du Lab (F16) ; Alt+← ramène au Lab intact.
+
+  // États de navigation croisée (drilldown, match ciblé, dossier héros, presets de vues).
   const [drill, setDrill] = useState<Drilldown | null>(null);
-  // Match ouvert depuis la Vue d'ensemble (forme récente).
   const [focusMatch, setFocusMatch] = useState<number | null>(null);
+  const [heroId, setHeroId] = useState<number | null>(null);
+  const [benchPreset, setBenchPreset] = useState<BenchPreset | null>(null);
+  const [metaPreset, setMetaPreset] = useState<MetaPreset | null>(null);
+  const [labPreset, setLabPreset] = useState<LabPreset | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [addAccountOpen, setAddAccountOpen] = useState(false);
+  const presetSeq = useRef(0);
+
   // Lu par le raccourci Ctrl+R sans réabonner l'écouteur clavier à chaque état d'import.
   const sync = useRef(() => {});
   sync.current = () => {
-    if (importState.status === 'ready' && importState.activity === null)
+    if (importState.status === 'ready' && !importState.isDemo && importState.activity === null)
       void importAccount(importState.accountId);
   };
 
@@ -49,7 +70,10 @@ export function App({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'r') {
+      if (e.ctrlKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      } else if (e.ctrlKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'r') {
         // Ctrl+R synchronise (cahier §3.4) au lieu de recharger la page.
         e.preventDefault();
         sync.current();
@@ -80,6 +104,39 @@ export function App({
     };
   }, []);
 
+  const openHero = (id: number) => {
+    setHeroId(id);
+    dispatch({ type: 'go', view: 'hero' });
+  };
+  const openMatch = (matchId: number) => {
+    setDrill(null);
+    setFocusMatch(matchId);
+    dispatch({ type: 'go', view: 'matches' });
+  };
+  const openBenchmarks = (hero?: number | null, metric?: Metric) => {
+    setBenchPreset({
+      ...(hero !== undefined ? { hero } : {}),
+      ...(metric !== undefined ? { metric } : {}),
+      seq: ++presetSeq.current,
+    });
+    dispatch({ type: 'go', view: 'benchmarks' });
+  };
+  const openMeta = (hero?: number | null, relation?: Relation) => {
+    setMetaPreset({
+      ...(hero !== undefined ? { hero } : {}),
+      ...(relation !== undefined ? { relation } : {}),
+      seq: ++presetSeq.current,
+    });
+    dispatch({ type: 'go', view: 'meta' });
+  };
+  const openSavedQuery = (name: string, spec: QuerySpec) => {
+    setLabPreset({ name, spec, seq: ++presetSeq.current });
+    dispatch({ type: 'go', view: 'lab' });
+  };
+
+  const canGoBack = nav.index > 0;
+  const demoActive = importState.status === 'ready' && importState.isDemo;
+
   return (
     <div className="grid h-full grid-cols-[14.5rem_1fr]">
       <Sidebar
@@ -87,14 +144,40 @@ export function App({
         view={view}
         importState={importState}
         onSelect={(v) => dispatch({ type: 'go', view: v })}
+        onOpenPalette={() => setPaletteOpen(true)}
         onSync={() => sync.current()}
         onPause={() => void pause()}
         onResume={() => void resume()}
+        onSelectAccount={(id) => void selectAccount(id)}
+        onAddAccount={() => setAddAccountOpen(true)}
         updates={updates}
         onOpenSettings={() => dispatch({ type: 'go', view: 'settings' })}
       />
       <main className="overflow-y-auto px-8 py-5" aria-labelledby="view-title">
         <div className="mx-auto max-w-[1440px]">
+          {demoActive && (
+            <div
+              role="status"
+              className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-copper/40 bg-copper/10 px-4 py-2.5 text-[13px]"
+            >
+              <p className="flex items-center gap-2">
+                <Icon name="sparkles" className="size-4 text-copper" />
+                <span className="font-medium text-copper">{t.demo.bannerTitle}</span>
+                <span className="text-muted">{t.demo.bannerBody}</span>
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  void forget(importState.accountId);
+                  dispatch({ type: 'go', view: 'overview' });
+                }}
+                className="btn h-7 text-xs"
+              >
+                {t.demo.exit}
+              </button>
+            </div>
+          )}
+
           {view === 'overview' ? (
             <div className="view-enter">
               {importState.status !== 'no-account' && <PageHeader t={t} view="overview" />}
@@ -103,21 +186,21 @@ export function App({
                   t={t}
                   state={importState}
                   onOpenView={(v) => dispatch({ type: 'go', view: v })}
+                  onOpenHero={openHero}
+                  onOpenBenchMetric={(metric) => openBenchmarks(null, metric)}
+                  onOpenMetaRelation={(relation) => openMeta(null, relation)}
                   onDrill={(d) => {
                     setDrill(d);
                     dispatch({ type: 'go', view: 'matches' });
                   }}
-                  onOpenMatch={(id) => {
-                    setDrill(null);
-                    setFocusMatch(id);
-                    dispatch({ type: 'go', view: 'matches' });
-                  }}
+                  onOpenMatch={openMatch}
                 />
               )}
               <ImportPanel
                 t={t}
                 state={importState}
                 onImport={(id) => void importAccount(id)}
+                onDemo={() => void startDemo()}
                 onPause={() => void pause()}
                 onResume={() => void resume()}
               />
@@ -125,7 +208,12 @@ export function App({
           ) : view === 'benchmarks' ? (
             <div className="view-enter">
               <PageHeader t={t} view="benchmarks" />
-              <BenchmarksView t={t} state={importState} />
+              <BenchmarksView
+                t={t}
+                state={importState}
+                preset={benchPreset}
+                onOpenMatch={openMatch}
+              />
             </div>
           ) : view === 'meta' ? (
             <div className="view-enter">
@@ -133,6 +221,8 @@ export function App({
               <MetaView
                 t={t}
                 importState={importState}
+                preset={metaPreset}
+                onOpenHero={openHero}
                 onDrill={(d) => {
                   setDrill(d);
                   dispatch({ type: 'go', view: 'matches' });
@@ -145,6 +235,7 @@ export function App({
               <LabView
                 t={t}
                 importState={importState}
+                preset={labPreset}
                 onDrill={(d) => {
                   setDrill(d);
                   dispatch({ type: 'go', view: 'matches' });
@@ -153,7 +244,22 @@ export function App({
             </div>
           ) : view === 'matches' ? (
             <div className="view-enter">
-              <PageHeader t={t} view="matches" />
+              <PageHeader
+                t={t}
+                view="matches"
+                actions={
+                  drill && canGoBack ? (
+                    <button
+                      type="button"
+                      onClick={() => dispatch({ type: 'back' })}
+                      className="btn"
+                    >
+                      <Icon name="back" className="size-3.5" />
+                      {t.common.back}
+                    </button>
+                  ) : undefined
+                }
+              />
               <MatchesView
                 t={t}
                 importState={importState}
@@ -161,6 +267,39 @@ export function App({
                 onClearDrill={() => setDrill(null)}
                 focus={focusMatch}
                 onFocused={() => setFocusMatch(null)}
+                onOpenHero={openHero}
+              />
+            </div>
+          ) : view === 'hero' ? (
+            <div className="view-enter">
+              <PageHeader
+                t={t}
+                view="hero"
+                actions={
+                  canGoBack ? (
+                    <button
+                      type="button"
+                      onClick={() => dispatch({ type: 'back' })}
+                      className="btn"
+                    >
+                      <Icon name="back" className="size-3.5" />
+                      {t.common.back}
+                    </button>
+                  ) : undefined
+                }
+              />
+              <HeroView
+                t={t}
+                state={importState}
+                heroId={heroId}
+                onSelectHero={setHeroId}
+                onOpenBenchmarks={(id, metric) => openBenchmarks(id, metric)}
+                onOpenMeta={(id, rel) => openMeta(id, rel)}
+                onDrill={(d) => {
+                  setDrill(d);
+                  dispatch({ type: 'go', view: 'matches' });
+                }}
+                onOpenMatch={openMatch}
               />
             </div>
           ) : (
@@ -172,6 +311,8 @@ export function App({
                 updates={updates}
                 locale={locale}
                 onLocale={onLocale}
+                onSelectAccount={(id) => void selectAccount(id)}
+                onAddAccount={() => setAddAccountOpen(true)}
                 onForget={(id) => {
                   void forget(id);
                   dispatch({ type: 'go', view: 'overview' });
@@ -181,6 +322,32 @@ export function App({
           )}
         </div>
       </main>
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        t={t}
+        importState={importState}
+        locale={locale}
+        onSelectView={(v) => dispatch({ type: 'go', view: v })}
+        onOpenHero={openHero}
+        onOpenMatch={openMatch}
+        onOpenSavedQuery={openSavedQuery}
+        onSync={() => sync.current()}
+        onToggleLocale={() => onLocale(locale === 'fr' ? 'en' : 'fr')}
+        onSwitchAccount={(id) => void selectAccount(id)}
+        onAddAccount={() => setAddAccountOpen(true)}
+      />
+
+      <AddAccountDialog
+        open={addAccountOpen}
+        onClose={() => setAddAccountOpen(false)}
+        t={t}
+        onImport={(id) => {
+          void importAccount(id);
+          dispatch({ type: 'go', view: 'overview' });
+        }}
+      />
     </div>
   );
 }
@@ -191,6 +358,7 @@ const ICONS: Record<View, IconName> = {
   meta: 'meta',
   lab: 'lab',
   matches: 'matches',
+  hero: 'hero',
   settings: 'settings',
 };
 
@@ -199,18 +367,24 @@ function Sidebar({
   view,
   importState,
   onSelect,
+  onOpenPalette,
   onSync,
   onPause,
   onResume,
+  onSelectAccount,
+  onAddAccount,
   updates,
   onOpenSettings,
 }: Props & {
   view: View;
   importState: ImportState;
   onSelect: (v: View) => void;
+  onOpenPalette: () => void;
   onSync: () => void;
   onPause: () => void;
   onResume: () => void;
+  onSelectAccount: (accountId: number) => void;
+  onAddAccount: () => void;
   updates: Updates;
   onOpenSettings: () => void;
 }) {
@@ -246,19 +420,43 @@ function Sidebar({
       aria-label={t.nav.label}
       className="flex flex-col border-r border-border bg-surface px-3 py-4"
     >
-      <div className="mb-6 flex items-center gap-2.5 px-2.5">
+      <div className="mb-4 flex items-center gap-2.5 px-2.5">
         <Monogram />
         <p className="text-[15px] font-semibold tracking-[-0.035em]">{t.appName}</p>
         <span className="kbd ml-auto" title={t.nav.method}>
           {METHOD_VERSION}
         </span>
       </div>
+
+      {/* Bouton d'accès rapide à la palette Ctrl+K */}
+      <button
+        type="button"
+        onClick={onOpenPalette}
+        aria-keyshortcuts="Control+K"
+        className="mb-5 flex h-8 w-full items-center gap-2 rounded-lg border border-border bg-ink/60 px-2.5 text-left text-xs text-muted transition-colors hover:border-border-strong hover:text-ivory"
+      >
+        <Icon name="search" className="size-3.5" />
+        <span className="flex-1 truncate">{t.palette.trigger}</span>
+        <Kbd>Ctrl K</Kbd>
+      </button>
+
       <p className="field-label px-2.5">{t.nav.analysis}</p>
-      <ul className="flex flex-col gap-0.5">{VIEWS.filter((v) => v !== 'settings').map(item)}</ul>
+      <ul className="flex flex-col gap-0.5">
+        {VIEWS.filter((v) => v !== 'settings' && v !== 'hero').map(item)}
+        {importState.status === 'ready' && item('hero')}
+      </ul>
       <p className="field-label mt-auto px-2.5 pt-6">{t.nav.system}</p>
       <ul className="flex flex-col gap-0.5">{item('settings')}</ul>
       <UpdateBanner t={t} updates={updates} onDetails={onOpenSettings} />
-      <PlayerCard t={t} state={importState} onSync={onSync} onPause={onPause} onResume={onResume} />
+      <PlayerCard
+        t={t}
+        state={importState}
+        onSync={onSync}
+        onPause={onPause}
+        onResume={onResume}
+        onSelectAccount={onSelectAccount}
+        onAddAccount={onAddAccount}
+      />
     </nav>
   );
 }
@@ -323,8 +521,8 @@ function Monogram() {
 }
 
 /**
- * Compte suivi et synchronisation, visibles depuis toutes les vues : avatar,
- * nom, rang actuel, état de la file et actions (Ctrl+R, pause).
+ * Compte suivi, bascule multi-profils et synchronisation, visibles depuis toutes
+ * les vues : avatar, nom, rang actuel, état de la file et actions (Ctrl+R, pause).
  */
 function PlayerCard({
   t,
@@ -332,14 +530,30 @@ function PlayerCard({
   onSync,
   onPause,
   onResume,
+  onSelectAccount,
+  onAddAccount,
 }: Props & {
   state: ImportState;
   onSync: () => void;
   onPause: () => void;
   onResume: () => void;
+  onSelectAccount: (accountId: number) => void;
+  onAddAccount: () => void;
 }) {
   const player = usePlayer(state);
   const assets = useAssets();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (cardRef.current && !cardRef.current.contains(e.target as Node)) setMenuOpen(false);
+    };
+    window.addEventListener('mousedown', onOutside);
+    return () => window.removeEventListener('mousedown', onOutside);
+  }, [menuOpen]);
+
   if (state.status !== 'ready')
     return (
       <p className="mt-4 border-t border-border px-2.5 pt-4 text-xs text-muted">
@@ -352,8 +566,9 @@ function PlayerCard({
     activity: state.activity,
     jobs: state.coverage.jobs,
   });
-  const text =
-    s.kind === 'running'
+  const text = state.isDemo
+    ? t.demo.badge
+    : s.kind === 'running'
       ? t.status.running
       : s.kind === 'idle'
         ? t.import.idle
@@ -369,8 +584,14 @@ function PlayerCard({
   const progress = total === 0 ? 1 : j.done / total;
   const busy = state.activity !== null;
   return (
-    <div className="mt-4 rounded-xl border border-border bg-ink/60 p-3">
-      <div className="flex items-center gap-2.5">
+    <div ref={cardRef} className="relative mt-4 rounded-xl border border-border bg-ink/60 p-3">
+      <button
+        type="button"
+        onClick={() => setMenuOpen((v) => !v)}
+        aria-expanded={menuOpen}
+        aria-haspopup="menu"
+        className="flex w-full items-center gap-2.5 rounded-lg text-left transition-colors hover:bg-raised/40"
+      >
         {player?.profile?.avatar ? (
           <img
             src={player.profile.avatar}
@@ -398,51 +619,109 @@ function PlayerCard({
             )}
           </p>
         </div>
-      </div>
+        <Icon name="chevronDown" className="size-3.5 shrink-0 text-muted" />
+      </button>
+
+      {menuOpen && (
+        <div
+          role="menu"
+          className="absolute right-0 bottom-full left-0 z-30 mb-2 overflow-hidden rounded-xl border border-border-strong bg-elevated py-1 shadow-[0_14px_36px_rgb(0_0_0/0.55)]"
+        >
+          {state.accounts.map((acc) => {
+            const active = acc.accountId === state.accountId;
+            return (
+              <button
+                key={acc.accountId}
+                type="button"
+                role="menuitemradio"
+                aria-checked={active}
+                onClick={() => {
+                  setMenuOpen(false);
+                  if (!active) onSelectAccount(acc.accountId);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs hover:bg-raised"
+              >
+                <span className="min-w-0 flex-1 truncate font-medium">
+                  {acc.personaName ?? String(acc.accountId)}
+                </span>
+                {acc.isDemo && (
+                  <span className="rounded bg-copper/15 px-1 py-0.5 font-mono text-[9px] text-copper">
+                    {t.demo.badge}
+                  </span>
+                )}
+                {active && <Icon name="check" className="size-3.5 text-jade" />}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenuOpen(false);
+              onAddAccount();
+            }}
+            className="mt-1 flex w-full items-center gap-2 border-t border-border px-3 py-2 text-left text-xs text-muted hover:bg-raised hover:text-ivory"
+          >
+            <Icon name="plus" className="size-3.5" />
+            <span>{t.profiles.addAccount}</span>
+          </button>
+        </div>
+      )}
+
       <div className="mt-3 flex items-center gap-1.5 text-xs text-muted" role="status">
         <span
           aria-hidden="true"
           className={`size-1.5 shrink-0 rounded-full ${
-            s.kind === 'error' ? 'bg-rose' : s.kind === 'idle' ? 'bg-jade' : 'bg-copper'
+            state.isDemo
+              ? 'bg-copper'
+              : s.kind === 'error'
+                ? 'bg-rose'
+                : s.kind === 'idle'
+                  ? 'bg-jade'
+                  : 'bg-copper'
           }`}
         />
         <span className="flex-1 truncate">{text}</span>
-        {s.kind === 'paused' ? (
-          <button
-            type="button"
-            onClick={onResume}
-            title={t.import.resume}
-            className="grid size-7 place-items-center rounded-md hover:bg-raised hover:text-ivory"
-          >
-            <Icon name="play" className="size-3.5" />
-            <span className="sr-only">{t.import.resume}</span>
-          </button>
-        ) : (
-          (s.kind === 'running' || s.kind === 'waiting') && (
+        {!state.isDemo && (
+          <>
+            {s.kind === 'paused' ? (
+              <button
+                type="button"
+                onClick={onResume}
+                title={t.import.resume}
+                className="grid size-7 place-items-center rounded-md hover:bg-raised hover:text-ivory"
+              >
+                <Icon name="play" className="size-3.5" />
+                <span className="sr-only">{t.import.resume}</span>
+              </button>
+            ) : (
+              (s.kind === 'running' || s.kind === 'waiting') && (
+                <button
+                  type="button"
+                  onClick={onPause}
+                  title={t.import.pause}
+                  className="grid size-7 place-items-center rounded-md hover:bg-raised hover:text-ivory"
+                >
+                  <Icon name="pause" className="size-3.5" />
+                  <span className="sr-only">{t.import.pause}</span>
+                </button>
+              )
+            )}
             <button
               type="button"
-              onClick={onPause}
-              title={t.import.pause}
-              className="grid size-7 place-items-center rounded-md hover:bg-raised hover:text-ivory"
+              onClick={onSync}
+              disabled={busy}
+              aria-keyshortcuts="Control+R"
+              title={`${t.import.refresh} (Ctrl+R)`}
+              className="grid size-7 place-items-center rounded-md hover:bg-raised hover:text-ivory disabled:opacity-50"
             >
-              <Icon name="pause" className="size-3.5" />
-              <span className="sr-only">{t.import.pause}</span>
+              <Icon name="sync" className={`size-3.5 ${busy ? 'motion-safe:animate-spin' : ''}`} />
+              <span className="sr-only">{t.import.refresh}</span>
             </button>
-          )
+          </>
         )}
-        <button
-          type="button"
-          onClick={onSync}
-          disabled={busy}
-          aria-keyshortcuts="Control+R"
-          title={`${t.import.refresh} (Ctrl+R)`}
-          className="grid size-7 place-items-center rounded-md hover:bg-raised hover:text-ivory disabled:opacity-50"
-        >
-          <Icon name="sync" className={`size-3.5 ${busy ? 'motion-safe:animate-spin' : ''}`} />
-          <span className="sr-only">{t.import.refresh}</span>
-        </button>
       </div>
-      {s.kind !== 'idle' && s.kind !== 'error' && (
+      {!state.isDemo && s.kind !== 'idle' && s.kind !== 'error' && (
         <div
           role="progressbar"
           aria-label={t.status.queue}
@@ -458,7 +737,7 @@ function PlayerCard({
   );
 }
 
-/** En-tête de vue commun : titre et sous-titre traduits. */
-function PageHeader({ t, view }: Props & { view: View }) {
-  return <ViewHeader title={t.nav[view]} subtitle={t.views[view]} />;
+/** En-tête de vue commun : titre, sous-titre et actions contextuelles. */
+function PageHeader({ t, view, actions }: Props & { view: View; actions?: React.ReactNode }) {
+  return <ViewHeader title={t.nav[view]} subtitle={t.views[view]} actions={actions} />;
 }

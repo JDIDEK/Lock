@@ -6,20 +6,24 @@ import {
   type DraftCondition,
   type DraftKind,
   emptyDraft,
+  fromSpec,
   newCondition,
   toSpec,
 } from '../lab/draft';
 import { type LabResult, type LabRow, matchIdsOf, runQuery } from '../lab/run';
 import {
+  forAccount,
   GROUP_BY,
   type GroupBy,
   NUMBER_FIELDS,
   type NumberField,
   type QuerySpec,
 } from '../lab/spec';
+import { LabSeriesChart } from './LabChart';
 import { CompareView, useComparison } from './LabCompare';
 import { LabToolbar, SavedList, useSaved } from './LabFiles';
 import { FEW_MATCHES, KeyIcon, keyLabel, locale, num, pct, RateAxis, RateBar } from './labShared';
+import { Icon } from './ui/Icon';
 import { type Assets, useAssets } from './useAssets';
 import { appDb, type ImportState } from './useImport';
 
@@ -27,12 +31,23 @@ export interface Drilldown {
   ids: number[];
   label: string;
   /** Vue d'origine, pour le bandeau de la vue Matchs. */
-  source: 'lab' | 'meta' | 'overview';
+  source: 'lab' | 'meta' | 'overview' | 'hero';
 }
 
-type Props = { t: Dictionary; importState: ImportState; onDrill: (d: Drilldown) => void };
+export interface LabPreset {
+  name: string;
+  spec: QuerySpec;
+  seq: number;
+}
 
-export function LabView({ t, importState, onDrill }: Props) {
+type Props = {
+  t: Dictionary;
+  importState: ImportState;
+  onDrill: (d: Drilldown) => void;
+  preset?: LabPreset | null;
+};
+
+export function LabView({ t, importState, onDrill, preset }: Props) {
   if (importState.status !== 'ready') {
     return (
       <section className="mt-12 border-t border-border pt-6" aria-label={t.empty.title}>
@@ -48,6 +63,7 @@ export function LabView({ t, importState, onDrill }: Props) {
       accountId={importState.accountId}
       dataVersion={`${c.matches}|${c.withPlayers}`}
       onDrill={onDrill}
+      preset={preset}
     />
   );
 }
@@ -70,13 +86,16 @@ function LabBody({
   accountId,
   dataVersion,
   onDrill,
+  preset,
 }: {
   t: Dictionary;
   accountId: number;
   dataVersion: string;
   onDrill: (d: Drilldown) => void;
+  preset?: LabPreset | null | undefined;
 }) {
   const [state, setStateRaw] = useState<LabState>(savedState);
+  const [copiedSentence, setCopiedSentence] = useState(false);
   const setState = (s: LabState) => {
     savedState = s;
     setStateRaw(s);
@@ -87,6 +106,12 @@ function LabBody({
   /** Ouvre une requête (enregistrée ou importée) dans la cohorte active. */
   const openIn = (name: string, draft: Draft) =>
     setState({ ...state, [cohort]: draft, names: { ...state.names, [cohort]: name } });
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: appliqué une fois par preset entrant.
+  useEffect(() => {
+    if (!preset) return;
+    openIn(preset.name, fromSpec(forAccount(preset.spec, accountId)));
+  }, [preset?.seq]);
 
   const assets = useAssets();
   const saved = useSaved(accountId);
@@ -110,6 +135,15 @@ function LabBody({
   const drillTo = async (spec: QuerySpec, keys: (number | null)[], label: string) => {
     const db = await appDb();
     onDrill({ ids: await matchIdsOf(db, spec, keys), label, source: 'lab' });
+  };
+  const copySentence = async () => {
+    try {
+      await navigator.clipboard.writeText(sentence);
+      setCopiedSentence(true);
+      setTimeout(() => setCopiedSentence(false), 2000);
+    } catch {
+      // Presse-papiers indisponible
+    }
   };
 
   return (
@@ -192,9 +226,21 @@ function LabBody({
           />
         ) : (
           <>
-            <p className="panel mt-4 border-l-2 border-l-ivory px-5 py-4 text-xl font-medium tracking-[-0.02em]">
-              {sentence}
-            </p>
+            <div className="panel mt-4 flex items-start justify-between gap-4 border-l-2 border-l-ivory px-5 py-4">
+              <p className="text-xl font-medium tracking-[-0.02em]">{sentence}</p>
+              <button
+                type="button"
+                onClick={() => void copySentence()}
+                className="btn shrink-0 px-2.5 text-xs"
+                title={t.common.copy}
+              >
+                <Icon
+                  name={copiedSentence ? 'check' : 'copy'}
+                  className={`size-3.5 ${copiedSentence ? 'text-jade' : ''}`}
+                />
+                <span>{copiedSentence ? t.common.copied : t.common.copy}</span>
+              </button>
+            </div>
             {result && specA && (
               <ResultView
                 t={t}
@@ -493,6 +539,14 @@ function ResultView({
   const reference = result.overall?.winRate ?? null;
   const multi = spec.groupBy.some((g) => g === 'enemy' || g === 'ally');
 
+  const chartDim =
+    spec.groupBy.length === 1 &&
+    (spec.groupBy[0] === 'week' ||
+      spec.groupBy[0] === 'duration' ||
+      spec.groupBy[0] === 'badge_tier')
+      ? spec.groupBy[0]
+      : null;
+
   return (
     <>
       <p className="mt-3 text-sm text-muted" role="status">
@@ -502,102 +556,120 @@ function ResultView({
       {result.retained === 0 ? (
         <p className="panel mt-4 px-5 py-6 text-muted">{t.lab.noMatch}</p>
       ) : (
-        <div className="panel mt-4 overflow-x-auto px-4 py-2">
-          <table className="w-full border-collapse text-left">
-            <caption className="sr-only">{t.lab.result}</caption>
-            <thead className="text-muted">
-              <tr className="border-b border-border">
-                {spec.groupBy.map((g) => (
-                  <th key={g} scope="col" className="py-2 pr-3 font-normal first-letter:uppercase">
-                    {t.lab.phrases.groupBy[g]}
+        <>
+          {chartDim && (
+            <LabSeriesChart
+              t={t}
+              dim={chartDim}
+              rows={rows}
+              reference={reference}
+              assets={assets}
+              onDrill={onDrill}
+            />
+          )}
+          <div className="panel mt-4 overflow-x-auto px-4 py-2">
+            <table className="w-full border-collapse text-left">
+              <caption className="sr-only">{t.lab.result}</caption>
+              <thead className="text-muted">
+                <tr className="border-b border-border">
+                  {spec.groupBy.map((g) => (
+                    <th
+                      key={g}
+                      scope="col"
+                      className="py-2 pr-3 font-normal first-letter:uppercase"
+                    >
+                      {t.lab.phrases.groupBy[g]}
+                    </th>
+                  ))}
+                  <th scope="col" className="py-2 pr-3 text-right font-normal">
+                    {t.meta.col.matches}
                   </th>
-                ))}
-                <th scope="col" className="py-2 pr-3 text-right font-normal">
-                  {t.meta.col.matches}
-                </th>
-                <th scope="col" className="py-2 pr-3 text-right font-normal whitespace-nowrap">
-                  {t.lab.winRate}
-                </th>
-                <th scope="col" className="py-2 pr-3 font-normal">
-                  <span className="sr-only">{t.meta.col.chart}</span>
-                  <RateAxis width={RATE_W} />
-                </th>
-                <th scope="col" className="py-2 pr-3 text-right font-normal">
-                  {t.matches.col.kda}
-                </th>
-                <th scope="col" className="py-2 pr-3 text-right font-normal">
-                  {t.lab.kda}
-                </th>
-                <th scope="col" className="py-2 text-right font-normal whitespace-nowrap">
-                  {t.lab.soulsPerMin}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {(spec.groupBy.length ? rows : result.overall ? [result.overall] : []).map((row) => {
-                const few = row.matches < FEW_MATCHES;
-                const label = row.keys.map((k, i) =>
-                  keyLabel(spec.groupBy[i] as GroupBy, k, t, assets),
-                );
-                return (
-                  <tr
-                    key={row.keys.join('|') || 'all'}
-                    className={`border-b border-border-subtle last:border-b-0 ${few ? 'text-muted' : ''}`}
-                  >
-                    {label.map((l, i) => (
-                      <th
-                        key={spec.groupBy[i]}
-                        scope="row"
-                        className="py-2.5 pr-3 font-normal whitespace-nowrap"
+                  <th scope="col" className="py-2 pr-3 text-right font-normal whitespace-nowrap">
+                    {t.lab.winRate}
+                  </th>
+                  <th scope="col" className="py-2 pr-3 font-normal">
+                    <span className="sr-only">{t.meta.col.chart}</span>
+                    <RateAxis width={RATE_W} />
+                  </th>
+                  <th scope="col" className="py-2 pr-3 text-right font-normal">
+                    {t.matches.col.kda}
+                  </th>
+                  <th scope="col" className="py-2 pr-3 text-right font-normal">
+                    {t.lab.kda}
+                  </th>
+                  <th scope="col" className="py-2 text-right font-normal whitespace-nowrap">
+                    {t.lab.soulsPerMin}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {(spec.groupBy.length ? rows : result.overall ? [result.overall] : []).map(
+                  (row) => {
+                    const few = row.matches < FEW_MATCHES;
+                    const label = row.keys.map((k, i) =>
+                      keyLabel(spec.groupBy[i] as GroupBy, k, t, assets),
+                    );
+                    return (
+                      <tr
+                        key={row.keys.join('|') || 'all'}
+                        className={`border-b border-border-subtle last:border-b-0 ${few ? 'text-muted' : ''}`}
                       >
-                        <span className="flex items-center gap-3">
-                          <KeyIcon
-                            g={spec.groupBy[i] as GroupBy}
-                            k={row.keys[i] ?? null}
-                            assets={assets}
-                          />
-                          <span className="leading-tight">
-                            <span className="block">{l}</span>
-                            {few && i === 0 && (
-                              <span className="field-label mb-0">{t.meta.few}</span>
+                        {label.map((l, i) => (
+                          <th
+                            key={spec.groupBy[i]}
+                            scope="row"
+                            className="py-2.5 pr-3 font-normal whitespace-nowrap"
+                          >
+                            <span className="flex items-center gap-3">
+                              <KeyIcon
+                                g={spec.groupBy[i] as GroupBy}
+                                k={row.keys[i] ?? null}
+                                assets={assets}
+                              />
+                              <span className="leading-tight">
+                                <span className="block">{l}</span>
+                                {few && i === 0 && (
+                                  <span className="field-label mb-0">{t.meta.few}</span>
+                                )}
+                              </span>
+                            </span>
+                          </th>
+                        ))}
+                        <td className="py-2.5 pr-3 text-right tabular-nums">
+                          <button
+                            type="button"
+                            onClick={() => onDrill(row)}
+                            className="underline decoration-border-strong underline-offset-4 hover:decoration-ivory"
+                            aria-label={t.lab.openMatches(
+                              num(row.matches),
+                              label.join(' · ') || t.lab.allRetained,
                             )}
+                          >
+                            {num(row.matches)}
+                          </button>
+                        </td>
+                        <td className="py-2.5 pr-3 text-right tabular-nums whitespace-nowrap">
+                          <span className="block font-medium">{pct(row.winRate)}</span>
+                          <span className="block text-xs text-muted">
+                            {pct(row.low)} – {pct(row.high)}
                           </span>
-                        </span>
-                      </th>
-                    ))}
-                    <td className="py-2.5 pr-3 text-right tabular-nums">
-                      <button
-                        type="button"
-                        onClick={() => onDrill(row)}
-                        className="underline decoration-border-strong underline-offset-4 hover:decoration-ivory"
-                        aria-label={t.lab.openMatches(
-                          num(row.matches),
-                          label.join(' · ') || t.lab.allRetained,
-                        )}
-                      >
-                        {num(row.matches)}
-                      </button>
-                    </td>
-                    <td className="py-2.5 pr-3 text-right tabular-nums whitespace-nowrap">
-                      <span className="block font-medium">{pct(row.winRate)}</span>
-                      <span className="block text-xs text-muted">
-                        {pct(row.low)} – {pct(row.high)}
-                      </span>
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      <RateBar row={row} reference={reference} width={RATE_W} ticks />
-                    </td>
-                    <td className="py-2.5 pr-3 text-right tabular-nums whitespace-nowrap">
-                      {num(row.kills, 1)} / {num(row.deaths, 1)} / {num(row.assists, 1)}
-                    </td>
-                    <td className="py-2.5 pr-3 text-right tabular-nums">{num(row.kda, 2)}</td>
-                    <td className="py-2.5 text-right tabular-nums">{num(row.soulsPerMin)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <RateBar row={row} reference={reference} width={RATE_W} ticks />
+                        </td>
+                        <td className="py-2.5 pr-3 text-right tabular-nums whitespace-nowrap">
+                          {num(row.kills, 1)} / {num(row.deaths, 1)} / {num(row.assists, 1)}
+                        </td>
+                        <td className="py-2.5 pr-3 text-right tabular-nums">{num(row.kda, 2)}</td>
+                        <td className="py-2.5 text-right tabular-nums">{num(row.soulsPerMin)}</td>
+                      </tr>
+                    );
+                  },
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
       <p className="mt-4 max-w-3xl text-sm text-muted">
         {t.lab.method}

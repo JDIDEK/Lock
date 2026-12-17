@@ -1,0 +1,104 @@
+# Tag SemVer automatique à chaque PR fusionnée sur main :
+# - Détermine major / minor / patch (ou skip-release) via les labels GitHub de la PR,
+#   avec détection auto en secours sur le titre / corps / branche (défaut : patch).
+# - Met à jour la version dans package.json, tauri.conf.json, Cargo.toml et Cargo.lock.
+# - Crée le commit `chore(release): vX.Y.Z` et le tag annoté `vX.Y.Z` sur main.
+# - Appelle ensuite `release.yml` pour construire et signer la version en brouillon.
+name: Tag automatique
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: auto-tag-main
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: Incrément de version et tag SemVer
+    if: github.actor != 'github-actions[bot]' && !startsWith(github.event.head_commit.message, 'chore(release):')
+    runs-on: ubuntu-24.04
+    outputs:
+      created: ${{ steps.bump.outputs.created }}
+      tag: ${{ steps.bump.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Rechercher la PR fusionnée associée au commit
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          pr_json=$(gh api "repos/$REPO/commits/$SHA/pulls" \
+            --jq '[.[] | select(.merged_at != null and .base.ref == "main")] | sort_by(.merged_at) | last // empty')
+
+          if [ -z "$pr_json" ]; then
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "Aucune PR fusionnée associée à $SHA : aucun tag créé."
+            exit 0
+          fi
+
+          number=$(printf '%s' "$pr_json" | jq -r '.number')
+          labels=$(printf '%s' "$pr_json" | jq -c '[.labels[].name]')
+          title=$(printf '%s' "$pr_json" | jq -r '.title // ""')
+          branch=$(printf '%s' "$pr_json" | jq -r '.head.ref // ""')
+          body=$(printf '%s' "$pr_json" | jq -r '.body // ""')
+
+          level=$(PR_LABELS="$labels" PR_TITLE="$title" PR_BRANCH="$branch" PR_BODY="$body" \
+            node scripts/auto-version.mjs decide)
+
+          echo "found=true" >> "$GITHUB_OUTPUT"
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "level=$level" >> "$GITHUB_OUTPUT"
+          echo "PR #$number ($branch) -> niveau : $level"
+
+      - name: Mettre à jour la version, commiter et pousser le tag
+        id: bump
+        if: steps.pr.outputs.found == 'true' && steps.pr.outputs.level != 'skip'
+        env:
+          LEVEL: ${{ steps.pr.outputs.level }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          latest_tag=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1 || true)
+          args=(scripts/auto-version.mjs bump "$LEVEL")
+          if [ -n "$latest_tag" ]; then
+            args+=(--latest-tag "$latest_tag")
+          fi
+
+          result=$(node "${args[@]}")
+          version=$(printf '%s' "$result" | jq -r '.next')
+          tag=$(printf '%s' "$result" | jq -r '.tag')
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add package.json src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock
+          git commit -m "chore(release): $tag (PR #$PR_NUMBER)"
+          git tag -a "$tag" -m "Release $tag (PR #$PR_NUMBER)"
+          git push origin main "$tag"
+
+          echo "created=true" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Tag $tag créé et poussé (version $version)."
+
+  publish:
+    name: Publication en brouillon
+    needs: tag
+    if: needs.tag.outputs.created == 'true'
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.tag.outputs.tag }}
+    secrets: inherit

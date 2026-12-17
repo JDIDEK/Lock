@@ -7,6 +7,12 @@ name: Publication
 on:
   push:
     tags: ["v*"]
+  workflow_call:
+    inputs:
+      tag:
+        description: "Tag SemVer à publier (ex. v0.2.0)"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -17,10 +23,14 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - name: Le tag correspond à la version et la clé publique est renseignée
+        env:
+          TARGET_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           version=$(jq -r .version src-tauri/tauri.conf.json)
-          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME ≠ version $version"; exit 1; }
+          test "v$version" = "$TARGET_TAG" || { echo "tag $TARGET_TAG ≠ version $version"; exit 1; }
           test -n "$(jq -r '.plugins.updater.pubkey // empty' src-tauri/tauri.conf.json)" || { echo "clé publique absente"; exit 1; }
 
   publish:
@@ -42,6 +52,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - name: Dépendances système de Tauri
         if: runner.os == 'Linux'
         run: |
@@ -60,8 +72,8 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: LockIQ ${{ github.ref_name }}
+          tagName: ${{ inputs.tag || github.ref_name }}
+          releaseName: LockIQ ${{ inputs.tag || github.ref_name }}
           releaseBody: Bêta non signée (Windows SmartScreen peut avertir). Les versions installées proposent cette mise à jour d'elles-mêmes.
           releaseDraft: true
           # Pas de « prerelease » : l'URL releases/latest les ignore, la mise à jour ne serait jamais vue.
