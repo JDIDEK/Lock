@@ -20,6 +20,18 @@ import type { Catalog } from './catalog';
 const LEVELS = [1, 5, 10, 25, 50, 75, 90, 95, 99] as const;
 const HOUR = 3600;
 const DAY = 86_400;
+
+/**
+ * Dernière fin de session plausible avant `before`, à l'heure locale : le soir trois
+ * fois sur quatre, l'après-midi sinon. `u` : tirage uniforme de 0 à 1.
+ */
+function sessionEnd(before: number, u: number): number {
+  const day = new Date(before * 1000);
+  day.setHours(0, 0, 0, 0);
+  const hour = u < 0.25 ? 15 + 12 * u : 21.5 + 4 * (u - 0.25);
+  const end = Math.floor(day.getTime() / 1000 + hour * HOUR);
+  return end > before ? end - DAY : end;
+}
 /** Hors de portée des vrais identifiants de match. */
 const FIRST_MATCH_ID = 9_000_000_000_000;
 
@@ -149,7 +161,7 @@ export function generateCareer(o: CareerOptions): Career {
       starts.push({ t: cursor, duration, session });
       cursor -= 240 + Math.floor(rand() * 900);
     }
-    cursor -= Math.floor((0.55 + -Math.log(1 - rand()) * 0.9) * DAY);
+    cursor = sessionEnd(cursor - Math.floor((0.2 - Math.log(1 - rand()) * 0.7) * DAY), rand());
   }
   starts.reverse();
 
@@ -204,7 +216,7 @@ export function generateCareer(o: CareerOptions): Career {
     }
     const individual = Object.values(form).reduce((a, b) => a + b, 0) / Object.keys(form).length;
     const edge =
-      0.18 +
+      0.6 +
       1.15 * flow +
       0.75 * individual +
       (enemies.includes(NEMESIS) ? -1.35 : 0) +
@@ -212,8 +224,10 @@ export function generateCareer(o: CareerOptions): Career {
     const win = rand() < 1 / (1 + Math.exp(-edge));
 
     const badgeBefore = badgeForPoints(out.points);
-    const delta = (win ? 1 : -1) * (rand() < 0.75 ? 350 : 300 + Math.floor(rand() * 12) * 10);
-    out.points = Math.min(9.9 * TIER_XP, Math.max(6 * TIER_XP, out.points + delta));
+    const step = (win ? 1 : -1) * (rand() < 0.75 ? 350 : 300 + Math.floor(rand() * 12) * 10);
+    // Aux bornes de la démo, l'écart affiché reste celui réellement appliqué.
+    const delta = Math.min(9.9 * TIER_XP, Math.max(6 * TIER_XP, out.points + step)) - out.points;
+    out.points += delta;
     const badge = badgeForPoints(out.points);
     const matchId = FIRST_MATCH_ID + i;
 

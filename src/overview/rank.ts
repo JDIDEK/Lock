@@ -7,7 +7,7 @@ import { apiGet, type Fetch } from '../api/client';
 import { cacheKey } from '../api/scope';
 import type { Db } from '../db/client';
 import { myMatch, refCache } from '../db/schema';
-import { toOrdinal } from '../meta/badges';
+import { TOP_TIER, toOrdinal } from '../meta/badges';
 import { cachedAsset } from '../meta/heroes';
 
 const ROUTE = '/v1/players/rank';
@@ -226,9 +226,6 @@ export async function loadRankedSeasons(
     options,
   );
 }
-
-/** Premier palier dont les sous-rangs ne suivent pas les points (Eternus, docs/12 §2). */
-export const TOP_TIER = 11;
 
 /** Points au début du sous-rang `sub` (1 à 6) du palier `tier` (1 à 11). */
 export function pointsAt(tier: number, sub: number, subRankXp: readonly number[]): number {

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { testRow } from '../matches/test-row';
 import { seededRandom } from '../stats/core';
 import {
+  dayPart,
   resultsByContext,
+  resultsByDayPart,
   resultsByPosition,
   sessionPlaces,
   splitSessions,
@@ -107,5 +109,22 @@ describe('effet d’une défaite, simulations à graine', () => {
 
   it('ne conclut pas sans suite de matchs', () => {
     expect(streakTest(splitSessions(history('V', 'D', 'V'), 60))).toBeNull();
+  });
+
+  it('range un match selon l’heure locale de son début', () => {
+    const at = (h: number) => new Date(2026, 11, 5, h, 30).getTime() / 1000;
+    expect([5, 6, 12, 18, 23].map((h) => dayPart(at(h)))).toEqual([
+      'night',
+      'morning',
+      'afternoon',
+      'evening',
+      'night',
+    ]);
+    const parts = resultsByDayPart([
+      testRow({ matchId: 1, startTime: at(20), outcome: 'win' }),
+      testRow({ matchId: 2, startTime: at(21), outcome: 'loss' }),
+      testRow({ matchId: 3, startTime: at(21), outcome: 'abandon' }),
+    ]);
+    expect([parts.evening.wins, parts.evening.n, parts.morning.n]).toEqual([1, 2, 0]);
   });
 });

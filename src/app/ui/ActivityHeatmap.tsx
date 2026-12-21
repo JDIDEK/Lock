@@ -15,31 +15,24 @@ const fmtDate = (s: number) =>
 const monthShort = (s: number) =>
   new Date(s * 1000).toLocaleDateString(locale(), { month: 'short' });
 
+/** Intensité : volume du jour. Bilan : plein si plus de victoires, évidé si plus de défaites. */
 function cellStyle(cell: ActivityCell): string {
-  if (cell.total === 0) return 'bg-raised/45 border-border-subtle';
+  if (cell.total === 0) return 'bg-surface border-border-subtle';
   const net = cell.wins - cell.losses;
-  // L'intensité reflète le volume, la teinte (douce) le bilan V/D exact du jour.
-  const strong = cell.total >= 5;
-  const medium = cell.total >= 3;
-  if (net > 0) {
-    return strong
-      ? 'bg-jade/60 border-jade/70'
-      : medium
-        ? 'bg-jade/38 border-jade/45'
-        : 'bg-jade/20 border-jade/30';
-  }
-  if (net < 0) {
-    return strong
-      ? 'bg-rose/60 border-rose/70'
-      : medium
-        ? 'bg-rose/38 border-rose/45'
-        : 'bg-rose/20 border-rose/30';
-  }
-  return strong
-    ? 'bg-muted/55 border-muted/60'
-    : medium
-      ? 'bg-muted/35 border-muted/45'
-      : 'bg-muted/20 border-border-strong/50';
+  const level = cell.total >= 5 ? 2 : cell.total >= 3 ? 1 : 0;
+  if (net > 0)
+    return ['bg-jade/30 border-jade/30', 'bg-jade/55 border-jade/55', 'bg-jade/85 border-jade/85'][
+      level
+    ] as string;
+  if (net < 0)
+    return ['border-rose/45 bg-ink', 'border-rose/70 bg-ink', 'border-rose border-2 bg-ink'][
+      level
+    ] as string;
+  return [
+    'bg-muted/25 border-muted/25',
+    'bg-muted/45 border-muted/45',
+    'bg-muted/65 border-muted/65',
+  ][level] as string;
 }
 
 export function ActivityHeatmap({
@@ -74,37 +67,26 @@ export function ActivityHeatmap({
   }, [grid.weeks]);
 
   return (
-    <section aria-labelledby="activity-title" className="panel p-5">
-      <header className="flex flex-wrap items-baseline justify-between gap-4">
-        <div className="flex items-baseline gap-3">
-          <h2 id="activity-title" className="text-[15px] font-semibold tracking-[-0.02em]">
-            {t.overview.activityTitle}
-          </h2>
-          <p className="text-xs text-muted tabular-nums">
-            {t.overview.activitySummary(
+    <div>
+      <p className="min-h-5 text-[13px] text-muted" role="status" aria-live="polite">
+        {hovered
+          ? hovered.total === 0
+            ? `${fmtDate(hovered.day)} · ${t.overview.activityEmpty}`
+            : `${fmtDate(hovered.day)} · ${t.overview.recentCount(String(hovered.wins), String(hovered.losses))} (${t.overview.matchCount(String(hovered.total))})`
+          : t.overview.activitySummary(
               grid.totalMatches.toLocaleString(locale()),
               grid.activeDays.toLocaleString(locale()),
               String(weeks),
             )}
-          </p>
-        </div>
-        <p className="min-h-4 text-xs text-muted tabular-nums" role="status" aria-live="polite">
-          {hovered
-            ? hovered.total === 0
-              ? `${fmtDate(hovered.day)} · ${t.overview.activityEmpty}`
-              : `${fmtDate(hovered.day)} · ${t.overview.recentCount(String(hovered.wins), String(hovered.losses))} (${t.overview.matchCount(String(hovered.total))})`
-            : t.overview.activityHint}
-        </p>
-      </header>
-
-      <div className="mt-4 overflow-x-auto pb-1">
+      </p>
+      <div className="mt-3 overflow-x-auto p-0.5">
         <div className="inline-flex flex-col gap-1">
-          <div className="flex gap-1 pl-6">
+          <div className="flex gap-1 pl-6.5">
             {monthLabels.map((m, i) => (
               <span
                 // biome-ignore lint/suspicious/noArrayIndexKey: colonnes calendaires fixes.
                 key={i}
-                className="w-3.5 text-left font-mono text-[10px] text-faint"
+                className="w-5 text-left text-xs whitespace-nowrap text-muted"
               >
                 {m ?? ''}
               </span>
@@ -113,7 +95,7 @@ export function ActivityHeatmap({
           <div className="flex gap-1.5">
             <div
               aria-hidden="true"
-              className="grid w-4 grid-rows-7 gap-1 font-mono text-[9px] leading-[14px] text-faint"
+              className="grid w-5 grid-rows-7 gap-1 text-xs leading-5 text-muted"
             >
               <span>{t.overview.weekdays[0]}</span>
               <span />
@@ -130,7 +112,7 @@ export function ActivityHeatmap({
                   {col.map((cell, d) =>
                     cell === null ? (
                       // biome-ignore lint/suspicious/noArrayIndexKey: cases fixes.
-                      <span key={d} className="size-3.5" aria-hidden="true" />
+                      <span key={d} className="size-5" aria-hidden="true" />
                     ) : cell.total > 0 && onSelectDay ? (
                       <button
                         key={cell.iso}
@@ -141,13 +123,13 @@ export function ActivityHeatmap({
                         onFocus={() => setHovered(cell)}
                         onBlur={() => setHovered(null)}
                         aria-label={`${fmtDate(cell.day)} : ${t.overview.recentLabel(String(cell.wins), String(cell.losses))}`}
-                        className={`size-3.5 cursor-pointer rounded-[3px] border transition-transform hover:scale-110 ${cellStyle(cell)}`}
+                        className={`size-5 cursor-pointer rounded-[4px] border hover:outline-2 hover:outline-ivory ${cellStyle(cell)}`}
                       />
                     ) : (
                       <span
                         key={cell.iso}
                         title={`${fmtDate(cell.day)} · ${t.overview.activityEmpty}`}
-                        className={`size-3.5 rounded-[3px] border ${cellStyle(cell)}`}
+                        className={`size-5 rounded-[4px] border ${cellStyle(cell)}`}
                       />
                     ),
                   )}
@@ -158,29 +140,20 @@ export function ActivityHeatmap({
         </div>
       </div>
 
-      <footer className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
+      <footer className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
         <span className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className="size-2.5 rounded-[2px] border border-jade/50 bg-jade/35"
-          />
+          <span aria-hidden="true" className="size-3 rounded-[3px] bg-jade/55" />
           {t.overview.activityMoreWins}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className="size-2.5 rounded-[2px] border border-muted/50 bg-muted/35"
-          />
+          <span aria-hidden="true" className="size-3 rounded-[3px] bg-muted/45" />
           {t.overview.activityEven}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className="size-2.5 rounded-[2px] border border-rose/50 bg-rose/35"
-          />
+          <span aria-hidden="true" className="size-3 rounded-[3px] border border-rose/70" />
           {t.overview.activityMoreLosses}
         </span>
       </footer>
-    </section>
+    </div>
   );
 }

@@ -14,6 +14,7 @@ import {
   type Outcome,
 } from '../db/schema';
 import { NORMAL_GAME_MODE } from '../ingest/normalize';
+import { parseTimeline, type Timeline } from '../timeline/timeline';
 
 export interface MatchRow {
   accountId: number;
@@ -190,13 +191,33 @@ export async function loadMyMatches(db: Db, accountId: number): Promise<MatchRow
 export type ResultFilter = 'all' | 'win' | 'loss' | 'other';
 export type ModeFilter = 'normal' | 'all';
 
+/** Bornes en minutes : court sous 25, long à partir de 35. */
+export type DurationFilter = 'all' | 'short' | 'medium' | 'long';
+/** Mon équipe devant ou derrière en âmes à 9 min ; demande le déroulé du match. */
+export type LeadFilter = 'all' | 'ahead' | 'behind';
+
 export interface MatchFilters {
   hero: number | null;
   result: ResultFilter;
   mode: ModeFilter;
+  ally: number | null;
+  enemy: number | null;
+  duration: DurationFilter;
+  lead: LeadFilter;
 }
 
-export const DEFAULT_FILTERS: MatchFilters = { hero: null, result: 'all', mode: 'normal' };
+export const DEFAULT_FILTERS: MatchFilters = {
+  hero: null,
+  result: 'all',
+  mode: 'normal',
+  ally: null,
+  enemy: null,
+  duration: 'all',
+  lead: 'all',
+};
+
+const durationOf = (seconds: number): DurationFilter =>
+  seconds < 25 * 60 ? 'short' : seconds < 35 * 60 ? 'medium' : 'long';
 
 export function filterMatches(rows: readonly MatchRow[], f: MatchFilters): MatchRow[] {
   return rows.filter(
@@ -206,7 +227,12 @@ export function filterMatches(rows: readonly MatchRow[], f: MatchFilters): Match
       (f.result === 'all' ||
         (f.result === 'other'
           ? r.outcome !== 'win' && r.outcome !== 'loss'
-          : r.outcome === f.result)),
+          : r.outcome === f.result)) &&
+      (f.ally === null || r.allies?.includes(f.ally) === true) &&
+      (f.enemy === null || r.enemies?.includes(f.enemy) === true) &&
+      (f.duration === 'all' || durationOf(r.durationS) === f.duration) &&
+      (f.lead === 'all' ||
+        (r.leads.at540 !== null && (f.lead === 'ahead' ? r.leads.at540 > 0 : r.leads.at540 < 0))),
   );
 }
 
@@ -256,10 +282,12 @@ export interface MatchDetail {
   items: MatchItemEvent[];
   /** Morts détaillées du joueur (temps, tueur, TTK, coordonnées). */
   deaths: MatchDeathEvent[];
+  /** Relevés des 12 joueurs ; null si le déroulé n'est pas importé. */
+  timeline: Timeline | null;
 }
 
 export async function loadMatchDetail(db: Db, row: MatchRow): Promise<MatchDetail> {
-  const [players, bans, badges, items, deaths] = await Promise.all([
+  const [players, bans, badges, items, deaths, played] = await Promise.all([
     db
       .select({
         playerSlot: matchPlayer.playerSlot,
@@ -320,6 +348,11 @@ export async function loadMatchDetail(db: Db, row: MatchRow): Promise<MatchDetai
       .where(and(eq(myDeath.accountId, row.accountId), eq(myDeath.matchId, row.matchId)))
       .orderBy(asc(myDeath.gameTimeS), asc(myDeath.seq))
       .all(),
+    db
+      .select({ body: matchTimeline.body })
+      .from(matchTimeline)
+      .where(eq(matchTimeline.matchId, row.matchId))
+      .get(),
   ]);
   const mine = players.filter((p) => p.team === row.team);
   const theirs = players.filter((p) => p.team !== row.team);
@@ -329,5 +362,6 @@ export async function loadMatchDetail(db: Db, row: MatchRow): Promise<MatchDetai
     averageBadgeTeams: [badges?.t0 ?? null, badges?.t1 ?? null],
     items,
     deaths,
+    timeline: played?.body ? parseTimeline(played.body) : null,
   };
 }

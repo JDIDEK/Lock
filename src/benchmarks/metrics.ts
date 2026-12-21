@@ -35,6 +35,8 @@ export const DIMENSION_METRICS: Record<Dimension, readonly Metric[]> = {
   objectives: ['boss_damage_per_min'],
   mechanics: ['accuracy', 'crit_shot_rate'],
 };
+/** Statistiques notées dans une facette : celles dont le Coach peut parler. */
+export type RatedMetric = Exclude<Metric, 'kda' | 'neutral_damage_per_min' | 'healing_per_min'>;
 export const DIMENSION_OF: ReadonlyMap<Metric, Dimension> = new Map(
   DIMENSIONS.flatMap((d) => DIMENSION_METRICS[d].map((m) => [m, d] as const)),
 );

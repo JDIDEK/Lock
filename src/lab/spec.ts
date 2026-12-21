@@ -4,7 +4,27 @@ import { z } from 'zod';
 
 const heroIds = z.array(z.number().int().nonnegative()).min(1).max(64);
 
-export const NUMBER_FIELDS = ['duration_min', 'kills', 'deaths', 'assists', 'net_worth'] as const;
+/**
+ * Valeurs d'un match. Les ajouts de docs/13 §8 élargissent la v1 sans rien y changer :
+ * une requête écrite avant reste valide telle quelle.
+ */
+export const NUMBER_FIELDS = [
+  'duration_min',
+  'kills',
+  'deaths',
+  'assists',
+  'net_worth',
+  'souls_per_min',
+  'last_hits',
+  'denies',
+  /** Avance de mon équipe en âmes à 9 et 15 minutes, négative si elle est derrière. */
+  'lead_9',
+  'lead_15',
+  /** Place du match dans sa session, 1 pour le premier. */
+  'session_position',
+  /** Défaites d'affilée juste avant, dans la même session. */
+  'losses_before',
+] as const;
 export type NumberField = (typeof NUMBER_FIELDS)[number];
 
 const heroCondition = z.strictObject({
@@ -17,6 +37,12 @@ const presenceCondition = z.strictObject({
   kind: z.enum(['enemy', 'ally']),
   op: z.enum(['in', 'not_in']),
   heroes: heroIds,
+});
+/** Objet acheté au moins une fois pendant le match, revendu ou non. */
+const itemCondition = z.strictObject({
+  kind: z.literal('item'),
+  op: z.enum(['in', 'not_in']),
+  items: z.array(z.number().int().nonnegative()).min(1).max(64),
 });
 const resultCondition = z.strictObject({
   kind: z.literal('result'),
@@ -37,6 +63,7 @@ const numberCondition = z
 export const condition = z.union([
   heroCondition,
   presenceCondition,
+  itemCondition,
   resultCondition,
   numberCondition,
 ]);
@@ -65,7 +92,17 @@ export const node: z.ZodType<Node> = z.lazy(() =>
   ]),
 );
 
-export const GROUP_BY = ['hero', 'enemy', 'ally', 'week', 'duration', 'badge_tier'] as const;
+export const GROUP_BY = [
+  'hero',
+  'enemy',
+  'ally',
+  'week',
+  'duration',
+  'badge_tier',
+  'lead_9',
+  'session_position',
+  'losses_before',
+] as const;
 export type GroupBy = (typeof GROUP_BY)[number];
 
 const populationFields = {
@@ -139,11 +176,32 @@ function countConditions(n: Node): number {
   return n.kind === 'group' ? n.children.reduce((s, c) => s + countConditions(c), 0) : 1;
 }
 
-/** La requête a-t-elle besoin de la composition des équipes ? */
-export function needsLineup(spec: QuerySpec): boolean {
-  const uses = (n: Node): boolean =>
-    n.kind === 'group' ? n.children.some(uses) : n.kind === 'enemy' || n.kind === 'ally';
-  return uses(spec.where) || spec.groupBy.some((g) => g === 'enemy' || g === 'ally');
+/** Données dont dépend la requête, au-delà de l'historique : elles peuvent manquer. */
+export interface Needs {
+  /** Composition des deux équipes. */
+  lineup: boolean;
+  items: boolean;
+  /** Relevés d'âmes en cours de match. */
+  leads: boolean;
+  /** Place dans la session : toujours connue, mais coûteuse à calculer. */
+  session: boolean;
+}
+
+export function needsOf(spec: QuerySpec): Needs {
+  const needs = { lineup: false, items: false, leads: false, session: false };
+  const use = (key: GroupBy | NumberField | Condition['kind']) => {
+    if (key === 'enemy' || key === 'ally') needs.lineup = true;
+    else if (key === 'item') needs.items = true;
+    else if (key === 'lead_9' || key === 'lead_15') needs.leads = true;
+    else if (key === 'session_position' || key === 'losses_before') needs.session = true;
+  };
+  const visit = (n: Node): void => {
+    if (n.kind === 'group') n.children.forEach(visit);
+    else use(n.kind === 'number' ? n.field : n.kind);
+  };
+  visit(spec.where);
+  spec.groupBy.forEach(use);
+  return needs;
 }
 
 export const emptyWhere = (): Group => ({ kind: 'group', op: 'and', children: [] });

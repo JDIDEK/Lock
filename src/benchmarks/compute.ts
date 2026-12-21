@@ -6,6 +6,7 @@ import type { Fetch } from '../api/client';
 import type { Db } from '../db/client';
 import { COMPARABLE_MATCH_MODES, NORMAL_GAME_MODE } from '../ingest/normalize';
 import { loadMyMatches, type MatchRow } from '../matches/data';
+import { TOP_TIER } from '../meta/badges';
 import { monthOf } from '../meta/reference';
 import { clusteredMean, type MeanEstimate } from '../stats/cluster';
 import { benjaminiHochberg } from '../stats/core';
@@ -49,7 +50,10 @@ export const isBenchable = (r: MatchRow): boolean =>
   (r.averageBadge ?? 0) > 0 &&
   r.durationS > 0;
 
-const cellOf = (r: MatchRow) => `${monthOf(r.startTime)}|${Math.floor((r.averageBadge ?? 0) / 10)}`;
+const cellOf = (r: MatchRow, tierShift = 0) => {
+  const tier = Math.min(TOP_TIER, Math.floor((r.averageBadge ?? 0) / 10) + tierShift);
+  return `${monthOf(r.startTime)}|${tier}`;
+};
 
 /** Trois à la fois : l'API met 1 à 3 s par distribution et sature au-delà. */
 const PARALLEL_DOWNLOADS = 3;
@@ -59,6 +63,8 @@ export interface BenchOptions {
   fetch?: Fetch;
   sleep?: (ms: number) => Promise<void>;
   onProgress?: (done: number, total: number) => void;
+  /** 1 : situer les mêmes matchs parmi les joueurs du palier au-dessus. */
+  tierShift?: number;
 }
 
 /**
@@ -72,7 +78,8 @@ export async function computeBench(
   options: BenchOptions,
 ): Promise<BenchData> {
   const rows = matches.filter(isBenchable);
-  const keys = [...new Set(rows.map(cellOf))].sort();
+  const cellFor = (r: MatchRow) => cellOf(r, options.tierShift);
+  const keys = [...new Set(rows.map(cellFor))].sort();
   const cells = new Map<string, Distributions>();
   const failed: string[] = [];
   let firstError: unknown = null;
@@ -100,7 +107,7 @@ export async function computeBench(
   const places = sessionPlaces(splitSessions(matches, DEFAULT_GAP));
   for (const r of rows) {
     heroes.set(r.heroId, (heroes.get(r.heroId) ?? 0) + 1);
-    points.push(...pointsOf(r, cells, clusterOf(places, r.matchId)));
+    points.push(...pointsOf(r, cellFor(r), cells, clusterOf(places, r.matchId)));
   }
   return { points, heroes, cells, failed: failed.sort() };
 }
@@ -122,10 +129,10 @@ export async function loadBenchData(
 
 function pointsOf(
   r: MatchRow,
+  cell: string,
   cells: ReadonlyMap<string, Distributions>,
   session: number,
 ): BenchPoint[] {
-  const cell = cellOf(r);
   const dist = cells.get(cell)?.[r.heroId];
   if (!dist) return [];
   const out: BenchPoint[] = [];

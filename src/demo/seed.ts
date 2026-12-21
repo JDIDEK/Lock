@@ -4,6 +4,8 @@
 import type { BatchItem } from 'drizzle-orm/batch';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 import { cacheKey } from '../api/scope';
+import { LOWER_IS_BETTER, type Metric } from '../benchmarks/metrics';
+import { demoItemKey, ITEM_ROUTE } from '../builds/reference';
 import type { Db } from '../db/client';
 import {
   account,
@@ -87,9 +89,26 @@ export function careerReferences(
       Object.fromEntries(catalog.metrics.map((m, i) => [m, catalog.quantiles[hero]?.[i] ?? []])),
     ]),
   );
-  for (const month of months)
-    for (const tier of new Set(badges.map((b) => Math.floor(b / 10))))
+  // Le palier au-dessus sert de second repère au dossier d'un héros : fait-on déjà
+  // jeu égal avec lui ? Ses joueurs produisent un peu plus et meurent un peu moins.
+  const tiers = new Set(badges.map((b) => Math.floor(b / 10)));
+  const above = Math.max(...tiers) + 1;
+  const higher = Object.fromEntries(
+    Object.entries(distributions).map(([hero, metrics]) => [
+      hero,
+      Object.fromEntries(
+        Object.entries(metrics).map(([m, q]) => [
+          m,
+          q.map((v) => v * (LOWER_IS_BETTER.has(m as Metric) ? 0.95 : 1.07)),
+        ]),
+      ),
+    ]),
+  );
+  for (const month of months) {
+    for (const tier of tiers)
       add('/v1/analytics/player-stats/metrics', { month, tier }, distributions);
+    add('/v1/analytics/player-stats/metrics', { month, tier: above }, higher);
+  }
 
   // Matchups de population proches de 50 %, chaque héros ayant sa force propre.
   const rand = seededRandom(42);
@@ -198,6 +217,13 @@ export async function seedDemoAccount(db: Db, nowMs = Date.now()): Promise<void>
   add('/v1/assets/ranked-seasons', {}, [
     { interval: 2, start: seasonStart, end: nowSec + 60 * DAY, subRankXp: SUB_RANK_XP },
   ]);
+  for (const hero of new Set(career.mine.map((m) => m.heroId)))
+    rows.push({
+      route: ITEM_ROUTE,
+      params: demoItemKey(hero),
+      fetchedAt: nowSec,
+      body: JSON.stringify(itemPopulation(catalog, career, hero)),
+    });
   add('/v1/players/steam', { account: DEMO_ACCOUNT_ID }, null);
   add(
     '/v1/players/rank',

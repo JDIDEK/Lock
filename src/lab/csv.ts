@@ -28,6 +28,7 @@ export function labCsv(result: LabResult, ctx: CsvContext): string {
     ['query', ctx.sentence],
     ['population', String(result.population)],
     ['excluded_no_lineup', String(result.excludedNoLineup)],
+    ['excluded_no_detail', String(result.excludedNoDetail)],
     ['retained', String(result.retained)],
     ['method_version', METHOD_VERSION],
     ['interval', 'wilson_95'],

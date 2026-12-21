@@ -166,7 +166,7 @@ export function compareDimensions(
 
 /** Comparaisons proposées : les N derniers contre les N d'avant, ou de part et d'autre d'une date. */
 export type Comparison =
-  | { kind: 'last'; n: 10 | 30 }
+  | { kind: 'last'; n: 10 | 20 | 30 }
   | { kind: 'days'; days: 7 | 30 | 90 }
   | { kind: 'patch'; at: number };
 

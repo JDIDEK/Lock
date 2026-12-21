@@ -4,7 +4,7 @@
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { apiGet, type Fetch } from '../api/client';
-import { cacheKey } from '../api/scope';
+import { cacheKey, isDemoScope } from '../api/scope';
 import type { Db } from '../db/client';
 import { refCache } from '../db/schema';
 import { REFERENCE_MATCH_MODE } from '../ingest/normalize';
@@ -28,6 +28,9 @@ const itemRow = z.object({
 });
 const heroRow = z.object({ hero_id: z.number(), matches: z.number() });
 
+export const ITEM_ROUTE = ROUTE;
+export const demoItemKey = (hero: number) => cacheKey({ hero }, true);
+
 export async function loadItemPopulation(
   db: Db,
   query: { hero: number; minTier: number; maxTier: number; since: number },
@@ -35,7 +38,8 @@ export async function loadItemPopulation(
 ): Promise<ItemPopulation> {
   // Arrondi au jour : la même période relue plus tard dans la journée sert du cache.
   const since = Math.floor(query.since / DAY) * DAY;
-  const params = cacheKey({ ...query, since });
+  // La démo n'a qu'une référence par héros, quels que soient la période et le palier.
+  const params = isDemoScope() ? demoItemKey(query.hero) : cacheKey({ ...query, since });
   const cached = await db
     .select()
     .from(refCache)

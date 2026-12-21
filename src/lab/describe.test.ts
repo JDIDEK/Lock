@@ -8,6 +8,7 @@ const names: Record<number, string> = { 13: 'Haze', 50: 'Pocket', 7: 'Wraith' };
 const ctx = (p: DescribeContext['p']): DescribeContext => ({
   p,
   heroName: (id) => names[id] ?? `#${id}`,
+  itemName: (id) => `objet ${id}`,
   date: (s) => new Date(s * 1000).toISOString().slice(0, 10),
   number: (v) => String(v),
 });

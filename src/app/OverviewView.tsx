@@ -1,480 +1,451 @@
-// Vue d'ensemble (F05, docs/06 §5) : niveau, chiffres clés, héros principaux et
-// derniers résultats. Mêmes définitions et même code que le Lab.
-import { useEffect, useMemo, useState } from 'react';
-import type { Metric } from '../benchmarks/metrics';
-import type { Dictionary } from '../i18n/fr';
-import { profileSpec } from '../lab/profile';
-import { type LabRow, runQuery } from '../lab/run';
+// Vue d'ensemble (docs/13 §2) : une phrase dit où j'en suis, puis le reste la
+// justifie. Dernière session, ce qui est à travailler, la forme du moment, le rang,
+// les héros, les derniers matchs. Tout chiffre mène à ses matchs.
+import { useMemo } from 'react';
+import { compareResults, median, splitWindows, spread } from '../analysis/progression';
+import { type Session, splitSessions } from '../analysis/sessions';
 import type { MatchRow } from '../matches/data';
-import type { Relation } from '../meta/cells';
 import { badgeLabel } from '../meta/heroes';
-import {
-  divisionProgress,
-  loadPlayerRank,
-  loadRankedSeasons,
-  type PlayerRank,
-  pointsChange,
-  type RankedInterval,
-  type RankPoint,
-  rankChange,
-  rankHistory,
-  rankPoints,
-  TOP_TIER,
-} from '../overview/rank';
-import { ordinalScale, pointsScale } from '../overview/rankScale';
-import { recentDecided } from '../overview/summary';
-import type { Drilldown } from './LabView';
-import { num, pct, RateBar } from './labShared';
-import type { View } from './navigation';
-import { QuickSignals } from './QuickSignals';
-import { ActivityHeatmap } from './ui/ActivityHeatmap';
+import { heroLines, isDecided, tally } from '../overview/heroes';
+import { useAccount, useApp } from './AppContext';
+import { findingRow, headline } from './coachText';
+import { ago, clock, compact, date, num, pct, span } from './format';
+import { RankPanel } from './RankPanel';
+import type { Resource } from './resource';
 import { GameIcon } from './ui/GameIcon';
 import { HeroPortrait } from './ui/HeroPortrait';
-import { Icon } from './ui/Icon';
-import { DeltaPill, KpiTile } from './ui/Panel';
-import { RankChart } from './ui/RankChart';
-import { OverviewSkeleton } from './ui/Skeleton';
-import { legibleColor, SURFACE } from './ui/tierColor';
-import { type Assets, useAssets, useBigPatches } from './useAssets';
-import { appDb, type ImportState } from './useImport';
-import { useMatches } from './useMatches';
+import { MatchMarks, Outcome } from './ui/MatchMarks';
+import { Figure, LinkButton, Said, Section } from './ui/Page';
+import { PeriodControl } from './ui/PeriodControl';
+import { Rail, ShareRail } from './ui/Rail';
+import { Skeleton } from './ui/Skeleton';
+import { Notice, Pending } from './ui/States';
+import { TrendRow } from './ui/TrendRow';
+import { type Insight, useInsight } from './useInsight';
+import { type RankInfo, rankMove, useRank, useRankLabels } from './useRank';
 
-type Ready = Extract<ImportState, { status: 'ready' }>;
-type RankWindow = '7' | '30' | 'all';
+const HEROES = 6;
+const RECENT = 8;
 
-const RECENT = 20;
-const TOP_HEROES = 6;
+export function OverviewView() {
+  const { t, matches, since, period, setPeriod, sessions, account } = useApp();
+  const insight = useInsight();
+  const rank = useRank();
+  const rows = matches.status === 'ready' ? matches.value : null;
+  const inPeriod = useMemo(
+    () => (rows ?? []).filter((r) => isDecided(r) && r.startTime >= (since ?? 0)),
+    [rows, since],
+  );
 
-const date = (s: number) =>
-  new Date(s * 1000).toLocaleDateString(document.documentElement.lang || undefined, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-
-export function OverviewView({
-  t,
-  state,
-  onOpenView,
-  onOpenHero,
-  onOpenBenchMetric,
-  onOpenMetaRelation,
-  onDrill,
-  onOpenMatch,
-}: {
-  t: Dictionary;
-  state: Ready;
-  onOpenView: (view: View) => void;
-  onOpenHero?: (heroId: number) => void;
-  onOpenBenchMetric?: (metric: Metric) => void;
-  onOpenMetaRelation?: (relation: Relation, heroId: number) => void;
-  /** Matchs d'un héros ou d'un jour, dans la vue Matchs. */
-  onDrill: (d: Drilldown) => void;
-  /** Un match ouvert dans la vue Matchs. */
-  onOpenMatch: (matchId: number) => void;
-}) {
-  const c = state.coverage;
-  // Recalculé quand les données du compte changent, pas à chaque événement d'import.
-  const version = `${c.matches}|${c.eligible}|${c.withPlayers}`;
-  const assets = useAssets();
-  const patches = useBigPatches();
-  const matches = useMatches(state.accountId, version);
-  const [byHero, setByHero] = useState<{ rows: LabRow[]; overall: LabRow | null } | null>(null);
-  const [rankWindow, setRankWindow] = useState<RankWindow>('all');
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: relu quand les données changent.
-  useEffect(() => {
-    let current = true;
-    void appDb()
-      .then((db) => runQuery(db, { ...profileSpec(state.accountId), groupBy: ['hero'] }))
-      .then((r) => {
-        if (current) setByHero({ rows: r.rows, overall: r.overall });
-      });
-    return () => {
-      current = false;
-    };
-  }, [state.accountId, version]);
-
-  const [rank, setRank] = useState<{
-    now: PlayerRank | null;
-    history: RankPoint[];
-    seasons: RankedInterval[];
-  } | null>(null);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: relu quand les données changent.
-  useEffect(() => {
-    let current = true;
-    void appDb().then(async (db) => {
-      const [now, history, seasons] = await Promise.all([
-        loadPlayerRank(db, state.accountId, { now: Date.now() }),
-        rankHistory(db, state.accountId),
-        loadRankedSeasons(db),
-      ]);
-      if (current) setRank({ now, history, seasons });
-    });
-    return () => {
-      current = false;
-    };
-  }, [state.accountId, version]);
-
-  const recent = useMemo(() => recentDecided(matches ?? [], RECENT), [matches]);
-  if (byHero === null || matches === null) return <OverviewSkeleton label={t.meta.loading} />;
-
-  const overall = byHero.overall;
-  if (overall === null) return <p className="mt-8 text-muted">{t.profile.none}</p>;
-  const heroes = [...byHero.rows].sort((a, b) => b.matches - a.matches).slice(0, TOP_HEROES);
-  const badge = rank?.now?.badge ?? null;
-  const tierName = (tier: number) => assets.ranks.get(tier) ?? String(tier);
-  const history = rank?.history ?? [];
-  // Points de rang de la saison en cours si la reconstruction tient (docs/12), sinon des crans.
-  const season = rank ? rankPoints(rank.history, rank.now?.anchor ?? null, rank.seasons) : null;
-  const fullCurve = season?.points ?? history;
-  const nowSec = Date.now() / 1000;
-  const curve =
-    rankWindow === 'all'
-      ? fullCurve
-      : fullCurve.filter((p) => p.t >= nowSec - Number(rankWindow) * 86_400);
-  const scale =
-    season && curve.length >= 2
-      ? pointsScale(curve as (RankPoint & { points: number })[], season.season.subRankXp)
-      : null;
-  const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${num(Math.abs(n))}`;
-  // Affiché comme en jeu : rang et points dans la division, pas le total (docs/12 §4).
-  const division = (points: number) => {
-    const d = divisionProgress(points, season?.season.subRankXp ?? []);
-    const shown = Math.floor(d.badge / 10) >= TOP_TIER ? null : d.badge;
-    return { shown, text: t.overview.division(num(d.into), d.size === null ? null : num(d.size)) };
-  };
-  const lastPoints = season?.points.at(-1)?.points;
-  /** Rang d'un match : celui des points sous Eternus (cohérent avec la division), sinon l'affiché. */
-  const label = (p: RankPoint | undefined) =>
-    p === undefined
-      ? ''
-      : badgeLabel(
-          p.points === undefined ? p.badge : (division(p.points).shown ?? p.badge),
-          assets.ranks,
-        );
-  const official = (tier: number) => assets.tierColors.get(tier);
-  // Trait : 3:1 (WCAG 1.4.11) ; nom du rang en texte : 4,5:1.
-  const lineColor = (tier: number) => {
-    const c = official(tier);
-    return c ? legibleColor(c) : undefined;
-  };
-  const rankColor = badge === null ? undefined : official(Math.floor(badge / 10));
-  const heroName = (id: number | undefined) =>
-    id === undefined ? '–' : (assets.heroes.get(id)?.name ?? t.meta.unknownHero(String(id)));
-  const outcomeText = (o: RankPoint['outcome']) =>
-    o === 'win' ? t.matches.outcome.win : o === 'loss' ? t.matches.outcome.loss : '';
-
+  if (matches.status !== 'ready')
+    return (
+      <div className="px-10 pt-8">
+        <h1 id="view-title" className="sr-only">
+          {t.nav.overview}
+        </h1>
+        <Pending t={t} resource={matches} rows={8} />
+      </div>
+    );
+  if (matches.value.length === 0)
+    return (
+      <div className="px-10 pt-8">
+        <h1 id="view-title" className="text-[26px] font-semibold tracking-[-0.035em]">
+          {t.nav.overview}
+        </h1>
+        <Notice title={t.profile.none}>
+          {account?.activity !== null ? t.states.importing : undefined}
+        </Notice>
+      </div>
+    );
+  const last = sessions.at(-1);
   return (
-    <div className="@container mt-6 space-y-4">
-      <div className="grid gap-4 @4xl:grid-cols-12">
-        <section
-          aria-labelledby="rank-title"
-          className="panel-hero relative flex flex-col overflow-hidden p-5 @4xl:col-span-4"
-        >
-          {rankColor && (
-            // Halo de palier (docs/09 §3) : identité de rang, décoratif.
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-16 -left-16 size-64 rounded-full opacity-[0.14] blur-2xl"
-              style={{ background: `radial-gradient(circle, ${rankColor} 0%, transparent 70%)` }}
-            />
-          )}
-          <p id="rank-title" className="field-label relative">
-            {t.overview.rank}
-          </p>
-          <div className="relative mt-2 flex items-center gap-4">
-            <LevelEmblem badge={badge} assets={assets} />
-            <div className="min-w-0">
-              <p
-                className="text-[24px] leading-tight font-semibold tracking-[-0.03em]"
-                style={rankColor ? { color: legibleColor(rankColor, SURFACE, 4.5) } : undefined}
-              >
-                {badge === null ? t.overview.noRank : badgeLabel(badge, assets.ranks)}
-              </p>
-              {lastPoints !== undefined && (
-                <p className="mt-0.5 text-sm tabular-nums">{division(lastPoints).text}</p>
-              )}
-              {rank?.now && (
-                <p className="mt-0.5 text-xs text-muted">
-                  {rank.now.source === 'api'
-                    ? t.overview.rankLive(rank.now.at === null ? null : date(rank.now.at))
-                    : t.overview.rankLocal(rank.now.at === null ? null : date(rank.now.at))}
-                </p>
-              )}
-            </div>
-          </div>
-          {history.length >= 2 && (
-            <dl className="relative mt-auto grid grid-cols-2 gap-2 pt-5">
-              {[7, 30].map((days) =>
-                season ? (
-                  <DeltaPill
-                    key={days}
-                    label={t.overview.rankDays(num(days))}
-                    change={pointsChange(season.points, nowSec, days)}
-                    short={(n) => t.overview.pointsShort(num(Math.abs(n)))}
-                    spoken={(n) => t.overview.pointsSpoken(n, num(Math.abs(n)))}
-                    empty={t.overview.rankNoMatch}
-                  />
-                ) : (
-                  <DeltaPill
-                    key={days}
-                    label={t.overview.rankDays(num(days))}
-                    change={rankChange(history, nowSec, days)}
-                    short={t.overview.rankStepsShort}
-                    spoken={t.overview.rankSteps}
-                    empty={t.overview.rankNoMatch}
-                  />
-                ),
-              )}
-            </dl>
-          )}
-        </section>
-        <section
-          aria-labelledby="rank-chart-title"
-          className="panel-hero min-w-0 p-5 @4xl:col-span-8"
-        >
-          <header className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 id="rank-chart-title" className="field-label mb-0">
-                {season ? t.overview.rankHistoryPoints : t.overview.rankHistory}
-              </h2>
-              <p className="text-xs text-muted">{t.overview.rankHint}</p>
-            </div>
-            {fullCurve.length >= 2 && (
-              <fieldset
-                aria-label={t.overview.rankZoom}
-                className="inline-flex h-7 rounded-md border border-border bg-ink/60 p-0.5"
-              >
-                {(
-                  [
-                    ['7', t.bench.daysShort('7')],
-                    ['30', t.bench.daysShort('30')],
-                    ['all', season ? t.overview.rankSeason : t.matches.filter.allModes],
-                  ] as const
-                ).map(([val, lbl]) => (
-                  <button
-                    key={val}
-                    type="button"
-                    aria-pressed={rankWindow === val}
-                    onClick={() => setRankWindow(val)}
-                    className={`rounded px-2 text-[11px] font-medium transition-colors ${
-                      rankWindow === val ? 'bg-raised text-ivory' : 'text-muted hover:text-ivory'
-                    }`}
-                  >
-                    {lbl}
-                  </button>
-                ))}
-              </fieldset>
-            )}
-          </header>
-          {curve.length >= 2 ? (
-            <RankChart
-              points={curve}
-              scale={scale ?? ordinalScale(curve)}
-              tierName={tierName}
-              emblem={(tier) => assets.emblems.get(tier)}
-              color={lineColor}
-              dateLabel={date}
-              patches={patches}
-              patchLabel={t.common.patchShort}
-              onSelect={(p) => {
-                if (p.matchId !== undefined) onOpenMatch(p.matchId);
-              }}
-              label={
-                season
-                  ? t.overview.rankChartPoints(
-                      num(curve.length),
-                      label(curve[0]),
-                      label(curve.at(-1)),
-                    )
-                  : t.overview.rankChart(
-                      num(curve.length),
-                      badgeLabel(curve[0]?.badge ?? 0, assets.ranks),
-                      badgeLabel(curve.at(-1)?.badge ?? 0, assets.ranks),
-                    )
-              }
-              tooltip={(p) => (
-                <>
-                  <p className="font-mono text-[11px] text-muted">{date(p.t)}</p>
-                  <p className="mt-1 font-medium">{label(p)}</p>
-                  {p.points !== undefined && p.delta != null && (
-                    <p className="mt-0.5 font-mono text-[11px] tabular-nums">
-                      {t.overview.pointsMatch(signed(p.delta), division(p.points).text)}
-                    </p>
-                  )}
-                  <p className="mt-1 flex items-center justify-between gap-2 text-muted">
-                    <span className="truncate">{heroName(p.heroId)}</span>
-                    {p.outcome !== 'other' && (
-                      <span className={p.outcome === 'win' ? 'text-jade' : 'text-rose'}>
-                        {outcomeText(p.outcome)}
-                      </span>
-                    )}
-                  </p>
-                  {p.matchId !== undefined && (
-                    <p className="mt-1 text-[11px] text-faint">{t.common.clickToOpenMatch}</p>
-                  )}
-                </>
-              )}
-              describe={(p) =>
-                [
-                  date(p.t),
-                  label(p),
-                  ...(p.points !== undefined && p.delta != null
-                    ? [t.overview.pointsMatch(signed(p.delta), division(p.points).text)]
-                    : []),
-                  heroName(p.heroId),
-                  outcomeText(p.outcome),
-                ].join(', ')
-              }
-            />
+    <div className="view-enter pb-14">
+      <Header rows={inPeriod} insight={insight} rank={rank} />
+      <div className="mx-auto max-w-[1360px] space-y-12 px-10">
+        {last && <Lately last={last} />}
+        <div className="grid gap-x-14 gap-y-12 xl:grid-cols-2">
+          <Work insight={insight} />
+          <Standing insight={insight} />
+        </div>
+        <div className="grid gap-x-14 gap-y-12 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          {rank.status === 'ready' ? (
+            <RankPanel info={rank.value} />
           ) : (
-            <p className="py-6 text-sm text-muted">{t.overview.rankFew}</p>
+            <Section id="rank-chart-title" title={t.overview.rankHistory}>
+              <Pending t={t} resource={rank} />
+            </Section>
           )}
-        </section>
+          <Typical rows={inPeriod} insight={insight} />
+        </div>
+        {inPeriod.length === 0 && period !== 'all' ? (
+          <Notice
+            title={t.states.noMatchTitle}
+            action={{ label: t.states.widen, onClick: () => setPeriod('all') }}
+          >
+            {t.states.noMatchBody}
+          </Notice>
+        ) : (
+          <div className="grid gap-x-14 gap-y-12 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <Heroes rows={inPeriod} insight={insight} />
+            <Recent rows={matches.value} />
+          </div>
+        )}
       </div>
-
-      <section aria-labelledby="kpi-title" className="panel p-5">
-        <h2 id="kpi-title" className="sr-only">
-          {t.overview.kpi}
-        </h2>
-        <dl className="grid grid-cols-2 gap-x-8 gap-y-6 @3xl:grid-cols-[1fr_1fr_1.6fr_1fr_1fr]">
-          <KpiTile
-            label={t.profile.matches}
-            value={num(overall.matches)}
-            context={
-              c.firstMatchAt !== null && c.lastMatchAt !== null
-                ? t.overview.period(date(c.firstMatchAt), date(c.lastMatchAt))
-                : undefined
-            }
-          />
-          <KpiTile
-            label={t.profile.winRate}
-            value={pct(overall.winRate)}
-            context={
-              <>
-                <span className="block">
-                  {t.profile.interval(pct(overall.low), pct(overall.high))}
-                </span>
-                <span className="mt-1.5 block">
-                  <RateBar row={overall} reference={null} width={140} ticks />
-                </span>
-              </>
-            }
-          />
-          <KpiTile
-            label="K / D / A"
-            value={
-              <span className="text-[24px] whitespace-nowrap">
-                {num(overall.kills, 1)} / {num(overall.deaths, 1)} / {num(overall.assists, 1)}
-              </span>
-            }
-            context={t.overview.perMatch}
-          />
-          <KpiTile label={t.profile.kda} value={num(overall.kda, 2)} context={t.overview.kdaHint} />
-          <KpiTile
-            label={t.profile.soulsPerMin}
-            value={num(overall.soulsPerMin)}
-            icon={<GameIcon name="souls" className="h-3 w-2" />}
-            context={t.overview.perMinute}
-          />
-        </dl>
-      </section>
-
-      <QuickSignals
-        t={t}
-        accountId={state.accountId}
-        version={`${c.matches}|${c.withPlayers}`}
-        benchVersion={`${c.matches}|${c.withItems}`}
-        assets={assets}
-        onOpen={onOpenView}
-        onOpenBenchMetric={onOpenBenchMetric}
-        onOpenMetaRelation={onOpenMetaRelation}
-      />
-
-      <ActivityHeatmap
-        t={t}
-        matches={matches}
-        onSelectDay={(cell) =>
-          onDrill({
-            ids: cell.matchIds,
-            label: date(cell.day),
-            source: 'overview',
-          })
-        }
-      />
-
-      <div className="grid gap-4 @4xl:grid-cols-12">
-        <HeroTable
-          t={t}
-          rows={heroes}
-          overall={overall}
-          assets={assets}
-          total={byHero.rows.length}
-          onOpenLab={() => onOpenView('lab')}
-          onHero={(heroId) =>
-            onOpenHero
-              ? onOpenHero(heroId)
-              : onDrill({
-                  ids: (matches ?? []).filter((m) => m.heroId === heroId).map((m) => m.matchId),
-                  label: heroName(heroId),
-                  source: 'overview',
-                })
-          }
-        />
-        <RecentForm t={t} rows={recent} assets={assets} onOpen={onOpenMatch} />
-      </div>
-      <p className="max-w-2xl text-xs text-muted">{t.profile.scope}</p>
     </div>
   );
 }
 
-/** Emblème en grand ; une case vide si le niveau ou l'image manque. */
-function LevelEmblem({ badge, assets }: { badge: number | null; assets: Assets }) {
-  const emblem = badge === null ? undefined : assets.emblems.get(Math.floor(badge / 10));
-  if (!emblem) return <span className="size-16 shrink-0 rounded-lg bg-raised" aria-hidden="true" />;
-  return <img src={emblem} alt="" className="size-16 shrink-0 object-contain" />;
+const loadedOr = <T,>(r: Resource<T>): T | null => (r.status === 'ready' ? r.value : null);
+
+/** Le verdict : rang, ce qui va, ce qui coûte. Chaque mot souligné vient d'un calcul. */
+function Header({
+  rows,
+  insight,
+  rank,
+}: {
+  rows: MatchRow[];
+  insight: Resource<Insight>;
+  rank: Resource<RankInfo>;
+}) {
+  const { t, assets, matches, now, period, heroName } = useApp();
+  const account = useAccount();
+  const info = loadedOr(rank);
+  const badge = info?.now?.badge ?? null;
+  const main = heroLines(rows, new Map())[0];
+  const art = main ? assets.heroes.get(main.hero) : undefined;
+  const latest = matches.status === 'ready' ? matches.value[0] : undefined;
+  const move = info ? rankMove(info, now, 30) : null;
+  const tier = badge === null ? '' : badgeLabel(badge, assets.ranks);
+  const lead =
+    badge === null
+      ? t.home.rankNone(t.overview.matchCount(num(rows.length)))
+      : move === null
+        ? t.home.rankIdle(tier)
+        : move.value === 0
+          ? t.home.rankFlat(tier)
+          : move.unit === 'points'
+            ? (move.value > 0 ? t.home.rankUp : t.home.rankDown)(tier, num(Math.abs(move.value)))
+            : (move.value > 0 ? t.home.rankStepsUp : t.home.rankStepsDown)(
+                tier,
+                t.overview.rankStepsShort(move.value),
+              );
+  const said = insight.status === 'ready' ? headline(t, insight.value, heroName) : null;
+  return (
+    <header className="relative mb-8 overflow-hidden border-b border-border">
+      {art?.background && (
+        <img
+          src={art.background}
+          alt=""
+          className="pointer-events-none absolute inset-y-0 right-0 h-full w-[46%] object-cover object-[50%_30%] opacity-30 [mask-image:linear-gradient(90deg,transparent,black_70%)]"
+        />
+      )}
+      {art?.card && (
+        <img
+          src={art.card}
+          alt=""
+          className="pointer-events-none hero-art absolute right-[12rem] bottom-0 h-[118%] w-auto object-contain object-bottom opacity-80 max-lg:hidden"
+        />
+      )}
+      <div className="relative mx-auto grid max-w-[1360px] grid-cols-[minmax(0,1fr)_11rem] gap-8 px-10 pt-9 pb-7">
+        <div className="min-w-0">
+          <h1
+            id="view-title"
+            className="max-w-[44rem] text-[30px] leading-[1.28] font-medium tracking-[-0.035em] text-balance"
+          >
+            {info || rank.status === 'error' ? (
+              <Said text={lead} />
+            ) : (
+              <span className="sr-only">{t.nav.overview}</span>
+            )}{' '}
+            {said ? (
+              <Said text={said.text} tones={said.tones} />
+            ) : (
+              insight.status === 'loading' && (
+                <Skeleton className="mt-2 inline-block h-7 w-[26rem] max-w-full align-middle" />
+              )
+            )}
+          </h1>
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <PeriodControl />
+            <p className="text-muted">
+              {t.home.scope(t.period.long[period], num(rows.length))}{' '}
+              {latest && t.home.lastMatch(ago(latest.startTime + latest.durationS, now))}{' '}
+              {account.activity !== null && t.states.importing}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-col items-center justify-center text-center">
+          {badge !== null && assets.emblems.get(Math.floor(badge / 10)) && (
+            <img
+              src={assets.emblems.get(Math.floor(badge / 10))}
+              alt=""
+              className="size-24 object-contain drop-shadow-[0_6px_18px_rgb(0_0_0/0.6)]"
+            />
+          )}
+          <p className="mt-1 text-[17px] font-semibold tracking-[-0.02em]">
+            {badge === null ? (info ? t.overview.noRank : '') : tier}
+          </p>
+          {info && <Division info={info} />}
+        </div>
+      </div>
+    </header>
+  );
 }
 
-function HeroTable({
-  t,
-  rows,
-  overall,
-  assets,
-  total,
-  onOpenLab,
-  onHero,
-}: {
-  t: Dictionary;
-  rows: LabRow[];
-  overall: LabRow;
-  assets: Assets;
-  total: number;
-  onOpenLab: () => void;
-  onHero: (heroId: number) => void;
-}) {
-  const th = 'h-8 pr-4 text-left font-normal text-muted';
+function Division({ info }: { info: RankInfo }) {
+  const { t } = useApp();
+  const { division } = useRankLabels(info);
+  const points = info.season?.points.at(-1)?.points;
+  if (points === undefined)
+    return info.now?.source === 'local' ? (
+      <p className="text-[13px] text-muted">{t.overview.rankLocal(null)}</p>
+    ) : null;
+  const d = division(points);
   return (
-    <section aria-labelledby="heroes-title" className="panel min-w-0 p-5 @4xl:col-span-7">
-      <header className="flex items-baseline justify-between gap-4">
-        <h2 id="heroes-title" className="text-[15px] font-semibold tracking-[-0.02em]">
-          {t.overview.heroes}
-        </h2>
-        {total > rows.length && (
-          <button
-            type="button"
-            onClick={onOpenLab}
-            className="text-[13px] text-muted underline decoration-border-strong underline-offset-4 hover:text-ivory"
+    <>
+      <p className="text-[13px] text-ivory">{d.text}</p>
+      {d.size !== null && (
+        <div aria-hidden="true" className="mt-1.5 h-1 w-28 overflow-hidden rounded-full bg-ink/70">
+          <div className="h-full bg-ivory" style={{ width: `${(100 * d.into) / d.size}%` }} />
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Dernière session, puis les 10 et 30 derniers matchs face aux mêmes nombres d'avant. */
+function Lately({ last }: { last: Session }) {
+  const { t, matches, now, open } = useApp();
+  const decided = useMemo(
+    () => (matches.status === 'ready' ? matches.value.filter(isDecided) : []),
+    [matches],
+  );
+  const asc = useMemo(
+    () => [...decided].reverse().map((r) => ({ ...r, t: r.startTime })),
+    [decided],
+  );
+  const windows = ([10, 30] as const).map((n) => {
+    const { before, after } = splitWindows(asc, { kind: 'last', n }, now);
+    return { n, change: compareResults(before, after), ids: after.map((r) => r.matchId) };
+  });
+  return (
+    <section
+      aria-label={t.home.lastSession}
+      className="grid items-start gap-x-10 gap-y-6 lg:grid-cols-[auto_minmax(0,1fr)]"
+    >
+      <div className="flex items-start gap-6">
+        <div>
+          <h2 className="text-[17px] font-semibold tracking-[-0.02em]">{t.home.lastSession}</h2>
+          <p className="text-[13px] whitespace-nowrap text-muted">
+            <span className="sr-only">{t.home.recordSpoken(num(last.wins), num(last.losses))}</span>
+            <span aria-hidden="true">{t.home.record(num(last.wins), num(last.losses))}</span>
+            {`, ${span(last.end - last.start)}`}
+          </p>
+          <LinkButton
+            className="mt-1"
+            onClick={() =>
+              open.matches({
+                ids: last.matches.map((m) => m.matchId),
+                label: `${t.home.lastSession}, ${date(last.start)}`,
+              })
+            }
           >
-            {t.overview.openLab}
+            {t.coach.seeAll}
+          </LinkButton>
+        </div>
+        <MatchMarks rows={last.matches.slice(-8)} size="lg" />
+      </div>
+      <div className="flex flex-wrap items-start justify-end gap-x-10 gap-y-5">
+        {windows.map(({ n, change, ids }) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => open.matches({ ids, label: t.home.last(num(n)) })}
+            className="group rounded text-left"
+          >
+            <span className="block text-[13px] text-muted group-hover:text-ivory">
+              {t.home.last(num(change.nAfter))}
+            </span>
+            <span className="block text-[20px] leading-7 font-semibold tracking-[-0.03em] whitespace-nowrap">
+              {t.home.record(num(change.winsAfter), num(change.nAfter - change.winsAfter))}
+            </span>
+            {change.nBefore > 0 && (
+              <span className="block text-[13px] whitespace-nowrap text-muted">
+                {t.home.before(num(change.winsBefore), num(change.nBefore - change.winsBefore))}
+              </span>
+            )}
           </button>
-        )}
-      </header>
-      <table className="mt-3 w-full border-collapse text-[13px]">
+        ))}
+        <MatchMarks rows={decided.slice(0, 20).reverse()} className="max-w-[17.5rem]" />
+      </div>
+    </section>
+  );
+}
+
+function Work({ insight }: { insight: Resource<Insight> }) {
+  const { t, heroName, open } = useApp();
+  return (
+    <Section
+      id="work-title"
+      title={t.home.work}
+      hint={t.coach.prioritiesHint}
+      actions={<LinkButton onClick={() => open.view('coach')}>{t.home.workAll}</LinkButton>}
+    >
+      {insight.status !== 'ready' ? (
+        <Pending t={t} resource={insight} rows={3} />
+      ) : insight.value.coach.priorities.length === 0 ? (
+        <Notice title={t.home.workNone}>
+          {t.home.workNoneBody(num(insight.value.coach.matches))}
+        </Notice>
+      ) : (
+        <ol>
+          {insight.value.coach.priorities.map((f) => {
+            const row = findingRow(t, f, heroName);
+            return (
+              <li key={f.id} className="border-b border-border last:border-0">
+                <button
+                  type="button"
+                  onClick={() => open.view('coach')}
+                  className="group grid w-full grid-cols-[6.5rem_minmax(0,1fr)] gap-4 rounded py-4 text-left"
+                >
+                  <Figure value={row.value} unit={row.unit} />
+                  <span className="min-w-0">
+                    <span className="block text-[15px] font-medium group-hover:underline">
+                      {row.title}
+                    </span>
+                    <span className="mt-0.5 block text-muted">{row.fact}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </Section>
+  );
+}
+
+function Standing({ insight }: { insight: Resource<Insight> }) {
+  const { t, open } = useApp();
+  return (
+    <Section
+      id="stand-title"
+      title={t.home.stand}
+      hint={t.home.standHint}
+      actions={<LinkButton onClick={() => open.view('progress')}>{t.home.standAll}</LinkButton>}
+    >
+      {insight.status !== 'ready' ? (
+        <Pending t={t} resource={insight} rows={5} />
+      ) : (
+        <>
+          <ul>
+            {insight.value.trends.map((trend) => (
+              <TrendRow key={trend.dimension} trend={trend} />
+            ))}
+          </ul>
+          <p className="pt-3 text-[13px] text-muted">
+            {t.rail.legend} {t.rail.legendBefore}
+          </p>
+          {insight.value.bench.failed.length > 0 && (
+            <p className="pt-1 text-[13px] text-copper">
+              {t.states.partial(num(insight.value.bench.failed.length))}
+            </p>
+          )}
+        </>
+      )}
+    </Section>
+  );
+}
+
+/** Moyennes de la période, étendue habituelle et sessions extrêmes. */
+function Typical({ rows, insight }: { rows: MatchRow[]; insight: Resource<Insight> }) {
+  const { t, since, gap, open } = useApp();
+  const total = tally(rows, new Map());
+  const scored = insight.status === 'ready' ? insight.value.bench.scored : null;
+  const range = scored ? spread(scored.filter((s) => s.t >= (since ?? 0))) : null;
+  const { best, worst } = useMemo(() => {
+    const value = new Map((scored ?? []).map((s) => [s.matchId, s.overall]));
+    const played = splitSessions(rows, gap).flatMap((s) => {
+      const xs = s.matches.flatMap((m) => value.get(m.matchId) ?? []);
+      return xs.length >= 2 ? [{ session: s, play: median(xs) }] : [];
+    });
+    played.sort((a, b) => b.play - a.play);
+    return played.length >= 4 ? { best: played[0], worst: played.at(-1) } : {};
+  }, [rows, scored, gap]);
+  if (!total) return null;
+  const facts: [string, React.ReactNode][] = [
+    [
+      t.profile.winRate,
+      `${pct(total.rate.value)} (${pct(total.rate.low)} – ${pct(total.rate.high)})`,
+    ],
+    ['K / D / A', `${num(total.kills, 1)} / ${num(total.deaths, 1)} / ${num(total.assists, 1)}`],
+    [t.profile.soulsPerMin, num(total.soulsPerMin)],
+  ];
+  const session = (label: string, s: { session: Session; play: number } | undefined) =>
+    s && (
+      <div className="flex items-baseline justify-between gap-4 border-b border-border py-2.5">
+        <dt className="text-muted">{label}</dt>
+        <dd>
+          <LinkButton
+            icon={null}
+            onClick={() =>
+              open.matches({
+                ids: s.session.matches.map((m) => m.matchId),
+                label: `${label}, ${date(s.session.start)}`,
+              })
+            }
+          >
+            {date(s.session.start)}, {t.home.record(num(s.session.wins), num(s.session.losses))}
+          </LinkButton>
+        </dd>
+      </div>
+    );
+  return (
+    <Section id="typical-title" title={t.home.regular}>
+      {range && (
+        <div className="border-b border-border py-3.5">
+          <Rail t={t} value={range.median} low={range.q1} high={range.q3} band="half" />
+          <p className="mt-1 text-[13px] text-muted">
+            {t.home.regularBody(num(Math.round(range.q1)), num(Math.round(range.q3)))}
+          </p>
+        </div>
+      )}
+      <dl>
+        {facts.map(([k, v]) => (
+          <div
+            key={k}
+            className="flex items-baseline justify-between gap-4 border-b border-border py-2.5"
+          >
+            <dt className="text-muted">{k}</dt>
+            <dd className="font-medium whitespace-nowrap">{v}</dd>
+          </div>
+        ))}
+        {session(t.home.bestSession, best)}
+        {session(t.home.worstSession, worst)}
+      </dl>
+    </Section>
+  );
+}
+
+function Heroes({ rows, insight }: { rows: MatchRow[]; insight: Resource<Insight> }) {
+  const { t, assets, heroName, open } = useApp();
+  const scored = insight.status === 'ready' ? insight.value.bench.scored : null;
+  const lines = useMemo(
+    () => heroLines(rows, new Map((scored ?? []).map((s) => [s.matchId, s]))).slice(0, HEROES),
+    [rows, scored],
+  );
+  const overall = tally(rows, new Map());
+  const th = 'h-9 pr-5 text-left font-normal text-muted';
+  return (
+    <Section
+      id="heroes-title"
+      title={t.home.heroes}
+      actions={<LinkButton onClick={() => open.view('lab')}>{t.home.heroesAll}</LinkButton>}
+    >
+      <table className="w-full border-collapse">
         <caption className="sr-only">{t.overview.heroesCaption}</caption>
         <thead>
-          <tr className="border-b border-border">
+          <tr>
             <th scope="col" className={th}>
               {t.matches.col.hero}
             </th>
@@ -484,157 +455,103 @@ function HeroTable({
             <th scope="col" className={th}>
               <span className="sr-only">{t.overview.rateNote}</span>
             </th>
+            <th scope="col" className={th} title={t.home.heroPlayHint}>
+              {t.home.heroPlay}
+            </th>
             <th scope="col" className={`${th} pr-0 text-right`}>
               {t.overview.colKda}
             </th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => {
-            const id = r.keys[0] ?? null;
-            const hero = id === null ? undefined : assets.heroes.get(id);
-            const name = hero?.name ?? t.meta.unknownHero(String(id));
-            return (
-              <tr
-                key={String(id)}
-                className="group h-14 cursor-pointer border-b border-border-subtle last:border-0 hover:bg-raised/50"
-                onClick={() => id !== null && onHero(id)}
-              >
-                <th scope="row" className="pr-4 text-left font-normal">
-                  <button
-                    type="button"
-                    disabled={id === null}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (id !== null) onHero(id);
-                    }}
-                    title={t.overview.heroMatches(name)}
-                    className="flex items-center gap-3 rounded-md text-left"
-                  >
-                    <HeroPortrait hero={hero} size="row" />
-                    <span className="min-w-0">
-                      <span className="block truncate text-[14px] font-medium group-hover:underline">
-                        {name}
-                      </span>
-                      <span className="block text-xs text-muted">
-                        {t.overview.matchCount(num(r.matches))}
-                      </span>
-                    </span>
-                  </button>
-                </th>
-                <td className="pr-4 text-right leading-tight">
-                  <span className="block font-medium">{pct(r.winRate)}</span>
-                  <span className="block text-xs text-muted">
-                    {pct(r.low)} – {pct(r.high)}
-                  </span>
-                </td>
-                <td className="pr-4">
-                  <RateBar row={r} reference={overall.winRate} width={160} ticks />
-                </td>
-                <td className="text-right font-medium">
-                  <span className="inline-flex items-center justify-end gap-1.5">
-                    {num(r.kda, 2)}
-                    <Icon
-                      name="chevronRight"
-                      className="size-3.5 text-faint opacity-0 transition-opacity group-hover:opacity-100"
-                    />
-                  </span>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      <p className="mt-3 text-xs text-muted">{t.overview.rateNote}</p>
-    </section>
-  );
-}
-
-/** Suite des derniers résultats, du plus récent au plus ancien : des faits, sans taux. */
-function RecentForm({
-  t,
-  rows,
-  assets,
-  onOpen,
-}: {
-  t: Dictionary;
-  rows: MatchRow[];
-  assets: Assets;
-  onOpen: (matchId: number) => void;
-}) {
-  const wins = rows.filter((r) => r.outcome === 'win').length;
-  const losses = rows.length - wins;
-  return (
-    <section aria-labelledby="recent-title" className="panel p-5 @4xl:col-span-5">
-      <header className="flex items-baseline justify-between gap-4">
-        <h2 id="recent-title" className="text-[15px] font-semibold tracking-[-0.02em]">
-          {t.overview.recent(num(rows.length))}
-        </h2>
-        {rows.length > 0 && (
-          <p className="text-[13px] font-medium">
-            <span aria-hidden="true">
-              <span className="text-jade">
-                {num(wins)} {t.overview.winShort}
-              </span>
-              <span className="text-muted"> · </span>
-              <span className="text-rose">
-                {num(losses)} {t.overview.lossShort}
-              </span>
-            </span>
-            <span className="sr-only">{t.overview.recentLabel(num(wins), num(losses))}</span>
-          </p>
-        )}
-      </header>
-      {rows.length === 0 ? (
-        <p className="mt-3 text-[13px] text-muted">{t.overview.recentNone}</p>
-      ) : (
-        <ol className="mt-4 grid grid-cols-5 gap-2">
-          {rows.map((r) => {
-            const hero = assets.heroes.get(r.heroId);
-            const name = hero?.name ?? t.meta.unknownHero(String(r.heroId));
-            const outcome = t.matches.outcome[r.outcome];
-            const win = r.outcome === 'win';
-            return (
-              <li key={r.matchId} className="group relative">
+          {lines.map((h) => (
+            <tr
+              key={h.hero}
+              className="group h-14 cursor-pointer border-t border-border hover:bg-surface"
+              onClick={() => open.hero(h.hero)}
+            >
+              <th scope="row" className="pr-5 text-left font-normal">
                 <button
                   type="button"
-                  onClick={() => onOpen(r.matchId)}
-                  aria-label={t.overview.openMatch(
-                    name,
-                    outcome,
-                    `${r.kills}/${r.deaths}/${r.assists}`,
-                  )}
-                  className={`flex w-full flex-col items-center gap-1 rounded-lg bg-raised/60 pt-2 pb-1.5 transition-colors hover:bg-raised ${
-                    win
-                      ? 'shadow-[inset_0_-2px_0_var(--color-jade)]'
-                      : 'shadow-[inset_0_-2px_0_var(--color-rose)]'
-                  }`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    open.hero(h.hero);
+                  }}
+                  className="flex items-center gap-3 rounded text-left"
                 >
-                  <HeroPortrait hero={hero} />
-                  <span
-                    aria-hidden="true"
-                    className={`text-[11px] font-medium ${win ? 'text-jade' : 'text-rose'}`}
-                  >
-                    {win ? t.overview.winShort : t.overview.lossShort}
+                  <HeroPortrait hero={assets.heroes.get(h.hero)} size="row" />
+                  <span>
+                    <span className="block font-medium group-hover:underline">
+                      {heroName(h.hero)}
+                    </span>
+                    <span className="block text-[13px] text-muted">
+                      {t.overview.matchCount(num(h.n))}
+                    </span>
                   </span>
                 </button>
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden w-40 -translate-x-1/2 rounded-lg border border-border bg-elevated px-3 py-2 text-xs shadow-[0_8px_24px_rgb(0_0_0/0.45)] group-focus-within:block group-hover:block"
-                >
-                  <p className="font-medium">{name}</p>
-                  <p className="mt-0.5 text-muted tabular-nums">
-                    {r.kills} / {r.deaths} / {r.assists} · {duration(r.durationS)}
-                  </p>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      )}
-    </section>
+              </th>
+              <td className="pr-3 text-right font-medium">{pct(h.rate.value)}</td>
+              <td className="w-[22%] pr-5">
+                <ShareRail {...h.rate} reference={overall?.rate.value ?? null} />
+              </td>
+              <td className="w-[22%] pr-5">
+                {h.play ? (
+                  <Rail t={t} value={h.play.mean} low={h.play.low} high={h.play.high} />
+                ) : (
+                  <span className="text-[13px] text-muted">{t.verdict.insufficient}</span>
+                )}
+              </td>
+              <td className="text-right font-medium">{num(h.kda, 1)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Section>
   );
 }
 
-const duration = (s: number) =>
-  `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+function Recent({ rows }: { rows: MatchRow[] }) {
+  const { t, assets, heroName, now, open } = useApp();
+  return (
+    <Section
+      id="recent-title"
+      title={t.home.recent}
+      actions={<LinkButton onClick={() => open.view('matches')}>{t.home.recentAll}</LinkButton>}
+    >
+      <ul>
+        {rows.slice(0, RECENT).map((r) => (
+          <li key={r.matchId} className="border-b border-border last:border-0">
+            <button
+              type="button"
+              onClick={() => open.match(r.matchId)}
+              className="group grid h-[3.25rem] w-full grid-cols-[2.25rem_minmax(0,1.2fr)_minmax(0,1fr)_6.5rem] items-center gap-3 rounded text-left hover:bg-surface"
+            >
+              <HeroPortrait hero={assets.heroes.get(r.heroId)} size="row" />
+              <span className="min-w-0">
+                <span className="block truncate font-medium group-hover:underline">
+                  {heroName(r.heroId)}
+                </span>
+                <span className="block text-[13px]">
+                  <Outcome outcome={r.outcome} />
+                </span>
+              </span>
+              <span className="min-w-0">
+                <span className="block font-medium whitespace-nowrap">
+                  {r.kills} / {r.deaths} / {r.assists}
+                </span>
+                <span className="flex items-center gap-1 text-[13px] text-muted">
+                  <GameIcon name="souls" className="h-3 w-2" />
+                  {compact(r.netWorth)}
+                </span>
+              </span>
+              <span className="text-right text-[13px] whitespace-nowrap text-muted">
+                <span className="block">{clock(r.durationS)}</span>
+                <span className="block">{ago(r.startTime + r.durationS, now)}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}

@@ -94,7 +94,7 @@ export function BenchRadar({
         {[25, 50, 75].map((ring) => {
           const [x, y] = point(0, n, ring);
           return (
-            <text key={ring} x={x + 4} y={y + 3} className="fill-faint font-mono text-[10px]">
+            <text key={ring} x={x + 4} y={y + 3} className="fill-muted text-xs">
               {ring}
             </text>
           );

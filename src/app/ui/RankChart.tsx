@@ -8,7 +8,7 @@ import type { RankScale } from '../../overview/rankScale';
 import { ChartTooltip, chartKey } from './ChartTooltip';
 import { useWidth } from './useWidth';
 
-const H = 196;
+const H = 268;
 const PAD = { top: 14, right: 10, bottom: 24, left: 44 };
 
 /**
@@ -185,11 +185,7 @@ export function RankChart({
                     strokeOpacity={0.45}
                     strokeDasharray="3 3"
                   />
-                  <text
-                    x={px + 3}
-                    y={PAD.top + 9}
-                    className="fill-copper font-mono text-[9px] uppercase"
-                  >
+                  <text x={px + 5} y={bottom - 6} className="fill-copper text-xs">
                     {patchLabel}
                   </text>
                 </g>
@@ -216,7 +212,7 @@ export function RankChart({
                       <title>{tierName(tier)}</title>
                     </image>
                   ) : (
-                    <text x={4} y={by + 4} className="fill-muted font-mono text-[11px] uppercase">
+                    <text x={4} y={by + 4} className="fill-muted text-xs">
                       {tierName(tier)}
                     </text>
                   )}
@@ -258,7 +254,7 @@ export function RankChart({
                 x={x(points.length - 1) - 8}
                 y={y(ords.at(-1) ?? 0) - 10}
                 textAnchor="end"
-                className="fill-ivory font-mono text-[11px] tabular-nums"
+                className="fill-ivory font-mono text-xs tabular-nums"
               >
                 {endLabel}
               </text>
@@ -285,14 +281,14 @@ export function RankChart({
               </g>
             )}
 
-            <text x={PAD.left} y={H - 4} className="fill-muted font-mono text-[11px]">
+            <text x={PAD.left} y={H - 4} className="fill-muted font-mono text-xs">
               {dateLabel(first.t)}
             </text>
             <text
               x={width - PAD.right}
               y={H - 4}
               textAnchor="end"
-              className="fill-muted font-mono text-[11px]"
+              className="fill-muted font-mono text-xs"
             >
               {dateLabel(last.t)}
             </text>

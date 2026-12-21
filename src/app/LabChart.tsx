@@ -1,33 +1,39 @@
-// Graphique dédié du Data Lab pour les dimensions ordonnées (semaine, durée, palier).
-// Respecte l'ADN statistique : chaque point ou barre porte son intervalle de Wilson 95 %,
-// aucune couleur arbitraire, trait pointillé au taux d'ensemble, navigable au clavier.
+// Courbe du Lab pour les dimensions qui ont un ordre (semaine, durée, place dans la
+// session). Chaque point porte son intervalle de Wilson à 95 % ; le trait pointillé est
+// le taux d'ensemble. Navigable au clavier, sans couleur : rien n'est testé ici.
 import { useState } from 'react';
-import type { Dictionary } from '../i18n/fr';
 import type { LabRow } from '../lab/run';
-import type { GroupBy } from '../lab/spec';
-import { FEW_MATCHES, keyLabel, num, pct } from './labShared';
+import { useApp } from './AppContext';
+import { locale, num, pct } from './format';
+import { FEW_MATCHES, keyLabel } from './labText';
 import { ChartTooltip, chartKey } from './ui/ChartTooltip';
 import { useWidth } from './ui/useWidth';
-import type { Assets } from './useAssets';
 
 const H = 216;
 const PAD = { top: 14, right: 16, bottom: 32, left: 38 };
 
+export const ORDERED_DIMS = [
+  'week',
+  'duration',
+  'badge_tier',
+  'lead_9',
+  'session_position',
+  'losses_before',
+] as const;
+export type OrderedDim = (typeof ORDERED_DIMS)[number];
+
 export function LabSeriesChart({
-  t,
   dim,
   rows,
   reference,
-  assets,
   onDrill,
 }: {
-  t: Dictionary;
-  dim: 'week' | 'duration' | 'badge_tier';
+  dim: OrderedDim;
   rows: readonly LabRow[];
   reference: number | null;
-  assets: Assets;
   onDrill: (row: LabRow) => void;
 }) {
+  const { t, assets } = useApp();
   const [ref, width] = useWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
 
@@ -45,7 +51,18 @@ export function LabSeriesChart({
   const y = (rate: number) => PAD.top + innerH - Math.max(0, Math.min(1, rate)) * innerH;
 
   const isLine = dim === 'week';
-  const labels = ordered.map((r) => keyLabel(dim as GroupBy, r.keys[0] ?? null, t, assets));
+  const labels = ordered.map((r) => keyLabel(dim, r.keys[0] ?? null, t, assets));
+  // Sous l'axe, « semaine du » se répéterait à chaque date.
+  const axisLabels =
+    dim === 'week'
+      ? ordered.map((r) =>
+          new Date((r.keys[0] ?? 0) * 1000).toLocaleDateString(locale(), {
+            timeZone: 'UTC',
+            day: 'numeric',
+            month: 'short',
+          }),
+        )
+      : labels;
   const current = active === null ? undefined : ordered[active];
   const currentLabel = active === null ? '' : (labels[active] ?? '');
 
@@ -63,11 +80,7 @@ export function LabSeriesChart({
   const labelStep = Math.max(1, Math.ceil(ordered.length / 7));
 
   return (
-    <section aria-label={t.lab.chartTitle(t.lab.phrases.groupBy[dim])} className="panel mt-4 p-5">
-      <header className="mb-2 flex items-baseline justify-between gap-4">
-        <h3 className="field-label">{t.lab.chartTitle(t.lab.phrases.groupBy[dim])}</h3>
-        <p className="text-xs text-muted">{t.lab.chartHint}</p>
-      </header>
+    <div className="pb-6">
       <div ref={ref} className="relative min-w-0">
         {width > 0 && (
           <div
@@ -119,7 +132,7 @@ export function LabSeriesChart({
                     x={PAD.left - 8}
                     y={y(v) + 4}
                     textAnchor="end"
-                    className="fill-muted font-mono text-[10px]"
+                    className="fill-muted text-[12px]"
                   >
                     {Math.round(v * 100)}
                   </text>
@@ -216,9 +229,9 @@ export function LabSeriesChart({
                     x={x(i)}
                     y={H - 8}
                     textAnchor="middle"
-                    className="fill-muted font-mono text-[10px]"
+                    className="fill-muted text-[12px]"
                   >
-                    {(labels[i] ?? '').replace(/^semaine du |^week of /i, '')}
+                    {axisLabels[i]}
                   </text>
                 ) : null,
               )}
@@ -231,16 +244,16 @@ export function LabSeriesChart({
             <p className="mt-1 tabular-nums">
               {pct(current.winRate)}{' '}
               <span className="text-muted">
-                [{pct(current.low)} – {pct(current.high)}]
+                {t.lab.range(num(100 * current.low), num(100 * current.high))}
               </span>
             </p>
-            <p className="text-muted tabular-nums">
+            <p className="text-muted ">
               {t.overview.matchCount(num(current.matches))} · KDA {num(current.kda, 2)}
             </p>
-            <p className="mt-1 text-[11px] text-faint">{t.common.clickToOpenMatches}</p>
+            <p className="mt-1 text-[12px] text-muted">{t.common.clickToOpenMatches}</p>
           </ChartTooltip>
         )}
       </div>
-    </section>
+    </div>
   );
 }

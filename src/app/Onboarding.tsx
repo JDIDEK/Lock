@@ -1,3 +1,4 @@
+// Premier lancement et ajout d'un compte : comptes Steam du PC, recherche, démo.
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { type FormEvent, useEffect, useId, useState } from 'react';
 import { apiGet } from '../api/client';
@@ -5,168 +6,30 @@ import { parseEach, type SteamProfile, steamProfile } from '../api/schemas';
 import { type LocalSteamAccount, mergeLoginUsers } from '../domain/login-users';
 import { parseSteamInput } from '../domain/steam-id';
 import type { Dictionary } from '../i18n/fr';
-import type { Coverage } from '../ingest/coverage';
-import { type ImportStatus, importStatus } from '../ingest/status';
 import { Icon } from './ui/Icon';
 import type { ImportState } from './useImport';
 
-type Props = {
+export function Onboarding({
+  t,
+  state,
+  onImport,
+  onDemo,
+}: {
   t: Dictionary;
   state: ImportState;
   onImport: (accountId: number) => void;
-  onDemo?: () => void;
-  onPause: () => void;
-  onResume: () => void;
-};
-
-export function ImportPanel({ t, state, onImport, onDemo, onPause, onResume }: Props) {
+  onDemo: () => void;
+}) {
   if (state.status === 'unavailable')
-    return <p className="mt-12 text-muted">{t.import.unavailable}</p>;
-  if (state.status === 'loading') return null;
-  if (state.status === 'no-account')
-    return <AccountForm t={t} onImport={onImport} onDemo={onDemo} />;
-  if (state.isDemo) return null;
-  const busy = state.activity !== null;
-  const status = importStatus({
-    error: state.error,
-    paused: state.paused,
-    activity: state.activity,
-    jobs: state.coverage.jobs,
-  });
-  const button = 'btn disabled:opacity-60';
-  return (
-    <section className="panel-subtle mt-4 px-5 py-4" aria-labelledby="coverage-title">
-      <div className="flex items-center justify-between gap-6">
-        <div>
-          <h2 id="coverage-title" className="text-[15px] font-semibold tracking-[-0.02em]">
-            {t.overview.data}
-          </h2>
-          <p className="text-xs text-muted" role="status" aria-live="polite">
-            {statusText(t, status)}
-            {state.coverage.lastSyncAt !== null &&
-              ` ${t.import.lastSync(dateTime(state.coverage.lastSyncAt))}`}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          {status.kind === 'paused' ? (
-            <button type="button" onClick={onResume} className={button}>
-              {t.import.resume}
-            </button>
-          ) : (
-            (status.kind === 'running' || status.kind === 'waiting') && (
-              <button type="button" onClick={onPause} className={button}>
-                {t.import.pause}
-              </button>
-            )
-          )}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => onImport(state.accountId)}
-            aria-keyshortcuts="Control+R"
-            className={button}
-          >
-            {t.import.refresh}
-            <span className="text-xs text-faint">{t.import.refreshHint}</span>
-          </button>
-        </div>
-      </div>
-      <Passes t={t} coverage={state.coverage} />
-      <details className="mt-3 text-[13px]">
-        <summary className="cursor-pointer text-muted hover:text-ivory">{t.coverage.title}</summary>
-        <CoverageList t={t} coverage={state.coverage} />
-      </details>
-      {!busy &&
-        state.coverage.jobs.pending === 0 &&
-        // Une tâche en échec laisse des matchs jamais enrichis : on ne peut pas
-        // les attribuer à l'API (les échecs sont comptés dans la liste ci-dessus).
-        state.coverage.jobs.failed === 0 &&
-        state.coverage.lastMissingPlayersAt !== null && (
-          <p className="mt-6 max-w-xl text-sm text-muted">
-            {t.coverage.missingInApi(
-              num(state.coverage.matches - state.coverage.withPlayers),
-              new Date(state.coverage.lastMissingPlayersAt * 1000).toLocaleDateString(locale()),
-            )}
-          </p>
-        )}
-    </section>
-  );
-}
-
-function statusText(t: Dictionary, status: ImportStatus): string {
-  switch (status.kind) {
-    case 'error':
-      return `${t.import.crashed}${status.error}`;
-    case 'paused':
-      return t.import.paused(num(status.pending));
-    case 'running':
-      return t.import.activity[status.activity as keyof Dictionary['import']['activity']] ?? '…';
-    case 'waiting':
-      return t.import.waiting(num(status.pending));
-    case 'idle':
-      return t.import.idle;
-  }
-}
-
-const locale = () => document.documentElement.lang || undefined;
-const dateTime = (s: number) =>
-  new Date(s * 1000).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' });
-const num = (v: number) => v.toLocaleString(locale());
-const pct = (part: number, total: number) =>
-  `${num(part)}${total === 0 ? '' : ` (${Math.round((100 * part) / total)} %)`}`;
-
-/** Les passes d'import (ADR 0003) en jauges : part des matchs déjà enrichis. */
-function Passes({ t, coverage: c }: { t: Dictionary; coverage: Coverage }) {
-  const passes: [string, number][] = [
-    [t.coverage.passHistory, c.matches > 0 ? 1 : 0],
-    [t.coverage.passPlayers, c.matches === 0 ? 0 : c.withPlayers / c.matches],
-    [t.coverage.passItems, c.matches === 0 ? 0 : c.withItems / c.matches],
-    [t.coverage.passDetail, c.matches === 0 ? 0 : c.withDetail / c.matches],
-  ];
-  return (
-    <ol className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 @3xl:grid-cols-4">
-      {passes.map(([label, share]) => (
-        <li key={label} className="min-w-0">
-          <p className="flex items-baseline justify-between gap-2 text-xs">
-            <span className="truncate text-muted">{label}</span>
-            <span className="tabular-nums">{Math.round(share * 100)} %</span>
-          </p>
-          <meter className="sr-only" aria-label={label} min={0} max={1} value={share} />
-          <div aria-hidden="true" className="mt-1 h-1 overflow-hidden rounded-full bg-raised">
-            <div className="h-full bg-muted" style={{ width: `${share * 100}%` }} />
-          </div>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-function CoverageList({ t, coverage: c }: { t: Dictionary; coverage: Coverage }) {
-  const date = (s: number | null) =>
-    s === null ? '–' : new Date(s * 1000).toLocaleDateString(locale());
-  const rows: [string, string][] = [
-    [t.coverage.matches, num(c.matches)],
-    [t.coverage.period, `${date(c.firstMatchAt)} – ${date(c.lastMatchAt)}`],
-    [t.coverage.eligible, pct(c.eligible, c.matches)],
-    [t.coverage.derived, pct(c.derivedOutcome, c.matches)],
-    [t.coverage.players, pct(c.withPlayers, c.matches)],
-    [t.coverage.bans, pct(c.withBans, c.matches)],
-    [t.coverage.items, pct(c.withItems, c.matches)],
-    [t.coverage.detail, pct(c.withDetail, c.matches)],
-    [t.coverage.rejected, num(c.rejected)],
-    [t.coverage.pending, num(c.jobs.pending + c.jobs.running)],
-    [t.coverage.failed, num(c.jobs.failed)],
-  ];
-  return (
-    <dl className="mt-6 grid max-w-xl grid-cols-[1fr_auto] gap-x-8 gap-y-2">
-      {rows.map(([label, value]) => (
-        <div key={label} className="contents">
-          <dt className="text-muted">{label}</dt>
-          <dd className="text-right">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+    return (
+      <>
+        <h1 id="view-title" className="text-[26px] font-semibold tracking-[-0.035em]">
+          {t.appName}
+        </h1>
+        <p className="mt-2 text-muted">{t.import.unavailable}</p>
+      </>
+    );
+  return <AccountForm t={t} onImport={onImport} onDemo={onDemo} />;
 }
 
 function AccountForm({

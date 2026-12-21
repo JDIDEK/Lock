@@ -1,8 +1,8 @@
 // Échelles de la courbe de rang (docs/12 §4) : en crans de sous-rang, ou en
 // points de rang quand ils sont reconstruits. La courbe ne connaît que des
 // valeurs, des bandes de palier et des divisions.
-import { fromOrdinal, toOrdinal } from '../meta/badges';
-import { pointsAt, type RankPoint, TOP_TIER } from './rank';
+import { fromOrdinal, TOP_TIER, toOrdinal } from '../meta/badges';
+import { pointsAt, type RankPoint } from './rank';
 
 const STEPS = 6; // sous-rangs par palier
 

@@ -134,6 +134,27 @@ export function resultsByPosition(sessions: readonly Session[], last = 5): Share
   );
 }
 
+export const DAY_PARTS = ['morning', 'afternoon', 'evening', 'night'] as const;
+export type DayPart = (typeof DAY_PARTS)[number];
+
+/** Moment de la journée, à l'heure locale du joueur. */
+export function dayPart(startTime: number): DayPart {
+  const h = new Date(startTime * 1000).getHours();
+  return h < 6 || h >= 23 ? 'night' : h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
+}
+
+/** Résultats selon l'heure de début du match. */
+export function resultsByDayPart(rows: readonly MatchRow[]): Record<DayPart, Share> {
+  const decided = rows.filter((m) => m.outcome === 'win' || m.outcome === 'loss');
+  const of = (part: DayPart) => share(decided.filter((m) => dayPart(m.startTime) === part));
+  return {
+    morning: of('morning'),
+    afternoon: of('afternoon'),
+    evening: of('evening'),
+    night: of('night'),
+  };
+}
+
 export interface StreakTest {
   /** Taux de victoire après défaite(s) moins taux après victoire, en points. */
   observed: number;

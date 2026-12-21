@@ -1,129 +1,105 @@
-// Paramètres (docs/09 §8) : profil, langue, données locales, raccourcis, méthode.
-// Une colonne de panneaux, un par sujet ; la suppression du profil se confirme
-// deux fois et nomme ce qui part.
+// Paramètres : profil, import, langue, mises à jour, données locales, raccourcis,
+// méthode. La suppression du profil se confirme deux fois et nomme ce qui part.
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Locale } from '../i18n';
 import type { Dictionary } from '../i18n/fr';
 import { clearRefCache } from '../ingest/forget';
+import { type Account, useApp } from './AppContext';
+import { DataStatus } from './DataStatus';
+import { num } from './format';
+import { resetResources } from './resource';
+import type { AccountActions } from './Sidebar';
 import { Icon } from './ui/Icon';
+import { PageHeader, Section } from './ui/Page';
 import { Kbd } from './ui/Panel';
 import { RankBadge } from './ui/RankBadge';
 import { Segmented } from './ui/Segmented';
-import { resetAssetCaches, useAssets } from './useAssets';
-import { appDb, type ImportState } from './useImport';
+import { resetAssetCaches } from './useAssets';
+import { appDb } from './useImport';
 import { usePlayer } from './usePlayer';
 import type { Updates } from './useUpdate';
 
-const num = (v: number) => v.toLocaleString(document.documentElement.lang);
-
-export function SettingsView({
-  t,
-  state,
+export default function SettingsView({
   updates,
-  locale,
+  actions,
   onLocale,
   onForget,
-  onSelectAccount,
-  onAddAccount,
 }: {
-  t: Dictionary;
-  state: ImportState;
   updates: Updates;
-  locale: Locale;
+  actions: AccountActions;
   onLocale: (l: Locale) => void;
   onForget: (accountId: number) => void;
-  onSelectAccount?: (accountId: number) => void;
-  onAddAccount?: () => void;
 }) {
+  const { t, locale, account } = useApp();
   const s = t.settings;
   return (
-    <div className="mt-5 max-w-3xl space-y-4">
-      {state.status === 'ready' && (
-        <Profile
-          t={t}
-          state={state}
-          onSelectAccount={onSelectAccount}
-          onAddAccount={onAddAccount}
-        />
-      )}
+    <>
+      <PageHeader title={t.nav.settings} subtitle={t.views.settings} />
+      <div className="max-w-3xl space-y-10">
+        {account && <Profile account={account} actions={actions} />}
 
-      <section className="panel px-5 py-4" aria-labelledby="settings-lang">
-        <h2 id="settings-lang" className="text-[15px] font-medium">
-          {s.language}
-        </h2>
-        <div className="mt-3">
-          <Segmented
-            label={s.languageLabel}
-            value={locale}
-            options={[
-              { value: 'fr', label: 'Français' },
-              { value: 'en', label: 'English' },
-            ]}
-            onChange={onLocale}
-          />
-        </div>
-      </section>
+        {account && (
+          <Section id="settings-import" title={t.overview.data}>
+            <DataStatus account={account} actions={actions} />
+          </Section>
+        )}
 
-      <UpdateSection t={t} updates={updates} />
+        <Section id="settings-lang" title={s.language}>
+          <div className="pt-4">
+            <Segmented
+              label={s.languageLabel}
+              hideLabel
+              value={locale}
+              options={[
+                { value: 'fr', label: 'Français' },
+                { value: 'en', label: 'English' },
+              ]}
+              onChange={onLocale}
+            />
+          </div>
+        </Section>
 
-      <Data t={t} state={state} onForget={onForget} />
+        <UpdateSection t={t} updates={updates} />
+        <Data t={t} accountId={account?.accountId ?? null} onForget={onForget} />
 
-      <section className="panel px-5 py-4" aria-labelledby="settings-keys">
-        <h2 id="settings-keys" className="text-[15px] font-medium">
-          {s.shortcuts}
-        </h2>
-        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[13px]">
-          {s.keys.map(([keys, what]) => (
-            <div key={keys} className="contents">
-              <dt>
-                <Kbd>{keys}</Kbd>
-              </dt>
-              <dd className="text-muted">{what}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+        <Section id="settings-keys" title={s.shortcuts}>
+          <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-6 gap-y-2.5 pt-4">
+            {s.keys.map(([keys, what]) => (
+              <div key={keys} className="contents">
+                <dt>
+                  <Kbd>{keys}</Kbd>
+                </dt>
+                <dd className="text-muted">{what}</dd>
+              </div>
+            ))}
+          </dl>
+        </Section>
 
-      <section className="panel px-5 py-4" aria-labelledby="settings-method">
-        <h2 id="settings-method" className="text-[15px] font-medium">
-          {s.method}
-        </h2>
-        <dl className="mt-3 space-y-3 text-[13px]">
-          {s.methodItems.map(([term, text]) => (
-            <div key={term}>
-              <dt className="font-medium">{term}</dt>
-              <dd className="mt-0.5 max-w-prose text-muted">{text}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+        <Section id="settings-method" title={s.method} hint={t.nav.method}>
+          <dl className="space-y-4 pt-4">
+            {s.methodItems.map(([term, text]) => (
+              <div key={term}>
+                <dt className="font-medium">{term}</dt>
+                <dd className="mt-0.5 max-w-prose text-muted">{text}</dd>
+              </div>
+            ))}
+          </dl>
+        </Section>
 
-      <section className="panel px-5 py-4" aria-labelledby="settings-privacy">
-        <h2 id="settings-privacy" className="text-[15px] font-medium">
-          {s.privacy}
-        </h2>
-        <p className="mt-2 max-w-prose text-[13px] text-muted">{s.privacyText}</p>
-      </section>
-    </div>
+        <Section id="settings-privacy" title={s.privacy}>
+          <p className="max-w-prose pt-4 text-muted">{s.privacyText}</p>
+        </Section>
+      </div>
+    </>
   );
 }
 
-function Profile({
-  t,
-  state,
-  onSelectAccount,
-  onAddAccount,
-}: {
-  t: Dictionary;
-  state: Extract<ImportState, { status: 'ready' }>;
-  onSelectAccount?: ((accountId: number) => void) | undefined;
-  onAddAccount?: (() => void) | undefined;
-}) {
+function Profile({ account, actions }: { account: Account; actions: AccountActions }) {
+  const { t, state, assets } = useApp();
   const player = usePlayer(state);
-  const assets = useAssets();
-  const name = player?.profile?.name || String(state.accountId);
+  const name = account.isDemo ? t.demo.name : player?.profile?.name || String(account.accountId);
   return (
-    <section className="panel px-5 py-4" aria-labelledby="settings-profile">
+    <section aria-labelledby="settings-profile">
       <div className="flex flex-wrap items-center gap-4">
         {player?.profile?.avatar ? (
           <img src={player.profile.avatar} alt="" className="size-14 rounded-lg" />
@@ -136,52 +112,41 @@ function Profile({
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <h2 id="settings-profile" className="truncate text-lg font-semibold">
+          <h2 id="settings-profile" className="truncate text-lg font-semibold tracking-[-0.02em]">
             {name}
           </h2>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-4 text-[13px] text-muted">
             <RankBadge badge={player?.rank?.badge ?? null} assets={assets} size="sm" withName />
-            <span>{t.settings.accountId(String(state.accountId))}</span>
-            <span>{t.settings.matches(num(state.coverage.matches))}</span>
+            {!account.isDemo && <span>{t.settings.accountId(String(account.accountId))}</span>}
+            <span>{t.settings.matches(num(account.coverage.matches))}</span>
           </p>
         </div>
-        {onAddAccount && (
-          <button type="button" onClick={onAddAccount} className="btn shrink-0">
-            <Icon name="plus" className="size-3.5" />
-            {t.profiles.addAccount}
-          </button>
-        )}
+        <button type="button" onClick={actions.add} className="btn shrink-0">
+          <Icon name="plus" className="size-3.5" />
+          {t.profiles.addAccount}
+        </button>
       </div>
-      {state.accounts.length > 1 && onSelectAccount && (
-        <div className="mt-4 border-t border-border-subtle pt-4">
-          <p className="field-label">{t.profiles.switchTitle}</p>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {state.accounts.map((acc) => {
-              const active = acc.accountId === state.accountId;
-              return (
-                <li key={acc.accountId}>
-                  <button
-                    type="button"
-                    onClick={() => onSelectAccount(acc.accountId)}
-                    aria-pressed={active}
-                    className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[13px] transition-colors ${
-                      active
-                        ? 'border-jade/60 bg-raised font-medium text-ivory'
-                        : 'border-border bg-ink/50 text-muted hover:bg-raised hover:text-ivory'
-                    }`}
-                  >
-                    <span>{acc.personaName ?? String(acc.accountId)}</span>
-                    {acc.isDemo && (
-                      <span className="rounded bg-copper/15 px-1.5 py-0.5 font-mono text-[10px] text-copper">
-                        {t.demo.badge}
-                      </span>
-                    )}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+      {account.accounts.length > 1 && (
+        <ul className="mt-4 divide-y divide-border border-y border-border">
+          {account.accounts.map((acc) => {
+            const active = acc.accountId === account.accountId;
+            return (
+              <li key={acc.accountId}>
+                <button
+                  type="button"
+                  onClick={() => actions.select(acc.accountId)}
+                  aria-pressed={active}
+                  className="flex h-11 w-full items-center gap-3 px-2 text-left hover:bg-raised/60"
+                >
+                  <span className={`flex-1 truncate ${active ? 'font-medium' : 'text-muted'}`}>
+                    {acc.isDemo ? t.demo.name : (acc.personaName ?? String(acc.accountId))}
+                  </span>
+                  {active && <Icon name="check" className="size-4" />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </section>
   );
@@ -189,18 +154,17 @@ function Profile({
 
 function Data({
   t,
-  state,
+  accountId,
   onForget,
 }: {
   t: Dictionary;
-  state: ImportState;
+  accountId: number | null;
   onForget: (accountId: number) => void;
 }) {
   const s = t.settings;
   const id = useId();
   const [cache, setCache] = useState<'idle' | 'busy' | 'done'>('idle');
   const [step, setStep] = useState<0 | 1 | 2>(0);
-  const accountId = state.status === 'ready' ? state.accountId : null;
   const confirmButton = useRef<HTMLButtonElement>(null);
 
   // Le bouton d'origine disparaît : le focus passe à la confirmation.
@@ -216,11 +180,8 @@ function Data({
   }, [step]);
 
   return (
-    <section className="panel px-5 py-4" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className="text-[15px] font-medium">
-        {s.data}
-      </h2>
-      <p className="mt-1 max-w-prose text-[13px] text-muted">{s.dataLocal}</p>
+    <Section id={`${id}-title`} title={s.data}>
+      <p className="max-w-prose pt-4 text-muted">{s.dataLocal}</p>
 
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border-subtle pt-4">
         <div className="min-w-0 flex-1">
@@ -235,6 +196,7 @@ function Data({
             setCache('busy');
             await clearRefCache(await appDb());
             resetAssetCaches();
+            resetResources();
             setCache('done');
           }}
         >
@@ -298,7 +260,7 @@ function Data({
           )}
         </div>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -307,14 +269,9 @@ function UpdateSection({ t, updates }: { t: Dictionary; updates: Updates }) {
   const { state, version } = updates;
   const busy = state.status === 'checking' || state.status === 'installing';
   return (
-    <section className="panel px-5 py-4" aria-labelledby="settings-update">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="min-w-0 flex-1">
-          <h2 id="settings-update" className="text-[15px] font-medium">
-            {u.title}
-          </h2>
-          <p className="text-[13px] text-muted">{version ? u.current(version) : u.unavailable}</p>
-        </div>
+    <Section id="settings-update" title={u.title}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-4">
+        <p className="min-w-0 flex-1 text-muted">{version ? u.current(version) : u.unavailable}</p>
         {state.status === 'available' ? (
           <button type="button" className="btn shrink-0" onClick={() => void updates.install()}>
             {u.installNamed(state.info.version)}
@@ -347,7 +304,7 @@ function UpdateSection({ t, updates }: { t: Dictionary; updates: Updates }) {
           <p className="max-w-prose text-[13px] whitespace-pre-line">{state.info.notes}</p>
         </div>
       )}
-      <p className="mt-2 max-w-prose text-xs text-muted">{u.privacy}</p>
-    </section>
+      <p className="mt-2 max-w-prose text-[13px] text-muted">{u.privacy}</p>
+    </Section>
   );
 }

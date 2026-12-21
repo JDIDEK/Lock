@@ -3,12 +3,14 @@
 import type { Hero } from '../../meta/heroes';
 
 const SIZES = {
+  xs: 'size-5 rounded',
   sm: 'size-6 rounded',
   md: 'size-8 rounded-md',
   row: 'size-9 rounded-md',
   lg: 'size-12 rounded-lg',
+  xl: 'size-16 rounded-lg',
 } as const;
-const PX = { sm: 24, md: 32, row: 36, lg: 48 } as const;
+const PX = { xs: 20, sm: 24, md: 32, row: 36, lg: 48, xl: 64 } as const;
 
 export function HeroPortrait({
   hero,
@@ -25,7 +27,7 @@ export function HeroPortrait({
         width={PX[size]}
         height={PX[size]}
         loading="lazy"
-        className={`${SIZES[size]} shrink-0 bg-surface object-cover`}
+        className={`portrait ${SIZES[size]} shrink-0 object-cover`}
       />
     );
   return (
