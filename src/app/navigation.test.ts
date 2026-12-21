@@ -1,35 +1,61 @@
 import { describe, expect, it } from 'vitest';
-import { currentView, initialNav, type NavState, navReducer } from './navigation';
+import {
+  currentPlace,
+  initialNav,
+  type NavState,
+  navReducer,
+  type Place,
+  PRIMARY_VIEWS,
+  shortcutOf,
+  viewOfShortcut,
+} from './navigation';
 
-const go = (s: NavState, view: Parameters<typeof navReducer>[1] & { type: 'go' }) =>
-  navReducer(s, view);
+const go = (s: NavState, place: Place) => navReducer(s, { type: 'go', place });
+const viewOf = (s: NavState) => currentPlace(s).view;
 
 describe('navReducer', () => {
   it('démarre sur la vue demandée', () => {
-    expect(currentView(initialNav())).toBe('overview');
-    expect(currentView(initialNav('lab'))).toBe('lab');
+    expect(viewOf(initialNav())).toBe('overview');
+    expect(viewOf(initialNav('lab'))).toBe('lab');
   });
 
   it('ignore une navigation vers la vue courante (pas de doublon dans l’historique)', () => {
     const s = initialNav();
-    expect(navReducer(s, { type: 'go', view: 'overview' })).toBe(s);
+    expect(go(s, { view: 'overview' })).toBe(s);
+  });
+
+  it('rouvre la vue courante si un paramètre est donné', () => {
+    const s = go(go(initialNav(), { view: 'hero', hero: 13 }), { view: 'hero', hero: 6 });
+    expect(currentPlace(s).hero).toBe(6);
+    expect(currentPlace(navReducer(s, { type: 'back' })).hero).toBe(13);
+  });
+
+  it('retient dans le lieu ce qui y a changé, sans nouvelle entrée', () => {
+    let s = go(initialNav(), { view: 'matches', drill: { ids: [1, 2], label: 'x' } });
+    s = navReducer(s, { type: 'update', patch: { match: 2 } });
+    expect(s.stack).toHaveLength(2);
+    s = go(s, { view: 'hero', hero: 3 });
+    s = navReducer(s, { type: 'back' });
+    expect(currentPlace(s)).toEqual({
+      view: 'matches',
+      drill: { ids: [1, 2], label: 'x' },
+      match: 2,
+    });
   });
 
   it('revient en arrière puis en avant', () => {
-    let s = go(initialNav(), { type: 'go', view: 'meta' });
-    s = go(s, { type: 'go', view: 'lab' });
+    let s = go(go(initialNav(), { view: 'meta' }), { view: 'lab' });
     s = navReducer(s, { type: 'back' });
-    expect(currentView(s)).toBe('meta');
+    expect(viewOf(s)).toBe('meta');
     s = navReducer(s, { type: 'forward' });
-    expect(currentView(s)).toBe('lab');
+    expect(viewOf(s)).toBe('lab');
   });
 
   it('coupe l’historique avant quand on navigue après un retour', () => {
-    let s = go(initialNav(), { type: 'go', view: 'meta' });
-    s = go(s, { type: 'go', view: 'lab' });
+    let s = go(go(initialNav(), { view: 'meta' }), { view: 'lab' });
     s = navReducer(s, { type: 'back' });
-    s = go(s, { type: 'go', view: 'matches' });
-    expect(s.stack).toEqual(['overview', 'meta', 'matches']);
+    s = go(s, { view: 'matches' });
+    expect(s.stack.map((p) => p.view)).toEqual(['overview', 'meta', 'matches']);
     expect(navReducer(s, { type: 'forward' })).toBe(s);
   });
 
@@ -41,10 +67,18 @@ describe('navReducer', () => {
 
   it('limite la taille de l’historique', () => {
     let s = initialNav();
-    for (let i = 0; i < 200; i++) {
-      s = go(s, { type: 'go', view: i % 2 ? 'meta' : 'lab' });
-    }
+    for (let i = 0; i < 200; i++) s = go(s, { view: i % 2 ? 'meta' : 'lab' });
     expect(s.stack.length).toBe(50);
     expect(s.index).toBe(49);
+  });
+
+  it('donne un raccourci unique à chaque vue principale', () => {
+    const keys = PRIMARY_VIEWS.map((v) => shortcutOf(v));
+    expect(new Set(keys).size).toBe(PRIMARY_VIEWS.length);
+    expect(PRIMARY_VIEWS.map((v) => viewOfShortcut(shortcutOf(v) ?? ''))).toEqual([
+      ...PRIMARY_VIEWS,
+    ]);
+    expect(shortcutOf('settings')).toBeNull();
+    expect(viewOfShortcut('x')).toBeNull();
   });
 });

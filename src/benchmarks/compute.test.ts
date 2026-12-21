@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createDb } from '../db/client';
 import { account, match, myFinalStats, myMatch } from '../db/schema';
 import { createTestDriver } from '../db/test-driver';
-import { loadBenchData, matchBenchmarks, rollingMedian, summarize } from './compute';
+import { loadBenchData, rollingMedian, summarize } from './compute';
 
 const NOW = Date.UTC(2026, 11, 16);
 const T0 = Date.UTC(2026, 10, 10) / 1000; // novembre
@@ -40,7 +40,7 @@ async function seed(n: number) {
     const id = i + 1;
     await db.insert(match).values({
       matchId: id,
-      startTime: T0 + i * 3600,
+      startTime: T0 + i * 36_000,
       durationS: 1800,
       matchMode: 1,
       gameMode: 1,
@@ -50,7 +50,7 @@ async function seed(n: number) {
     await db.insert(myMatch).values({
       accountId: 7,
       matchId: id,
-      startTime: T0 + i * 3600,
+      startTime: T0 + i * 36_000,
       heroId: 1,
       team: 0,
       outcome: 'win',
@@ -114,12 +114,35 @@ describe('repères', () => {
     expect(small.find((s) => s.metric === 'net_worth_per_min')?.signal).toBe(false);
   });
 
-  it('repères d’un seul match', async () => {
+  it('situe les mêmes matchs parmi les joueurs du palier au-dessus', async () => {
+    const a = api();
+    const data = await loadBenchData(await seed(2), 7, 0, {
+      now: NOW,
+      fetch: a.fetch,
+      tierShift: 1,
+    });
+    // Palier 11 de mes matchs : le dernier. Il n'y a rien au-dessus, on y reste.
+    expect([...data.cells.keys()]).toEqual(['2026-11|11']);
     const db = await seed(2);
-    const one = await matchBenchmarks(db, 7, 1, { now: NOW, fetch: api().fetch });
-    expect(one?.cell).toBe('2026-11|11');
-    expect(one?.points.map((p) => p.metric).sort()).toEqual(['deaths', 'net_worth_per_min']);
-    expect(await matchBenchmarks(db, 7, 99, { now: NOW, fetch: api().fetch })).toBeNull();
+    await db.update(match).set({ averageBadge: 73 });
+    const up = await loadBenchData(db, 7, 0, { now: NOW, fetch: a.fetch, tierShift: 1 });
+    expect([...up.cells.keys()]).toEqual(['2026-11|8']);
+  });
+
+  it('une référence en échec rend le résultat partiel, pas vide', async () => {
+    const db = await seed(4);
+    await db.update(match).set({ averageBadge: 93 }).where(eq(match.matchId, 1));
+    const ok = api();
+    const fetch = async (url: string) =>
+      url.includes('min_average_badge=91') ? new Response('', { status: 400 }) : ok.fetch(url);
+    const data = await loadBenchData(db, 7, 0, { now: NOW, fetch });
+    expect(data.failed).toEqual(['2026-11|9']);
+    expect(new Set(data.points.map((p) => p.matchId))).toEqual(new Set([2, 3, 4]));
+    // Aucune référence du tout : une erreur, jamais une liste vide.
+    const down = async () => new Response('', { status: 400 });
+    await expect(loadBenchData(await seed(2), 7, 0, { now: NOW, fetch: down })).rejects.toThrow(
+      '400',
+    );
   });
 
   it('médiane glissante', () => {

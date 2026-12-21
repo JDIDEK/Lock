@@ -35,6 +35,21 @@ jobs:
       - name: Audit des dépendances
         run: pnpm audit --prod --audit-level high
 
+  e2e:
+    name: Parcours de bout en bout
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+      - run: pnpm e2e
+
   native:
     name: Rust (fmt, clippy, tests)
     runs-on: ubuntu-24.04

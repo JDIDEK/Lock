@@ -6,9 +6,10 @@ import { type ReactNode, useId, useState } from 'react';
 import type { RankPoint } from '../../overview/rank';
 import type { RankScale } from '../../overview/rankScale';
 import { ChartTooltip, chartKey } from './ChartTooltip';
+import { useImage } from './Img';
 import { useWidth } from './useWidth';
 
-const H = 196;
+const H = 268;
 const PAD = { top: 14, right: 10, bottom: 24, left: 44 };
 
 /**
@@ -42,6 +43,43 @@ export function monotonePath(xs: readonly number[], ys: readonly number[]): stri
     d += `C${x(i) + k},${y(i) + (m[i] ?? 0) * k} ${x(i + 1) - k},${y(i + 1) - (m[i + 1] ?? 0) * k} ${x(i + 1)},${y(i + 1)}`;
   }
   return d;
+}
+
+/**
+ * Points à tracer : au-delà de deux par pixel, chaque colonne garde son plus haut et
+ * son plus bas. Le tracé est le même à l'écran ; 10 000 matchs ne pèsent plus 1 Mo.
+ */
+export function visiblePoints(ys: readonly number[], width: number): number[] {
+  const n = ys.length;
+  const columns = Math.max(1, Math.floor(width / 2));
+  if (n <= 2 * columns) return ys.map((_, i) => i);
+  const kept = new Set([0, n - 1]);
+  for (let c = 0; c < columns; c++) {
+    const from = Math.floor((c * n) / columns);
+    const to = Math.floor(((c + 1) * n) / columns);
+    let low = from;
+    let high = from;
+    for (let i = from; i < to; i++) {
+      if ((ys[i] ?? 0) < (ys[low] ?? 0)) low = i;
+      if ((ys[i] ?? 0) > (ys[high] ?? 0)) high = i;
+    }
+    kept.add(low).add(high);
+  }
+  return [...kept].sort((a, b) => a - b);
+}
+
+/** Emblème du palier en axe, ou son nom si l'image manque. */
+function TierMark({ src, name, y }: { src: string | undefined; name: string; y: number }) {
+  const image = useImage(src);
+  return image.src ? (
+    <image href={image.src} onError={image.onError} x={4} y={y - 13} width={26} height={26}>
+      <title>{name}</title>
+    </image>
+  ) : (
+    <text x={0} y={y + 4} className="fill-muted text-xs">
+      {name.slice(0, 6)}
+    </text>
+  );
 }
 
 export function RankChart({
@@ -94,9 +132,10 @@ export function RankChart({
   const x = (i: number) => PAD.left + (i / Math.max(1, points.length - 1)) * innerW;
   const y = (v: number) => PAD.top + innerH - ((v - lo) / (hi - lo)) * innerH;
 
+  const drawn = visiblePoints(ords, innerW);
   const d = monotonePath(
-    points.map((_, i) => x(i)),
-    ords.map(y),
+    drawn.map(x),
+    drawn.map((i) => y(ords[i] ?? 0)),
   );
 
   const patchMarks: { idx: number; t: number }[] = [];
@@ -185,11 +224,7 @@ export function RankChart({
                     strokeOpacity={0.45}
                     strokeDasharray="3 3"
                   />
-                  <text
-                    x={px + 3}
-                    y={PAD.top + 9}
-                    className="fill-copper font-mono text-[9px] uppercase"
-                  >
+                  <text x={px + 5} y={bottom - 6} className="fill-copper text-xs">
                     {patchLabel}
                   </text>
                 </g>
@@ -199,7 +234,6 @@ export function RankChart({
             {/* Débuts de palier : pointillés à la couleur du palier, emblème en axe. */}
             {scale.lines.map(({ tier, at }) => {
               const by = y(at);
-              const src = emblem(tier);
               return (
                 <g key={tier}>
                   <line
@@ -211,15 +245,7 @@ export function RankChart({
                     strokeOpacity={0.75}
                     strokeDasharray="7 6"
                   />
-                  {src ? (
-                    <image href={src} x={4} y={by - 13} width={26} height={26}>
-                      <title>{tierName(tier)}</title>
-                    </image>
-                  ) : (
-                    <text x={4} y={by + 4} className="fill-muted font-mono text-[11px] uppercase">
-                      {tierName(tier)}
-                    </text>
-                  )}
+                  <TierMark src={emblem(tier)} name={tierName(tier)} y={by} />
                 </g>
               );
             })}
@@ -258,7 +284,7 @@ export function RankChart({
                 x={x(points.length - 1) - 8}
                 y={y(ords.at(-1) ?? 0) - 10}
                 textAnchor="end"
-                className="fill-ivory font-mono text-[11px] tabular-nums"
+                className="fill-ivory text-xs tabular-nums"
               >
                 {endLabel}
               </text>
@@ -285,15 +311,10 @@ export function RankChart({
               </g>
             )}
 
-            <text x={PAD.left} y={H - 4} className="fill-muted font-mono text-[11px]">
+            <text x={PAD.left} y={H - 4} className="fill-muted text-xs">
               {dateLabel(first.t)}
             </text>
-            <text
-              x={width - PAD.right}
-              y={H - 4}
-              textAnchor="end"
-              className="fill-muted font-mono text-[11px]"
-            >
+            <text x={width - PAD.right} y={H - 4} textAnchor="end" className="fill-muted text-xs">
               {dateLabel(last.t)}
             </text>
           </svg>

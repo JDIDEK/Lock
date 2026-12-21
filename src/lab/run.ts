@@ -25,6 +25,8 @@ export interface LabResult {
   population: number;
   /** Écartés faute de composition, quand la requête en a besoin. */
   excludedNoLineup: number;
+  /** Écartés faute d'objets ou de relevés d'âmes, quand la requête en a besoin. */
+  excludedNoDetail: number;
   /** Matchs distincts retenus après conditions. */
   retained: number;
   /** Une ligne sans regroupement ; une par groupe sinon. */
@@ -62,7 +64,7 @@ export async function runQuery(db: Db, spec: QuerySpec): Promise<LabResult> {
     db.values<unknown[]>(compileAggregate(spec)),
     keyCount ? db.values<unknown[]>(compileAggregate(spec, [])) : Promise.resolve(null),
   ]);
-  const [population, excludedNoLineup, retained] = (counts[0] ?? []).map(n);
+  const [population, excludedNoLineup, excludedNoDetail, retained] = (counts[0] ?? []).map(n);
   const rows = grouped
     .map((r) =>
       toRow(
@@ -75,6 +77,7 @@ export async function runQuery(db: Db, spec: QuerySpec): Promise<LabResult> {
   return {
     population: population ?? 0,
     excludedNoLineup: excludedNoLineup ?? 0,
+    excludedNoDetail: excludedNoDetail ?? 0,
     retained: retained ?? 0,
     rows,
     overall: total && n(total[0]) > 0 ? toRow([], total) : null,

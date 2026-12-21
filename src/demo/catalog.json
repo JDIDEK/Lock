@@ -1,0 +1,2282 @@
+{
+  "cdn": "https://assets-bucket.deadlock-api.com/assets-api-res/",
+  "heroes": [
+    {
+      "id": 1,
+      "name": "Infernus",
+      "type": "mystic",
+      "icon": "images/heroes/inferno_sm.webp",
+      "card": "images/heroes/inferno_card.webp",
+      "background": "images/heroes/backgrounds/infernus_bg.webp"
+    },
+    {
+      "id": 2,
+      "name": "Seven",
+      "type": "mystic",
+      "icon": "images/heroes/gigawatt_sm.webp",
+      "card": "images/heroes/gigawatt_card.webp",
+      "background": "images/heroes/backgrounds/seven_bg.webp"
+    },
+    {
+      "id": 3,
+      "name": "Vindicta",
+      "type": "marksman",
+      "icon": "images/heroes/hornet_sm.webp",
+      "card": "images/heroes/hornet_card.webp",
+      "background": "images/heroes/backgrounds/vindicta_bg.webp"
+    },
+    {
+      "id": 4,
+      "name": "Lady Geist",
+      "type": "mystic",
+      "icon": "images/heroes/spectre_sm.webp",
+      "card": "images/heroes/spectre_card.webp",
+      "background": "images/heroes/backgrounds/geist_bg.webp"
+    },
+    {
+      "id": 6,
+      "name": "Abrams",
+      "type": "brawler",
+      "icon": "images/heroes/bull_sm.webp",
+      "card": "images/heroes/bull_card.webp",
+      "background": "images/heroes/backgrounds/abrams_bg.webp"
+    },
+    {
+      "id": 7,
+      "name": "Wraith",
+      "type": "marksman",
+      "icon": "images/heroes/wraith_sm.webp",
+      "card": "images/heroes/wraith_card.webp",
+      "background": "images/heroes/backgrounds/wraith_bg.webp"
+    },
+    {
+      "id": 8,
+      "name": "McGinnis",
+      "type": "mystic",
+      "icon": "images/heroes/engineer_sm.webp",
+      "card": "images/heroes/engineer_card.webp",
+      "background": "images/heroes/backgrounds/mcginnis_bg.webp"
+    },
+    {
+      "id": 10,
+      "name": "Paradox",
+      "type": "marksman",
+      "icon": "images/heroes/chrono_sm.webp",
+      "card": "images/heroes/chrono_card.webp",
+      "background": "images/heroes/backgrounds/paradox_bg.webp"
+    },
+    {
+      "id": 11,
+      "name": "Dynamo",
+      "type": "healer",
+      "icon": "images/heroes/sumo_sm.webp",
+      "card": "images/heroes/sumo_card.webp",
+      "background": "images/heroes/backgrounds/dynamo_bg.webp"
+    },
+    {
+      "id": 12,
+      "name": "Kelvin",
+      "type": "healer",
+      "icon": "images/heroes/kelvin_sm.webp",
+      "card": "images/heroes/kelvin_card.webp",
+      "background": "images/heroes/backgrounds/kelvin_bg.webp"
+    },
+    {
+      "id": 13,
+      "name": "Haze",
+      "type": "assassin",
+      "icon": "images/heroes/haze_sm.webp",
+      "card": "images/heroes/haze_card.webp",
+      "background": "images/heroes/backgrounds/haze_bg.webp"
+    },
+    {
+      "id": 14,
+      "name": "Holliday",
+      "type": "marksman",
+      "icon": "images/heroes/astro_sm.webp",
+      "card": "images/heroes/astro_card.webp",
+      "background": "images/heroes/backgrounds/astro_bg.webp"
+    },
+    {
+      "id": 15,
+      "name": "Bebop",
+      "type": "brawler",
+      "icon": "images/heroes/bebop_sm.webp",
+      "card": "images/heroes/bebop_card.webp",
+      "background": "images/heroes/backgrounds/bebop_bg.webp"
+    },
+    {
+      "id": 16,
+      "name": "Calico",
+      "type": "assassin",
+      "icon": "images/heroes/nano_sm.webp",
+      "card": "images/heroes/nano_card.webp",
+      "background": "images/heroes/backgrounds/calico_bg.webp"
+    },
+    {
+      "id": 17,
+      "name": "Grey Talon",
+      "type": "mystic",
+      "icon": "images/heroes/archer_sm.webp",
+      "card": "images/heroes/archer_card.webp",
+      "background": "images/heroes/backgrounds/grey_talon_bg.webp"
+    },
+    {
+      "id": 18,
+      "name": "Mo & Krill",
+      "type": "brawler",
+      "icon": "images/heroes/digger_sm.webp",
+      "card": "images/heroes/digger_card.webp",
+      "background": "images/heroes/backgrounds/krill_bg.webp"
+    },
+    {
+      "id": 19,
+      "name": "Shiv",
+      "type": "brawler",
+      "icon": "images/heroes/shiv_sm.webp",
+      "card": "images/heroes/shiv_card.webp",
+      "background": "images/heroes/backgrounds/shiv_bg.webp"
+    },
+    {
+      "id": 20,
+      "name": "Ivy",
+      "type": "healer",
+      "icon": "images/heroes/tengu_sm.webp",
+      "card": "images/heroes/tengu_card.webp",
+      "background": "images/heroes/backgrounds/ivy_bg.webp"
+    },
+    {
+      "id": 25,
+      "name": "Warden",
+      "type": "brawler",
+      "icon": "images/heroes/warden_sm.webp",
+      "card": "images/heroes/warden_card.webp",
+      "background": "images/heroes/backgrounds/warden_bg.webp"
+    },
+    {
+      "id": 27,
+      "name": "Yamato",
+      "type": "assassin",
+      "icon": "images/heroes/yamato_sm.webp",
+      "card": "images/heroes/yamato_card.webp",
+      "background": "images/heroes/backgrounds/yamato_bg.webp"
+    },
+    {
+      "id": 31,
+      "name": "Lash",
+      "type": "assassin",
+      "icon": "images/heroes/lash_sm.webp",
+      "card": "images/heroes/lash_card.webp",
+      "background": "images/heroes/backgrounds/lash_bg.webp"
+    },
+    {
+      "id": 35,
+      "name": "Viscous",
+      "type": "brawler",
+      "icon": "images/heroes/viscous_sm.webp",
+      "card": "images/heroes/viscous_card.webp",
+      "background": "images/heroes/backgrounds/viscous_bg.webp"
+    },
+    {
+      "id": 50,
+      "name": "Pocket",
+      "type": "assassin",
+      "icon": "images/heroes/synth_sm.webp",
+      "card": "images/heroes/synth_card.webp",
+      "background": "images/heroes/backgrounds/pocket_bg.webp"
+    },
+    {
+      "id": 52,
+      "name": "Mirage",
+      "type": "assassin",
+      "icon": "images/heroes/mirage_sm.webp",
+      "card": "images/heroes/mirage_card.webp",
+      "background": "images/heroes/backgrounds/mirage_bg.webp"
+    },
+    {
+      "id": 58,
+      "name": "Vyper",
+      "type": "assassin",
+      "icon": "images/heroes/kali_sm.webp",
+      "card": "images/heroes/kali_card.webp",
+      "background": "images/heroes/backgrounds/vyper_bg.webp"
+    },
+    {
+      "id": 60,
+      "name": "Sinclair",
+      "type": "mystic",
+      "icon": "images/heroes/magician_sm.webp",
+      "card": "images/heroes/magician_card.webp",
+      "background": "images/heroes/backgrounds/magician_bg.webp"
+    },
+    {
+      "id": 63,
+      "name": "Mina",
+      "type": "mystic",
+      "icon": "images/heroes/vampirebat_sm.webp",
+      "card": "images/heroes/vampirebat_card.webp",
+      "background": "images/heroes/backgrounds/mina_bg.webp"
+    },
+    {
+      "id": 64,
+      "name": "Drifter",
+      "type": "assassin",
+      "icon": "images/heroes/drifter_sm.webp",
+      "card": "images/heroes/drifter_card.webp",
+      "background": "images/heroes/backgrounds/drifter_bg.webp"
+    },
+    {
+      "id": 65,
+      "name": "Venator",
+      "type": "marksman",
+      "icon": "images/heroes/priest_sm.webp",
+      "card": "images/heroes/priest_card.webp",
+      "background": "images/heroes/backgrounds/priest_bg.webp"
+    },
+    {
+      "id": 66,
+      "name": "Victor",
+      "type": "brawler",
+      "icon": "images/heroes/frank_sm.webp",
+      "card": "images/heroes/frank_card.webp",
+      "background": "images/heroes/backgrounds/victor_bg.webp"
+    },
+    {
+      "id": 67,
+      "name": "Paige",
+      "type": "healer",
+      "icon": "images/heroes/bookworm_sm.webp",
+      "card": "images/heroes/bookworm_card.webp",
+      "background": "images/heroes/backgrounds/patience_bg.webp"
+    },
+    {
+      "id": 69,
+      "name": "The Doorman",
+      "type": "mystic",
+      "icon": "images/heroes/doorman_sm.webp",
+      "card": "images/heroes/doorman_card.webp",
+      "background": "images/heroes/backgrounds/doorman_bg.webp"
+    },
+    {
+      "id": 72,
+      "name": "Billy",
+      "type": "brawler",
+      "icon": "images/heroes/punkgoat_sm.webp",
+      "card": "images/heroes/punkgoat_card.webp",
+      "background": "images/heroes/backgrounds/billy_bg.webp"
+    },
+    {
+      "id": 76,
+      "name": "Graves",
+      "type": "mystic",
+      "icon": "images/heroes/necro_sm.webp",
+      "card": "images/heroes/necro_card.webp",
+      "background": "images/heroes/backgrounds/necro_bg.webp"
+    },
+    {
+      "id": 77,
+      "name": "Apollo",
+      "type": "assassin",
+      "icon": "images/heroes/fencer_sm.webp",
+      "card": "images/heroes/fencer_card.webp",
+      "background": "images/heroes/backgrounds/fencer_bg.webp"
+    },
+    {
+      "id": 78,
+      "name": "Deadman Danny",
+      "type": "marksman",
+      "icon": "images/heroes/deadpack_sm.webp",
+      "card": "images/heroes/deadpack_card.webp",
+      "background": "images/heroes/backgrounds/deadpack_bg.webp"
+    },
+    {
+      "id": 79,
+      "name": "Rem",
+      "type": "healer",
+      "icon": "images/heroes/familiar_sm.webp",
+      "card": "images/heroes/familiar_card.webp",
+      "background": "images/heroes/backgrounds/familiar_bg.webp"
+    },
+    {
+      "id": 80,
+      "name": "Silver",
+      "type": "brawler",
+      "icon": "images/heroes/werewolf_sm.webp",
+      "card": "images/heroes/werewolf_card.webp",
+      "background": "images/heroes/backgrounds/werewolf_bg.webp"
+    },
+    {
+      "id": 81,
+      "name": "Celeste",
+      "type": "mystic",
+      "icon": "images/heroes/unicorn_sm.webp",
+      "card": "images/heroes/unicorn_card.webp",
+      "background": "images/heroes/backgrounds/unicorn_bg.webp"
+    },
+    {
+      "id": 84,
+      "name": "Rat King",
+      "type": "brawler",
+      "icon": "images/heroes/ratking_sm.webp",
+      "card": "images/heroes/ratking_card.webp",
+      "background": "images/heroes/backgrounds/ratking_bg.webp"
+    },
+    {
+      "id": 85,
+      "name": "Solomon",
+      "type": "mystic",
+      "icon": "images/heroes/chessmaster_sm.webp",
+      "card": "images/heroes/chessmaster_card.webp",
+      "background": "images/heroes/backgrounds/chessmaster_bg.webp"
+    },
+    {
+      "id": 87,
+      "name": "Nurse Harrow",
+      "type": "healer",
+      "icon": "images/heroes/nurse_sm.webp",
+      "card": "images/heroes/nurse_card.webp",
+      "background": "images/heroes/backgrounds/nurse_bg.webp"
+    }
+  ],
+  "ranks": [
+    { "tier": 0, "name": "Obscurus", "color": "#333333", "image": "images/ranks/rank00_lg.webp" },
+    { "tier": 1, "name": "Initiate", "color": "#6A3E1E", "image": "images/ranks/rank01_lg.webp" },
+    { "tier": 2, "name": "Seeker", "color": "#882355", "image": "images/ranks/rank02_lg.webp" },
+    { "tier": 3, "name": "Acolyte", "color": "#5C6DAB", "image": "images/ranks/rank03_lg.webp" },
+    { "tier": 4, "name": "Sentinel", "color": "#719C47", "image": "images/ranks/rank04_lg.webp" },
+    { "tier": 5, "name": "Mystic", "color": "#DDA326", "image": "images/ranks/rank05_lg.webp" },
+    { "tier": 6, "name": "Ritualist", "color": "#EE4F57", "image": "images/ranks/rank06_lg.webp" },
+    { "tier": 7, "name": "Emissary", "color": "#B47FEB", "image": "images/ranks/rank07_lg.webp" },
+    { "tier": 8, "name": "Oracle", "color": "#955138", "image": "images/ranks/rank08_lg.webp" },
+    { "tier": 9, "name": "Phantom", "color": "#7C7C7C", "image": "images/ranks/rank09_lg.webp" },
+    { "tier": 10, "name": "Ascendant", "color": "#C39751", "image": "images/ranks/rank10_lg.webp" },
+    { "tier": 11, "name": "Eternus", "color": "#5CE9A9", "image": "images/ranks/rank11_lg.webp" }
+  ],
+  "items": [
+    {
+      "id": 1548066885,
+      "name": "Extended Magazine",
+      "slot": "weapon",
+      "cost": 800,
+      "tier": 1,
+      "icon": "images/items/weapon/basic_magazine.webp"
+    },
+    {
+      "id": 1009965641,
+      "name": "Monster Rounds",
+      "slot": "weapon",
+      "cost": 800,
+      "tier": 1,
+      "icon": "images/items/weapon/monster_rounds.webp"
+    },
+    {
+      "id": 709540378,
+      "name": "Cultist Sacrifice",
+      "slot": "weapon",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/weapon/cultist_sacrifice.webp"
+    },
+    {
+      "id": 811521119,
+      "name": "Tesla Bullets",
+      "slot": "weapon",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/weapon/tesla_bullets.webp"
+    },
+    {
+      "id": 710436191,
+      "name": "Capacitor",
+      "slot": "weapon",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/weapon/capacitor.webp"
+    },
+    {
+      "id": 2678489038,
+      "name": "Hollow Point",
+      "slot": "weapon",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/weapon/hollow_point.webp"
+    },
+    {
+      "id": 2064029594,
+      "name": "Opening Rounds",
+      "slot": "weapon",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/weapon/opening_rounds.webp"
+    },
+    {
+      "id": 3077079169,
+      "name": "High-Velocity Rounds",
+      "slot": "weapon",
+      "cost": 800,
+      "tier": 1,
+      "icon": "images/items/weapon/high_velocity_rounds.webp"
+    },
+    {
+      "id": 1437614329,
+      "name": "Melee Lifesteal",
+      "slot": "vitality",
+      "cost": 800,
+      "tier": 1,
+      "icon": "images/items/vitality/melee_lifesteal.webp"
+    },
+    {
+      "id": 4204808176,
+      "name": "Rebuttal",
+      "slot": "vitality",
+      "cost": 800,
+      "tier": 1,
+      "icon": "images/items/vitality/rebuttal.webp"
+    },
+    {
+      "id": 1414025773,
+      "name": "Counterspell",
+      "slot": "vitality",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/vitality/counterspell.webp"
+    },
+    {
+      "id": 3791587546,
+      "name": "Weighted Shots",
+      "slot": "weapon",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/weapon/weighted_shots.webp"
+    },
+    {
+      "id": 1342610602,
+      "name": "Close Quarters",
+      "slot": "weapon",
+      "cost": 800,
+      "tier": 1,
+      "icon": "images/items/weapon/close_quarters.webp"
+    },
+    {
+      "id": 3331811235,
+      "name": "Long Range",
+      "slot": "weapon",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/weapon/long_range.webp"
+    },
+    {
+      "id": 393974127,
+      "name": "Slowing Bullets",
+      "slot": "weapon",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/weapon/slowing_bullets.webp"
+    },
+    {
+      "id": 2037039379,
+      "name": "Inhibitor",
+      "slot": "vitality",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/vitality/inhibitor.webp"
+    },
+    {
+      "id": 1144549437,
+      "name": "Spirit Shredder",
+      "slot": "weapon",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/weapon/spirit_shredder_bullets.webp"
+    },
+    {
+      "id": 2108215830,
+      "name": "Heroic Aura",
+      "slot": "weapon",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/weapon/heroic_aura.webp"
+    },
+    {
+      "id": 619484391,
+      "name": "Silence Wave",
+      "slot": "spirit",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/spirit/silence_glyph.webp"
+    },
+    {
+      "id": 1113837674,
+      "name": "Silencer",
+      "slot": "weapon",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/weapon/silencer.webp"
+    },
+    {
+      "id": 1414319208,
+      "name": "Berserker",
+      "slot": "weapon",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/weapon/berserker.webp"
+    },
+    {
+      "id": 339443430,
+      "name": "Frenzy",
+      "slot": "weapon",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/weapon/frenzy.webp"
+    },
+    {
+      "id": 1282141666,
+      "name": "Siphon Bullets",
+      "slot": "vitality",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/vitality/siphon_bullets.webp"
+    },
+    {
+      "id": 2010028405,
+      "name": "Headshot Booster",
+      "slot": "weapon",
+      "cost": 800,
+      "tier": 1,
+      "icon": "images/items/weapon/headshot_booster.webp"
+    },
+    {
+      "id": 1770441818,
+      "name": "Weakening Headshot",
+      "slot": "weapon",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/weapon/weakening_headshot.webp"
+    },
+    {
+      "id": 2152872419,
+      "name": "Sharpshooter",
+      "slot": "weapon",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/weapon/sharp_shooter.webp"
+    },
+    {
+      "id": 4053935515,
+      "name": "Headhunter",
+      "slot": "weapon",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/weapon/headhunter.webp"
+    },
+    {
+      "id": 4075861416,
+      "name": "Spirit Rend",
+      "slot": "weapon",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/weapon/spellslinger_headshots.webp"
+    },
+    {
+      "id": 3884003354,
+      "name": "Crippling Headshot",
+      "slot": "weapon",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/weapon/crippling_headshot.webp"
+    },
+    {
+      "id": 395867183,
+      "name": "Mystic Shot",
+      "slot": "weapon",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/weapon/mystic_shot.webp"
+    },
+    {
+      "id": 1396247347,
+      "name": "Lucky Shot",
+      "slot": "weapon",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/weapon/lucky_shot.webp"
+    },
+    {
+      "id": 2095565695,
+      "name": "Point Blank",
+      "slot": "weapon",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/weapon/point_blank.webp"
+    },
+    {
+      "id": 3696726732,
+      "name": "Toxic Bullets",
+      "slot": "weapon",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/weapon/toxic_bullets.webp"
+    },
+    {
+      "id": 2480592370,
+      "name": "Ricochet",
+      "slot": "weapon",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/weapon/ricochet.webp"
+    },
+    {
+      "id": 3633614685,
+      "name": "Extra Health",
+      "slot": "vitality",
+      "cost": 800,
+      "tier": 1,
+      "icon": "images/items/vitality/extra_health.webp"
+    },
+    {
+      "id": 499683006,
+      "name": "Bullet Lifesteal",
+      "slot": "vitality",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/vitality/bullet_lifesteal.webp"
+    },
+    {
+      "id": 1047818222,
+      "name": "Debuff Reducer",
+      "slot": "vitality",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/vitality/debuff_reducer.webp"
+    },
+    {
+      "id": 3731635960,
+      "name": "Dispel Magic",
+      "slot": "vitality",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/vitality/debuff_remover.webp"
+    },
+    {
+      "id": 2163598980,
+      "name": "Spirit Resilience",
+      "slot": "vitality",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/vitality/spirit_resilience.webp"
+    },
+    {
+      "id": 3140772621,
+      "name": "Bullet Resilience",
+      "slot": "vitality",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/vitality/bullet_resilience.webp"
+    },
+    {
+      "id": 1378931225,
+      "name": "Metal Skin",
+      "slot": "vitality",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/vitality/metal_skin.webp"
+    },
+    {
+      "id": 2566692615,
+      "name": "Healing Booster",
+      "slot": "vitality",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/vitality/healing_booster.webp"
+    },
+    {
+      "id": 3585132399,
+      "name": "Fortitude",
+      "slot": "vitality",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/vitality/fortitude.webp"
+    },
+    {
+      "id": 865846625,
+      "name": "Leech",
+      "slot": "vitality",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/vitality/leech.webp"
+    },
+    {
+      "id": 3399065363,
+      "name": "Sprint Boots",
+      "slot": "vitality",
+      "cost": 800,
+      "tier": 1,
+      "icon": "images/items/vitality/sprint_boots.webp"
+    },
+    {
+      "id": 3074274290,
+      "name": "Trophy Collector",
+      "slot": "vitality",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/vitality/trophy_collector.webp"
+    },
+    {
+      "id": 2447176615,
+      "name": "Enduring Speed",
+      "slot": "vitality",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/vitality/enduring_speed.webp"
+    },
+    {
+      "id": 334300056,
+      "name": "Stamina Mastery",
+      "slot": "vitality",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/vitality/stamina_mastery.webp"
+    },
+    {
+      "id": 668299740,
+      "name": "Rapid Rounds",
+      "slot": "weapon",
+      "cost": 800,
+      "tier": 1,
+      "icon": "images/items/weapon/rapid_rounds.webp"
+    },
+    {
+      "id": 4139877411,
+      "name": "Extra Stamina",
+      "slot": "vitality",
+      "cost": 800,
+      "tier": 1,
+      "icon": "images/items/vitality/extra_stamina.webp"
+    },
+    {
+      "id": 2481177645,
+      "name": "Hunter's Aura",
+      "slot": "weapon",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/weapon/hunters_aura.webp"
+    },
+    {
+      "id": 1672893796,
+      "name": "Grit",
+      "slot": "vitality",
+      "cost": 800,
+      "tier": 1,
+      "icon": "images/items/vitality/grit.webp"
+    },
+    {
+      "id": 805079544,
+      "name": "Weapon Shielding",
+      "slot": "vitality",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/vitality/weapon_shielding.webp"
+    },
+    {
+      "id": 112198670,
+      "name": "Spirit Shielding",
+      "slot": "vitality",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/vitality/spirit_shielding.webp"
+    },
+    {
+      "id": 1235347618,
+      "name": "Battle Vest",
+      "slot": "vitality",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/vitality/battle_vest.webp"
+    },
+    {
+      "id": 3970837787,
+      "name": "Enchanter's Emblem",
+      "slot": "vitality",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/vitality/enchanters_emblem.webp"
+    },
+    {
+      "id": 968099481,
+      "name": "Extra Spirit",
+      "slot": "spirit",
+      "cost": 800,
+      "tier": 1,
+      "icon": "images/items/spirit/extra_spirit.webp"
+    },
+    {
+      "id": 1439347412,
+      "name": "Mystic Regeneration",
+      "slot": "spirit",
+      "cost": 800,
+      "tier": 1,
+      "icon": "images/items/spirit/mystic_regen.webp"
+    },
+    {
+      "id": 7409189,
+      "name": "Improved Spirit",
+      "slot": "spirit",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/spirit/improved_spirit.webp"
+    },
+    {
+      "id": 2226497419,
+      "name": "Spiritual Overflow",
+      "slot": "weapon",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/weapon/spiritual_overflow.webp"
+    },
+    {
+      "id": 3361075077,
+      "name": "Return Fire",
+      "slot": "vitality",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/vitality/return_fire.webp"
+    },
+    {
+      "id": 1193964439,
+      "name": "Greater Expansion",
+      "slot": "spirit",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/spirit/greater_expansion.webp"
+    },
+    {
+      "id": 754480263,
+      "name": "Mystic Expansion",
+      "slot": "spirit",
+      "cost": 800,
+      "tier": 1,
+      "icon": "images/items/spirit/mystic_reach.webp"
+    },
+    {
+      "id": 3776945997,
+      "name": "Extra Charge",
+      "slot": "spirit",
+      "cost": 800,
+      "tier": 1,
+      "icon": "images/items/spirit/extra_charge.webp"
+    },
+    {
+      "id": 876563814,
+      "name": "Spirit Lifesteal",
+      "slot": "vitality",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/vitality/spirit_lifesteal.webp"
+    },
+    {
+      "id": 2971868509,
+      "name": "Bullet Resist Shredder",
+      "slot": "spirit",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/spirit/bullet_resist_shredder.webp"
+    },
+    {
+      "id": 3577481646,
+      "name": "Mystic Reverb",
+      "slot": "spirit",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/spirit/mystic_reverb.webp"
+    },
+    {
+      "id": 1998374645,
+      "name": "Mystic Burst",
+      "slot": "spirit",
+      "cost": 800,
+      "tier": 1,
+      "icon": "images/items/spirit/mystic_burst.webp"
+    },
+    {
+      "id": 2121044373,
+      "name": "Tankbuster",
+      "slot": "spirit",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/spirit/tankbuster.webp"
+    },
+    {
+      "id": 2081037738,
+      "name": "Mystic Vulnerability",
+      "slot": "spirit",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/spirit/mystic_vulnerability.webp"
+    },
+    {
+      "id": 2603935618,
+      "name": "Healbane",
+      "slot": "vitality",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/vitality/healbane.webp"
+    },
+    {
+      "id": 1102081447,
+      "name": "Mystic Slow",
+      "slot": "spirit",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/spirit/mystic_slow.webp"
+    },
+    {
+      "id": 3005970438,
+      "name": "Escalating Exposure",
+      "slot": "spirit",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/spirit/escalating_exposure.webp"
+    },
+    {
+      "id": 787198704,
+      "name": "Rapid Recharge",
+      "slot": "spirit",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/spirit/rapid_recharge.webp"
+    },
+    {
+      "id": 380806748,
+      "name": "Compress Cooldown",
+      "slot": "spirit",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/spirit/improved_cooldown.webp"
+    },
+    {
+      "id": 3261353684,
+      "name": "Superior Cooldown",
+      "slot": "spirit",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/spirit/superior_cooldown.webp"
+    },
+    {
+      "id": 915014646,
+      "name": "Transcendent Cooldown",
+      "slot": "spirit",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/spirit/transcendent_cooldown.webp"
+    },
+    {
+      "id": 1813726886,
+      "name": "Slowing Hex",
+      "slot": "spirit",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/spirit/slowing_hex.webp"
+    },
+    {
+      "id": 1219329868,
+      "name": "Spirit Sap",
+      "slot": "spirit",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/spirit/spirit_sap.webp"
+    },
+    {
+      "id": 2142980412,
+      "name": "Focus Lens",
+      "slot": "spirit",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/spirit/focus_lens.webp"
+    },
+    {
+      "id": 2922054143,
+      "name": "Rusted Barrel",
+      "slot": "spirit",
+      "cost": 800,
+      "tier": 1,
+      "icon": "images/items/spirit/rusted_barrel.webp"
+    },
+    {
+      "id": 2061878743,
+      "name": "Disarming Hex",
+      "slot": "spirit",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/spirit/disarming_hex.webp"
+    },
+    {
+      "id": 1804594021,
+      "name": "Rescue Beam",
+      "slot": "vitality",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/vitality/rescue_beam.webp"
+    },
+    {
+      "id": 3144988365,
+      "name": "Decay",
+      "slot": "spirit",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/spirit/decay.webp"
+    },
+    {
+      "id": 2417568017,
+      "name": "Scourge",
+      "slot": "spirit",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/spirit/scourge.webp"
+    },
+    {
+      "id": 1254091416,
+      "name": "Knockdown",
+      "slot": "spirit",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/spirit/knockdown.webp"
+    },
+    {
+      "id": 1371725689,
+      "name": "Phantom Strike",
+      "slot": "vitality",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/vitality/phantom_strike.webp"
+    },
+    {
+      "id": 3270001687,
+      "name": "Warp Stone",
+      "slot": "vitality",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/vitality/warp_stone.webp"
+    },
+    {
+      "id": 1152158042,
+      "name": "Vortex Web",
+      "slot": "spirit",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/spirit/vortex_web.webp"
+    },
+    {
+      "id": 677738769,
+      "name": "Refresher",
+      "slot": "spirit",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/spirit/refresher.webp"
+    },
+    {
+      "id": 630839635,
+      "name": "Echo Shard",
+      "slot": "spirit",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/spirit/echo_shard.webp"
+    },
+    {
+      "id": 395944548,
+      "name": "Torment Pulse",
+      "slot": "spirit",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/spirit/torment_pulse.webp"
+    },
+    {
+      "id": 3361811174,
+      "name": "Cheat Death",
+      "slot": "vitality",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/vitality/cheat_death.webp"
+    },
+    {
+      "id": 1798666702,
+      "name": "Shadow Weave",
+      "slot": "weapon",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/weapon/shadow_weave.webp"
+    },
+    {
+      "id": 600033864,
+      "name": "Majestic Leap",
+      "slot": "vitality",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/vitality/majestic_leap.webp"
+    },
+    {
+      "id": 2956256701,
+      "name": "Healing Nova",
+      "slot": "vitality",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/vitality/healing_nova.webp"
+    },
+    {
+      "id": 2059712766,
+      "name": "Restorative Locket",
+      "slot": "vitality",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/vitality/restorative_locket.webp"
+    },
+    {
+      "id": 1710079648,
+      "name": "Healing Rite",
+      "slot": "vitality",
+      "cost": 800,
+      "tier": 1,
+      "icon": "images/items/vitality/healing_rite.webp"
+    },
+    {
+      "id": 1797283378,
+      "name": "Infuser",
+      "slot": "vitality",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/vitality/infuser.webp"
+    },
+    {
+      "id": 857669956,
+      "name": "Guardian Ward",
+      "slot": "vitality",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/vitality/guardian_ward.webp"
+    },
+    {
+      "id": 1662311306,
+      "name": "Divine Barrier",
+      "slot": "vitality",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/vitality/divine_barrier.webp"
+    },
+    {
+      "id": 1932939246,
+      "name": "Alchemical Fire",
+      "slot": "weapon",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/weapon/alchemical_fire.webp"
+    },
+    {
+      "id": 989206714,
+      "name": "Blood Tribute",
+      "slot": "weapon",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/weapon/blood_tribute.webp"
+    },
+    {
+      "id": 3403085434,
+      "name": "Fleetfoot",
+      "slot": "weapon",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/weapon/fleetfoot.webp"
+    },
+    {
+      "id": 3977876567,
+      "name": "Kinetic Dash",
+      "slot": "weapon",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/weapon/kinetic_dash.webp"
+    },
+    {
+      "id": 1150006784,
+      "name": "Arcane Surge",
+      "slot": "spirit",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/spirit/arcane_surge.webp"
+    },
+    {
+      "id": 3357231760,
+      "name": "Unstoppable",
+      "slot": "vitality",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/vitality/unstoppable.webp"
+    },
+    {
+      "id": 2407781327,
+      "name": "Colossus",
+      "slot": "vitality",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/vitality/colossus.webp"
+    },
+    {
+      "id": 1976391348,
+      "name": "Cold Front",
+      "slot": "spirit",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/spirit/cold_front.webp"
+    },
+    {
+      "id": 3812615317,
+      "name": "Arctic Blast",
+      "slot": "spirit",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/spirit/arctic_blast.webp"
+    },
+    {
+      "id": 2533252781,
+      "name": "Ethereal Shift",
+      "slot": "spirit",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/spirit/ethereal_shift.webp"
+    },
+    {
+      "id": 2617435668,
+      "name": "Cursed Relic",
+      "slot": "spirit",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/spirit/curse.webp"
+    },
+    {
+      "id": 2951612397,
+      "name": "Duration Extender",
+      "slot": "spirit",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/spirit/duration_extender.webp"
+    },
+    {
+      "id": 2717651715,
+      "name": "Superior Duration",
+      "slot": "spirit",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/spirit/superior_duration.webp"
+    },
+    {
+      "id": 365620721,
+      "name": "Glass Cannon",
+      "slot": "weapon",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/weapon/glass_cannon.webp"
+    },
+    {
+      "id": 1409190604,
+      "name": "Fury Trance",
+      "slot": "vitality",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/vitality/fury_trance.webp"
+    },
+    {
+      "id": 1055679805,
+      "name": "Vampiric Burst",
+      "slot": "vitality",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/vitality/vampiric_burst.webp"
+    },
+    {
+      "id": 1252627263,
+      "name": "Lifestrike",
+      "slot": "vitality",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/vitality/lifestrike.webp"
+    },
+    {
+      "id": 465043967,
+      "name": "Spirit Strike",
+      "slot": "spirit",
+      "cost": 800,
+      "tier": 1,
+      "icon": "images/items/spirit/spirit_strike.webp"
+    },
+    {
+      "id": 3190916303,
+      "name": "Spirit Snatch",
+      "slot": "spirit",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/spirit/spirit_snatch.webp"
+    },
+    {
+      "id": 26002154,
+      "name": "Melee Charge",
+      "slot": "weapon",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/weapon/melee_charge.webp"
+    },
+    {
+      "id": 800008313,
+      "name": "Crushing Fists",
+      "slot": "weapon",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/weapon/crushing_fists.webp"
+    },
+    {
+      "id": 2820116164,
+      "name": "Diviner's Kevlar",
+      "slot": "vitality",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/vitality/diviners_kevlar.webp"
+    },
+    {
+      "id": 2947183272,
+      "name": "Radiant Regeneration",
+      "slot": "spirit",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/spirit/radiant_regeneration.webp"
+    },
+    {
+      "id": 2519598785,
+      "name": "Boundless Spirit",
+      "slot": "spirit",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/spirit/boundless_spirit.webp"
+    },
+    {
+      "id": 2739107182,
+      "name": "Burst Fire",
+      "slot": "weapon",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/weapon/burst_fire.webp"
+    },
+    {
+      "id": 2829638276,
+      "name": "Extra Regen",
+      "slot": "vitality",
+      "cost": 800,
+      "tier": 1,
+      "icon": "images/items/vitality/extra_regen.webp"
+    },
+    {
+      "id": 1292979587,
+      "name": "Surge of Power",
+      "slot": "spirit",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/spirit/surge_of_power.webp"
+    },
+    {
+      "id": 1925087134,
+      "name": "Suppressor",
+      "slot": "spirit",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/spirit/suppressor.webp"
+    },
+    {
+      "id": 84321454,
+      "name": "Quicksilver Reload",
+      "slot": "spirit",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/spirit/quicksilver_reload.webp"
+    },
+    {
+      "id": 3919289022,
+      "name": "Mercurial Magnum",
+      "slot": "spirit",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/spirit/mercurial_magnum.webp"
+    },
+    {
+      "id": 2407033488,
+      "name": "Intensifying Magazine",
+      "slot": "weapon",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/weapon/intensifying_magazine.webp"
+    },
+    {
+      "id": 2463960640,
+      "name": "Escalating Resilience",
+      "slot": "weapon",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/weapon/escalating_resilience.webp"
+    },
+    {
+      "id": 4104549924,
+      "name": "Swift Striker",
+      "slot": "weapon",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/weapon/swift_striker.webp"
+    },
+    {
+      "id": 865958998,
+      "name": "Veil Walker",
+      "slot": "vitality",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/vitality/veil_walker.webp"
+    },
+    {
+      "id": 1644605047,
+      "name": "Reactive Barrier",
+      "slot": "vitality",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/vitality/reactive_barrier.webp"
+    },
+    {
+      "id": 951866250,
+      "name": "Indomitable",
+      "slot": "vitality",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/vitality/indomitable.webp"
+    },
+    {
+      "id": 3862866912,
+      "name": "Restorative Shot",
+      "slot": "weapon",
+      "cost": 800,
+      "tier": 1,
+      "icon": "images/items/weapon/restorative_shot.webp"
+    },
+    {
+      "id": 2356412290,
+      "name": "Titanic Magazine",
+      "slot": "weapon",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/weapon/titanic_magazine.webp"
+    },
+    {
+      "id": 3647584222,
+      "name": "Split Shot",
+      "slot": "weapon",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/weapon/split_shot.webp"
+    },
+    {
+      "id": 381961617,
+      "name": "Active Reload",
+      "slot": "weapon",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/weapon/active_reload.webp"
+    },
+    {
+      "id": 2800629741,
+      "name": "Magic Carpet",
+      "slot": "spirit",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/spirit/magic_carpet.webp"
+    },
+    {
+      "id": 343572757,
+      "name": "Spirit Burn",
+      "slot": "spirit",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/spirit/spirit_burn.webp"
+    },
+    {
+      "id": 493591231,
+      "name": "Lightning Scroll",
+      "slot": "spirit",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/spirit/lightning_scroll.webp"
+    },
+    {
+      "id": 3028234315,
+      "name": "Witchmail",
+      "slot": "vitality",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/vitality/witchmail.webp"
+    },
+    {
+      "id": 1427630806,
+      "name": "Healing Tempo",
+      "slot": "vitality",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/vitality/healing_tempo.webp"
+    },
+    {
+      "id": 673001892,
+      "name": "Armor Piercer",
+      "slot": "weapon",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/weapon/armor_piercing_rounds.webp"
+    },
+    {
+      "id": 3491236900,
+      "name": "Plated Armor",
+      "slot": "vitality",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/vitality/plated_armor.webp"
+    },
+    {
+      "id": 1955841979,
+      "name": "Spellbreaker",
+      "slot": "vitality",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/vitality/spellbreaker.webp"
+    },
+    {
+      "id": 1250307611,
+      "name": "Juggernaut",
+      "slot": "vitality",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/vitality/juggernaut.webp"
+    },
+    {
+      "id": 2221211450,
+      "name": "Spellslinger",
+      "slot": "weapon",
+      "cost": 6400,
+      "tier": 4,
+      "icon": "images/items/weapon/spell_slinger.webp"
+    },
+    {
+      "id": 98582110,
+      "name": "Stalker",
+      "slot": "weapon",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/weapon/backstabber.webp"
+    },
+    {
+      "id": 690458959,
+      "name": "Express Shot",
+      "slot": "weapon",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/weapon/express_shot.webp"
+    },
+    {
+      "id": 3294954488,
+      "name": "Ballistic Enchantment",
+      "slot": "weapon",
+      "cost": 3200,
+      "tier": 3,
+      "icon": "images/items/weapon/alchemical_seal.webp"
+    },
+    {
+      "id": 1763073141,
+      "name": "Recharging Rush",
+      "slot": "weapon",
+      "cost": 1600,
+      "tier": 2,
+      "icon": "images/items/weapon/recharging_rounds.webp"
+    },
+    {
+      "id": 2462046703,
+      "name": "Golden Goose Egg",
+      "slot": "spirit",
+      "cost": 800,
+      "tier": 1,
+      "icon": "images/items/spirit/goose_egg.webp"
+    }
+  ],
+  "metrics": [
+    "net_worth_per_min",
+    "player_damage_per_min",
+    "kills",
+    "deaths",
+    "assists",
+    "kda",
+    "accuracy",
+    "crit_shot_rate",
+    "boss_damage_per_min",
+    "last_hits",
+    "denies",
+    "neutral_damage_per_min",
+    "healing_per_min"
+  ],
+  "quantiles": {
+    "1": [
+      [780, 900, 952, 1048, 1160, 1280, 1408, 1480, 1632],
+      [314, 448, 520, 656, 820, 1020, 1224, 1360, 1656],
+      [0, 1, 2, 3, 6, 8, 11, 13, 16],
+      [0, 2, 2, 4, 6, 8, 10, 12, 15],
+      [1, 2, 3, 6, 10, 14, 18, 20, 24],
+      [0.2852, 0.625, 0.8555, 1.422, 2.5, 4.5, 8, 12, 24],
+      [0.4922, 0.5352, 0.5586, 0.5898, 0.6289, 0.6641, 0.6914, 0.707, 0.7422],
+      [0.0835, 0.1055, 0.1162, 0.1357, 0.1621, 0.1924, 0.2246, 0.2471, 0.2949],
+      [0.8477, 31.13, 56, 115.5, 226, 364, 508, 596, 808],
+      [69, 103, 119, 146, 177, 212, 247, 270, 314],
+      [0, 0, 0, 1, 3, 5, 7, 9, 13],
+      [107.5, 242, 338, 520, 776, 1072, 1384, 1592, 2024],
+      [31.5, 82, 110, 161, 230, 312, 404, 464, 624]
+    ],
+    "2": [
+      [840, 984, 1048, 1152, 1280, 1424, 1560, 1640, 1800],
+      [328, 508, 596, 748, 936, 1152, 1368, 1504, 1808],
+      [0, 1, 1, 3, 4, 7, 9, 11, 14],
+      [0, 1, 2, 3, 5, 7, 9, 11, 13],
+      [1, 3, 4, 7, 11, 15, 19, 21, 25],
+      [0.25, 0.6641, 1, 1.625, 3, 5.656, 10, 16, 25],
+      [0.4531, 0.4941, 0.5156, 0.5508, 0.5859, 0.625, 0.6523, 0.6719, 0.7031],
+      [0.05835, 0.07422, 0.08447, 0.1025, 0.1245, 0.1504, 0.1777, 0.1973, 0.2461],
+      [0, 43.75, 82, 175, 336, 536, 720, 844, 1104],
+      [96, 144, 164, 194, 230, 270, 312, 338, 404],
+      [0, 0, 0, 1, 2, 4, 6, 8, 11],
+      [358, 644, 800, 1088, 1456, 1832, 2208, 2416, 2912],
+      [0, 18.25, 48.5, 103, 168, 239, 312, 364, 468]
+    ],
+    "3": [
+      [744, 852, 904, 992, 1096, 1192, 1288, 1352, 1488],
+      [436, 580, 664, 816, 1012, 1232, 1464, 1624, 1984],
+      [1, 2, 3, 5, 7, 10, 14, 16, 20],
+      [0, 1, 2, 4, 6, 8, 10, 11, 13],
+      [1, 3, 5, 7, 11, 16, 19, 21, 25],
+      [0.5, 1, 1.266, 2, 3.391, 6, 10.5, 16, 29],
+      [0.4277, 0.4648, 0.4863, 0.5195, 0.5586, 0.5977, 0.6328, 0.6563, 0.6953],
+      [0.06836, 0.08838, 0.09717, 0.1147, 0.1377, 0.165, 0.1934, 0.2158, 0.2734],
+      [0, 6.844, 23.88, 68, 170, 326, 492, 600, 792],
+      [50, 72, 84, 105, 132, 162, 194, 216, 260],
+      [0, 0, 0, 1, 3, 5, 7, 9, 13],
+      [7.344, 46, 81, 166, 302, 498, 724, 892, 1256],
+      [0, 0, 4.406, 15, 39.25, 84, 150, 200, 314]
+    ],
+    "4": [
+      [812, 928, 984, 1072, 1192, 1312, 1432, 1504, 1656],
+      [394, 612, 708, 880, 1072, 1304, 1528, 1688, 1984],
+      [0, 1, 1, 3, 4, 6, 9, 10, 14],
+      [0, 1, 2, 4, 6, 8, 10, 11, 14],
+      [1, 2, 4, 7, 11, 15, 19, 22, 26],
+      [0.2852, 0.5977, 0.8555, 1.461, 2.656, 5, 8.625, 13, 23],
+      [0.4648, 0.5195, 0.5508, 0.6016, 0.6484, 0.6953, 0.7305, 0.75, 0.7813],
+      [0.05054, 0.07617, 0.09082, 0.1167, 0.1514, 0.1914, 0.2305, 0.2598, 0.3145],
+      [0, 26.38, 53.75, 134, 276, 448, 620, 728, 972],
+      [80, 118, 137, 166, 201, 240, 280, 306, 362],
+      [0, 0, 0, 1, 2, 4, 6, 8, 12],
+      [131, 280, 382, 584, 828, 1128, 1424, 1624, 2040],
+      [169, 370, 454, 588, 748, 928, 1080, 1184, 1400]
+    ],
+    "6": [
+      [760, 860, 908, 996, 1096, 1192, 1288, 1352, 1488],
+      [254, 372, 436, 544, 688, 848, 1012, 1104, 1320],
+      [0, 1, 2, 3, 5, 7, 10, 11, 15],
+      [0, 2, 3, 4, 6, 9, 11, 12, 14],
+      [1, 3, 5, 8, 12, 17, 21, 23, 27],
+      [0.332, 0.6914, 1, 1.57, 2.75, 4.781, 8.625, 13, 26],
+      [0.3984, 0.4492, 0.4766, 0.5195, 0.5664, 0.6094, 0.6445, 0.668, 0.7109],
+      [0.125, 0.1689, 0.1885, 0.2168, 0.2461, 0.2754, 0.3027, 0.3203, 0.3574],
+      [0, 12.31, 30.25, 75, 163, 290, 422, 506, 668],
+      [57, 79, 91, 111, 136, 163, 192, 210, 248],
+      [0, 0, 0, 1, 2, 4, 6, 8, 12],
+      [88.5, 170, 228, 350, 512, 720, 964, 1152, 1584],
+      [138, 182, 210, 262, 330, 418, 520, 604, 776]
+    ],
+    "7": [
+      [812, 936, 1000, 1104, 1240, 1392, 1544, 1632, 1824],
+      [233, 388, 468, 608, 792, 1012, 1240, 1368, 1720],
+      [0, 1, 2, 3, 5, 8, 11, 13, 17],
+      [0, 1, 2, 3, 5, 7, 9, 10, 12],
+      [0, 2, 3, 5, 8, 12, 15, 18, 21],
+      [0.2217, 0.5703, 0.832, 1.422, 2.703, 5, 10, 15, 24],
+      [0.3418, 0.3848, 0.4141, 0.5, 0.582, 0.6289, 0.6641, 0.6875, 0.7188],
+      [0.06836, 0.08252, 0.0918, 0.1084, 0.1289, 0.1553, 0.1836, 0.2051, 0.2656],
+      [0, 44.5, 83.5, 190, 364, 600, 824, 976, 1216],
+      [79, 121, 141, 172, 207, 244, 280, 306, 364],
+      [0, 0, 1, 2, 3, 6, 8, 10, 14],
+      [195, 438, 560, 812, 1136, 1520, 1904, 2176, 2688],
+      [29.5, 57.5, 77.5, 117.5, 171, 244, 332, 398, 552]
+    ],
+    "8": [
+      [784, 884, 940, 1024, 1128, 1224, 1320, 1384, 1512],
+      [352, 508, 592, 740, 940, 1144, 1368, 1528, 1776],
+      [0, 0, 1, 2, 4, 6, 8, 9, 12],
+      [0, 1, 2, 3, 5, 7, 9, 10, 13],
+      [1, 3, 4, 8, 12, 17, 21, 23, 28],
+      [0.25, 0.6328, 1, 1.664, 3, 5.313, 9.313, 13.5, 24],
+      [0.3711, 0.4219, 0.4531, 0.498, 0.5391, 0.582, 0.6211, 0.6484, 0.6836],
+      [0.07178, 0.0918, 0.1035, 0.123, 0.1494, 0.1836, 0.2197, 0.2441, 0.2969],
+      [0, 24.13, 46.75, 94, 178, 300, 460, 588, 928],
+      [70, 101, 116, 142, 173, 208, 244, 266, 330],
+      [0, 1, 2, 4, 7, 11, 16, 20, 27],
+      [22.63, 78, 119, 223, 398, 644, 948, 1168, 1680],
+      [51.5, 84, 104.5, 152, 232, 350, 490, 580, 796]
+    ],
+    "10": [
+      [764, 864, 912, 1000, 1104, 1208, 1304, 1376, 1496],
+      [384, 552, 636, 788, 968, 1168, 1368, 1496, 1752],
+      [0, 1, 2, 3, 5, 7, 10, 12, 15],
+      [0, 1, 2, 4, 6, 8, 10, 11, 13],
+      [1, 3, 5, 8, 13, 17, 21, 23, 28],
+      [0.332, 0.75, 1, 1.711, 3, 5.5, 10, 15, 28],
+      [0.4258, 0.4668, 0.4902, 0.5234, 0.5586, 0.5938, 0.6211, 0.6406, 0.6758],
+      [0.08887, 0.1118, 0.125, 0.1475, 0.1758, 0.21, 0.2422, 0.2637, 0.3066],
+      [0, 17.5, 38.75, 84.5, 167, 284, 408, 498, 676],
+      [58, 85, 98, 122, 149, 182, 213, 235, 280],
+      [0, 0, 0, 1, 3, 5, 7, 9, 14],
+      [52.25, 129, 183, 294, 446, 648, 876, 1040, 1432],
+      [0, 14.56, 38.75, 70.5, 130, 230, 322, 370, 468]
+    ],
+    "11": [
+      [772, 868, 916, 1004, 1112, 1208, 1304, 1368, 1496],
+      [196, 280, 338, 440, 576, 736, 912, 1020, 1272],
+      [0, 0, 1, 2, 3, 5, 7, 9, 11],
+      [0, 1, 2, 3, 5, 7, 9, 10, 13],
+      [1, 4, 6, 10, 15, 20, 25, 27, 32],
+      [0.3984, 0.832, 1.141, 2, 3.5, 6.375, 11.5, 18, 30],
+      [0.4004, 0.4531, 0.4785, 0.5234, 0.5703, 0.6172, 0.6563, 0.6758, 0.7109],
+      [0.07959, 0.1138, 0.1309, 0.1611, 0.1934, 0.2314, 0.2637, 0.2871, 0.332],
+      [0, 12.69, 29.88, 70.5, 139, 240, 352, 438, 620],
+      [47, 69, 80, 103, 131, 162, 195, 216, 256],
+      [0, 0, 0, 1, 2, 4, 6, 8, 12],
+      [22.13, 70.5, 110, 192, 322, 480, 660, 812, 1104],
+      [81.5, 142, 195, 320, 500, 712, 952, 1112, 1432]
+    ],
+    "12": [
+      [748, 836, 888, 992, 1104, 1200, 1296, 1360, 1496],
+      [168, 266, 330, 438, 576, 756, 960, 1096, 1368],
+      [0, 0, 1, 2, 3, 5, 7, 8, 11],
+      [0, 1, 2, 3, 5, 7, 9, 11, 12],
+      [1, 3, 5, 9, 14, 19, 24, 26, 32],
+      [0.375, 0.75, 1.094, 1.828, 3.188, 6, 11.5, 18, 30],
+      [0.4023, 0.4414, 0.4707, 0.5117, 0.5586, 0.6055, 0.6523, 0.6758, 0.7148],
+      [0.04858, 0.07617, 0.08984, 0.1187, 0.1533, 0.1943, 0.2354, 0.2676, 0.3203],
+      [0, 4.281, 16.5, 45.25, 96, 170, 253, 320, 448],
+      [39, 63, 75, 99, 126, 157, 192, 214, 266],
+      [0, 0, 0, 1, 2, 4, 7, 9, 13],
+      [14.19, 62.5, 102, 182, 290, 424, 576, 668, 908],
+      [200, 304, 360, 494, 672, 892, 1144, 1360, 1800]
+    ],
+    "13": [
+      [800, 924, 984, 1096, 1224, 1384, 1536, 1632, 1808],
+      [276, 432, 512, 672, 868, 1096, 1344, 1496, 1840],
+      [0, 1, 2, 4, 7, 10, 13, 15, 20],
+      [0, 1, 2, 4, 6, 8, 9, 11, 13],
+      [0, 2, 3, 6, 9, 13, 17, 19, 23],
+      [0.2988, 0.6992, 1, 1.625, 3, 5.5, 10.31, 16, 26],
+      [0.498, 0.5352, 0.5547, 0.5859, 0.6211, 0.6563, 0.6836, 0.7031, 0.7305],
+      [0.06055, 0.07764, 0.08789, 0.1069, 0.1318, 0.1621, 0.1934, 0.2158, 0.2695],
+      [0, 27, 52.25, 120, 240, 404, 572, 684, 924],
+      [74, 110, 126, 155, 189, 227, 264, 290, 340],
+      [0, 0, 0, 1, 3, 5, 7, 9, 13],
+      [144, 326, 448, 700, 1056, 1496, 1944, 2240, 2800],
+      [25.75, 78.5, 110.5, 173, 256, 350, 446, 512, 648]
+    ],
+    "14": [
+      [764, 872, 920, 1008, 1104, 1208, 1304, 1376, 1504],
+      [360, 486, 552, 672, 816, 980, 1144, 1264, 1496],
+      [0, 1, 2, 3, 5, 8, 10, 12, 15],
+      [0, 1, 2, 3, 5, 7, 9, 10, 12],
+      [2, 4, 5, 9, 13, 18, 22, 24, 29],
+      [0.5, 1, 1.328, 2.141, 3.656, 6.5, 12, 19, 30],
+      [0.4922, 0.543, 0.5703, 0.6133, 0.6523, 0.6914, 0.7227, 0.7422, 0.7734],
+      [0.1201, 0.1484, 0.1631, 0.1904, 0.2207, 0.2559, 0.291, 0.3145, 0.3613],
+      [0, 8.375, 21.88, 57.25, 120, 212, 320, 396, 552],
+      [49, 73, 86, 107, 134, 165, 196, 218, 260],
+      [0, 0, 0, 1, 2, 3, 5, 7, 10],
+      [20.88, 68, 103.5, 180, 298, 458, 664, 816, 1216],
+      [0, 0.2285, 9.75, 36.25, 66.5, 103.5, 165, 230, 392]
+    ],
+    "15": [
+      [752, 844, 888, 972, 1072, 1176, 1264, 1320, 1440],
+      [342, 464, 532, 652, 804, 972, 1144, 1272, 1520],
+      [0, 1, 2, 3, 6, 8, 11, 12, 16],
+      [1, 2, 3, 5, 7, 9, 11, 12, 15],
+      [2, 4, 5, 9, 14, 18, 22, 25, 30],
+      [0.4434, 0.7969, 1, 1.625, 2.703, 4.656, 7.75, 11.31, 26],
+      [0.3945, 0.4355, 0.459, 0.498, 0.5352, 0.5781, 0.6133, 0.6367, 0.6758],
+      [0.07324, 0.09814, 0.1128, 0.1377, 0.1689, 0.2031, 0.2402, 0.2598, 0.3125],
+      [0, 8.313, 19.88, 45.75, 90.5, 156, 234, 286, 392],
+      [47, 66, 77, 96, 120, 147, 175, 194, 235],
+      [0, 0, 0, 1, 3, 5, 8, 10, 14],
+      [13, 50.25, 80.5, 148, 248, 372, 516, 608, 828],
+      [6.281, 36.5, 59.25, 112.5, 191, 294, 410, 492, 652]
+    ],
+    "16": [
+      [768, 880, 944, 1040, 1168, 1296, 1424, 1512, 1672],
+      [366, 508, 584, 724, 888, 1064, 1240, 1368, 1648],
+      [1, 2, 3, 5, 7, 10, 13, 15, 19],
+      [0, 2, 2, 4, 6, 8, 10, 12, 14],
+      [1, 3, 5, 8, 13, 18, 21, 24, 28],
+      [0.4434, 0.875, 1.211, 2, 3.375, 5.781, 10, 16, 31],
+      [0.2852, 0.3477, 0.375, 0.4199, 0.4648, 0.5039, 0.543, 0.5625, 0.6055],
+      [0.1055, 0.1289, 0.1416, 0.1641, 0.1914, 0.2188, 0.2461, 0.2617, 0.2969],
+      [0, 10.13, 26.5, 67, 153, 274, 408, 498, 700],
+      [40, 60, 71, 89, 111, 137, 167, 187, 225],
+      [0, 0, 0, 1, 2, 4, 6, 8, 12],
+      [20, 67.5, 102, 181, 290, 434, 600, 724, 1072],
+      [91.5, 129, 152, 195, 248, 312, 380, 434, 536]
+    ],
+    "17": [
+      [740, 856, 908, 992, 1104, 1200, 1296, 1360, 1488],
+      [404, 568, 656, 800, 976, 1168, 1368, 1504, 1768],
+      [0, 1, 2, 4, 6, 9, 12, 13, 17],
+      [0, 1, 2, 3, 5, 7, 8, 10, 12],
+      [1, 3, 4, 7, 11, 15, 19, 21, 26],
+      [0.4434, 0.9219, 1.25, 2, 3.594, 6.656, 12.5, 19, 28],
+      [0.3359, 0.3789, 0.4023, 0.4414, 0.4902, 0.5352, 0.5859, 0.6133, 0.6641],
+      [0.09717, 0.125, 0.1426, 0.1699, 0.2021, 0.2412, 0.2773, 0.3047, 0.377],
+      [0, 2.578, 16.38, 52.25, 123.5, 223, 338, 420, 604],
+      [52, 76, 89, 113, 140, 170, 202, 225, 282],
+      [0, 0, 0, 1, 2, 4, 6, 7, 11],
+      [12, 54, 93, 170, 282, 428, 600, 716, 1112],
+      [0, 0, 0, 4.031, 24, 62.75, 118, 165, 312]
+    ],
+    "18": [
+      [760, 864, 912, 1004, 1112, 1224, 1320, 1400, 1544],
+      [302, 386, 440, 536, 664, 804, 952, 1056, 1240],
+      [0, 1, 1, 2, 4, 6, 8, 10, 13],
+      [0, 2, 3, 4, 6, 8, 10, 11, 14],
+      [1, 4, 5, 9, 14, 19, 24, 26, 31],
+      [0.3555, 0.75, 1, 1.664, 3, 5, 9, 13, 27],
+      [0.3145, 0.3672, 0.3926, 0.4336, 0.4805, 0.5234, 0.5664, 0.5938, 0.6406],
+      [0.07617, 0.09961, 0.1128, 0.1367, 0.165, 0.1963, 0.2266, 0.2461, 0.2871],
+      [0, 13.44, 28.38, 61.75, 123, 215, 314, 384, 528],
+      [51, 72, 85, 107, 132, 162, 193, 215, 256],
+      [0, 0, 0, 1, 2, 4, 6, 8, 11],
+      [51.5, 110, 156, 236, 356, 502, 652, 772, 1032],
+      [170, 224, 256, 318, 390, 484, 596, 688, 912]
+    ],
+    "19": [
+      [756, 856, 908, 992, 1096, 1192, 1288, 1352, 1480],
+      [370, 516, 596, 736, 908, 1096, 1280, 1408, 1672],
+      [0, 2, 3, 5, 7, 10, 13, 15, 18],
+      [0, 2, 3, 4, 6, 9, 11, 12, 14],
+      [1, 2, 4, 7, 11, 15, 18, 21, 25],
+      [0.332, 0.6992, 1, 1.594, 2.797, 5, 8.625, 13, 26],
+      [0.2793, 0.332, 0.3594, 0.4082, 0.4668, 0.5273, 0.582, 0.6172, 0.6758],
+      [0.1079, 0.1396, 0.1563, 0.1836, 0.2139, 0.2451, 0.2734, 0.293, 0.3281],
+      [0, 10.69, 25.13, 59.25, 124, 221, 334, 412, 564],
+      [52, 74, 86, 105, 130, 158, 186, 206, 244],
+      [0, 0, 0, 1, 2, 3, 5, 7, 11],
+      [43.75, 107.5, 151, 236, 358, 502, 656, 768, 1040],
+      [34, 59, 76.5, 111.5, 158, 220, 296, 350, 474]
+    ],
+    "20": [
+      [748, 876, 932, 1024, 1128, 1240, 1336, 1408, 1536],
+      [211, 328, 394, 520, 672, 844, 1020, 1144, 1440],
+      [0, 0, 1, 2, 4, 6, 8, 9, 12],
+      [0, 1, 2, 3, 5, 7, 9, 10, 12],
+      [1, 3, 5, 8, 13, 18, 23, 25, 30],
+      [0.2852, 0.6992, 1, 1.828, 3.328, 6.25, 12.5, 19, 29],
+      [0.3906, 0.4375, 0.4648, 0.5078, 0.5508, 0.5898, 0.6289, 0.6484, 0.6875],
+      [0.05957, 0.07617, 0.08691, 0.105, 0.1289, 0.1572, 0.1895, 0.2109, 0.2578],
+      [0, 27, 53.25, 119.5, 232, 376, 536, 644, 856],
+      [60, 89, 103, 130, 161, 194, 230, 253, 302],
+      [0, 0, 1, 2, 4, 6, 9, 11, 16],
+      [34.25, 109.5, 164, 282, 464, 692, 932, 1104, 1464],
+      [80.5, 132, 166, 254, 404, 572, 732, 836, 1024]
+    ],
+    "25": [
+      [788, 912, 964, 1064, 1184, 1304, 1440, 1520, 1696],
+      [290, 440, 516, 672, 852, 1056, 1272, 1432, 1720],
+      [0, 1, 2, 3, 6, 8, 11, 13, 17],
+      [0, 1, 2, 4, 6, 8, 9, 11, 13],
+      [0, 2, 3, 6, 10, 14, 18, 20, 24],
+      [0.25, 0.625, 0.8984, 1.57, 2.875, 5.5, 10, 15, 26],
+      [0.4707, 0.5156, 0.5352, 0.5703, 0.6094, 0.6484, 0.6836, 0.7031, 0.7383],
+      [0.08496, 0.1104, 0.123, 0.1475, 0.1777, 0.2119, 0.2451, 0.2695, 0.3164],
+      [0, 42, 70.5, 147, 294, 494, 676, 784, 1004],
+      [71, 112, 128, 155, 184, 217, 249, 272, 314],
+      [0, 0, 0, 1, 2, 4, 6, 8, 12],
+      [156, 298, 392, 568, 804, 1072, 1360, 1544, 1920],
+      [14.31, 47.25, 71, 127.5, 212, 324, 434, 500, 648]
+    ],
+    "27": [
+      [752, 856, 908, 1000, 1112, 1224, 1328, 1392, 1528],
+      [376, 532, 608, 748, 920, 1112, 1296, 1416, 1680],
+      [0, 2, 3, 5, 7, 10, 13, 14, 18],
+      [1, 2, 3, 5, 7, 9, 11, 13, 15],
+      [1, 3, 4, 7, 11, 15, 19, 22, 26],
+      [0.332, 0.7109, 1, 1.539, 2.563, 4.5, 8, 11.5, 25],
+      [0.4219, 0.4941, 0.5234, 0.5742, 0.625, 0.6719, 0.7148, 0.7383, 0.7734],
+      [0, 0, 0.01135, 0.03064, 0.06348, 0.104, 0.1436, 0.1689, 0.2178],
+      [0, 23.75, 44.25, 93, 180, 304, 434, 528, 704],
+      [49, 75, 87, 108, 134, 163, 192, 210, 247],
+      [0, 0, 0, 0, 1, 3, 5, 6, 9],
+      [64.5, 139, 196, 304, 454, 636, 828, 972, 1272],
+      [118, 188, 225, 298, 388, 490, 596, 660, 804]
+    ],
+    "31": [
+      [768, 872, 928, 1016, 1120, 1216, 1304, 1368, 1496],
+      [364, 496, 568, 692, 844, 1016, 1184, 1296, 1528],
+      [0, 1, 2, 4, 6, 8, 11, 12, 16],
+      [0, 1, 2, 3, 5, 7, 9, 11, 13],
+      [1, 4, 5, 9, 14, 18, 22, 25, 29],
+      [0.5, 0.8984, 1.25, 2.094, 3.656, 6.5, 12, 18, 30],
+      [0.3711, 0.416, 0.4375, 0.4785, 0.5234, 0.5625, 0.6016, 0.6211, 0.6641],
+      [0.07959, 0.1055, 0.1196, 0.1445, 0.1738, 0.2061, 0.2393, 0.2617, 0.3105],
+      [0, 10.19, 26.13, 63.5, 131, 221, 316, 382, 516],
+      [49, 72, 85, 107, 134, 165, 196, 216, 262],
+      [0, 0, 0, 1, 2, 4, 6, 8, 11],
+      [31.38, 85, 127, 208, 332, 482, 640, 740, 964],
+      [35, 62.5, 84.5, 136, 202, 282, 364, 426, 544]
+    ],
+    "35": [
+      [764, 852, 908, 996, 1104, 1208, 1304, 1360, 1504],
+      [280, 434, 524, 660, 836, 1016, 1200, 1328, 1648],
+      [0, 1, 1, 2, 4, 6, 8, 10, 14],
+      [0, 1, 2, 3, 5, 7, 9, 10, 12],
+      [1, 3, 5, 8, 13, 18, 22, 24, 30],
+      [0.3828, 0.7773, 1, 1.875, 3.391, 6.25, 11, 18, 28],
+      [0.3848, 0.4395, 0.4746, 0.5313, 0.5859, 0.6367, 0.6758, 0.6992, 0.7344],
+      [0.04932, 0.08154, 0.1035, 0.1328, 0.166, 0.2041, 0.2412, 0.2656, 0.3184],
+      [0, 14, 27.25, 61, 125, 224, 338, 418, 608],
+      [52, 78, 90, 116, 145, 179, 213, 234, 288],
+      [0, 0, 0, 1, 2, 4, 7, 9, 13],
+      [25.88, 83.5, 128, 211, 330, 492, 664, 792, 1096],
+      [43.75, 66.5, 83.5, 130, 219, 342, 472, 552, 740]
+    ],
+    "50": [
+      [804, 920, 976, 1064, 1176, 1296, 1424, 1496, 1648],
+      [406, 568, 660, 816, 1004, 1216, 1448, 1584, 1904],
+      [0, 1, 2, 3, 5, 8, 10, 12, 15],
+      [0, 1, 2, 4, 5, 7, 9, 10, 13],
+      [1, 2, 4, 7, 11, 15, 19, 22, 26],
+      [0.332, 0.7266, 1, 1.75, 3, 5.5, 10.31, 15, 27],
+      [0.3945, 0.4434, 0.4727, 0.5156, 0.5625, 0.6094, 0.6484, 0.6719, 0.707],
+      [0.127, 0.1563, 0.1709, 0.1953, 0.2227, 0.252, 0.2793, 0.2949, 0.3301],
+      [0, 26.75, 49.5, 101, 184, 300, 426, 506, 680],
+      [64, 101, 118, 145, 176, 211, 251, 272, 330],
+      [0, 0, 0, 1, 2, 4, 6, 7, 11],
+      [131, 274, 362, 528, 740, 968, 1184, 1344, 1640],
+      [0, 0, 0.8945, 22.63, 38.75, 57, 82.5, 102, 183]
+    ],
+    "52": [
+      [768, 884, 932, 1024, 1152, 1280, 1400, 1472, 1584],
+      [312, 416, 482, 596, 748, 928, 1128, 1256, 1560],
+      [0, 1, 2, 3, 5, 8, 11, 13, 17],
+      [0, 1, 2, 3, 5, 7, 9, 10, 13],
+      [1, 2, 3, 6, 10, 15, 19, 21, 26],
+      [0.4277, 0.7109, 1, 1.664, 3, 5.75, 10.5, 16, 28],
+      [0.5195, 0.5547, 0.5781, 0.6172, 0.6523, 0.6914, 0.7227, 0.7383, 0.7695],
+      [0.07324, 0.09961, 0.1118, 0.1299, 0.1543, 0.1826, 0.2129, 0.2314, 0.2813],
+      [0, 10.5, 26.63, 63.75, 148, 253, 370, 450, 604],
+      [53, 83, 99, 125, 158, 195, 234, 258, 318],
+      [0, 0, 0, 1, 3, 5, 7, 10, 14],
+      [44.75, 117, 167, 290, 466, 708, 980, 1168, 1536],
+      [83.5, 118.5, 136, 176, 230, 286, 354, 400, 532]
+    ],
+    "58": [
+      [816, 924, 976, 1088, 1208, 1352, 1496, 1576, 1776],
+      [314, 440, 516, 664, 848, 1048, 1240, 1368, 1664],
+      [0, 2, 3, 4, 7, 10, 13, 15, 18],
+      [0, 1, 2, 4, 6, 8, 10, 11, 14],
+      [1, 2, 3, 5, 9, 12, 15, 18, 22],
+      [0.3555, 0.7109, 1, 1.57, 2.797, 5, 9.5, 14.5, 26],
+      [0.2852, 0.3125, 0.3301, 0.3594, 0.4023, 0.4785, 0.5664, 0.5977, 0.6563],
+      [0.07861, 0.09473, 0.1035, 0.1201, 0.1396, 0.1631, 0.1875, 0.2061, 0.248],
+      [4.906, 57.25, 98, 207, 404, 688, 928, 1088, 1360],
+      [69, 108, 122, 149, 180, 214, 250, 272, 322],
+      [0, 0, 0, 1, 3, 5, 7, 9, 13],
+      [130, 302, 404, 632, 948, 1312, 1696, 1928, 2464],
+      [0, 0, 0, 10.31, 81.5, 174, 270, 332, 446]
+    ],
+    "60": [
+      [756, 868, 916, 1004, 1104, 1208, 1320, 1392, 1520],
+      [312, 428, 504, 652, 820, 1008, 1208, 1336, 1624],
+      [0, 1, 1, 2, 4, 6, 9, 10, 13],
+      [0, 1, 2, 3, 5, 7, 9, 10, 12],
+      [1, 3, 4, 7, 11, 16, 20, 22, 27],
+      [0.375, 0.7773, 1, 1.75, 3.125, 5.656, 11, 17, 27],
+      [0.3008, 0.3516, 0.3789, 0.4277, 0.4766, 0.5234, 0.5742, 0.6016, 0.6523],
+      [0.04565, 0.07031, 0.08496, 0.1074, 0.1338, 0.166, 0.1992, 0.2236, 0.2813],
+      [0, 22.75, 50, 119, 244, 398, 568, 684, 908],
+      [56, 75, 87, 111, 138, 169, 200, 221, 272],
+      [0, 0, 0, 1, 2, 4, 6, 8, 11],
+      [2.25, 36.75, 65.5, 140, 258, 418, 604, 744, 1048],
+      [0, 1.266, 10.38, 38.5, 102, 197, 310, 368, 516]
+    ],
+    "63": [
+      [776, 884, 936, 1032, 1144, 1256, 1376, 1448, 1584],
+      [322, 470, 544, 688, 848, 1032, 1208, 1328, 1584],
+      [0, 2, 2, 4, 6, 9, 12, 14, 17],
+      [0, 1, 2, 3, 5, 7, 9, 10, 13],
+      [0, 2, 3, 6, 10, 15, 18, 21, 25],
+      [0.332, 0.75, 1, 1.75, 3.125, 5.75, 10.5, 16.5, 29],
+      [0.5, 0.543, 0.5664, 0.6016, 0.6367, 0.6719, 0.7031, 0.7227, 0.7578],
+      [0.08594, 0.1055, 0.1177, 0.1387, 0.1641, 0.1924, 0.2246, 0.2461, 0.293],
+      [0, 15.81, 35.5, 77.5, 159, 264, 376, 444, 576],
+      [69, 99, 115, 142, 175, 210, 245, 268, 316],
+      [0, 0, 0, 1, 2, 4, 6, 7, 11],
+      [124.5, 237, 304, 436, 612, 812, 1020, 1144, 1400],
+      [58, 103.5, 128, 177, 235, 302, 370, 416, 512]
+    ],
+    "64": [
+      [760, 860, 916, 1012, 1128, 1240, 1360, 1440, 1584],
+      [392, 552, 640, 796, 980, 1184, 1384, 1512, 1800],
+      [0, 2, 3, 5, 7, 10, 14, 16, 20],
+      [1, 2, 3, 5, 7, 9, 11, 13, 15],
+      [1, 3, 5, 8, 12, 16, 20, 22, 27],
+      [0.375, 0.75, 1, 1.625, 2.766, 4.688, 8, 11.5, 26],
+      [0.334, 0.3652, 0.3828, 0.4102, 0.4414, 0.4707, 0.498, 0.5117, 0.543],
+      [0.07715, 0.1006, 0.1123, 0.1338, 0.1621, 0.1914, 0.2236, 0.2422, 0.2813],
+      [0, 8.125, 19.75, 52, 121, 228, 340, 416, 584],
+      [48, 67, 78, 98, 122, 149, 178, 197, 235],
+      [0, 0, 0, 0, 1, 3, 5, 6, 9],
+      [43, 102.5, 152, 249, 386, 544, 724, 844, 1104],
+      [23.5, 65.5, 89.5, 143, 222, 320, 424, 492, 624]
+    ],
+    "65": [
+      [816, 920, 976, 1072, 1184, 1320, 1456, 1528, 1688],
+      [342, 490, 568, 708, 872, 1056, 1248, 1368, 1664],
+      [0, 1, 2, 4, 6, 9, 12, 14, 18],
+      [0, 1, 2, 4, 6, 8, 10, 11, 13],
+      [0, 2, 3, 6, 10, 14, 17, 20, 24],
+      [0.2852, 0.6641, 1, 1.578, 2.828, 5.25, 9.625, 15, 26],
+      [0.4473, 0.4902, 0.5117, 0.5469, 0.5859, 0.6211, 0.6523, 0.6719, 0.707],
+      [0.07275, 0.09033, 0.1001, 0.1187, 0.1426, 0.1709, 0.2012, 0.2207, 0.2715],
+      [0, 31.38, 56.75, 115, 225, 390, 556, 664, 884],
+      [77, 111, 127, 153, 184, 216, 251, 274, 316],
+      [0, 0, 0, 1, 2, 4, 7, 8, 12],
+      [212, 422, 544, 784, 1072, 1408, 1712, 1904, 2368],
+      [18.5, 40.75, 56.5, 120, 211, 312, 410, 474, 616]
+    ],
+    "66": [
+      [816, 924, 976, 1072, 1200, 1336, 1472, 1552, 1728],
+      [336, 470, 544, 704, 892, 1112, 1320, 1472, 1784],
+      [0, 1, 2, 3, 5, 8, 11, 13, 16],
+      [0, 1, 2, 4, 6, 8, 10, 11, 13],
+      [0, 2, 3, 6, 10, 14, 17, 20, 24],
+      [0.25, 0.5547, 0.8164, 1.422, 2.703, 5, 9, 13, 25],
+      [0.4219, 0.4629, 0.4863, 0.5234, 0.5664, 0.6094, 0.6445, 0.668, 0.7109],
+      [0.07324, 0.09424, 0.1064, 0.1289, 0.1543, 0.1846, 0.2158, 0.2373, 0.2793],
+      [0, 29.38, 59.75, 141, 276, 450, 624, 728, 984],
+      [86, 114, 131, 157, 188, 220, 254, 280, 328],
+      [0, 0, 0, 1, 2, 4, 6, 7, 11],
+      [161, 296, 372, 548, 784, 1064, 1368, 1552, 2032],
+      [370, 556, 664, 844, 1080, 1360, 1632, 1800, 2192]
+    ],
+    "67": [
+      [760, 864, 920, 1012, 1112, 1208, 1304, 1368, 1496],
+      [250, 336, 396, 496, 640, 816, 1008, 1128, 1400],
+      [0, 0, 1, 2, 3, 5, 6, 8, 10],
+      [0, 1, 2, 3, 5, 7, 9, 10, 12],
+      [2, 4, 6, 10, 16, 21, 25, 27, 32],
+      [0.5, 1, 1.25, 2.141, 3.875, 7.25, 13.5, 21, 29],
+      [0.4219, 0.4746, 0.5039, 0.5508, 0.6055, 0.6563, 0.6992, 0.7266, 0.7695],
+      [0, 0, 0, 0, 0, 0, 0.03394, 0.05249, 0.07764],
+      [0, 11.63, 28.38, 63.75, 127.5, 220, 324, 398, 556],
+      [51, 77, 90, 116, 147, 183, 223, 252, 312],
+      [0, 0, 0, 0, 1, 3, 4, 6, 9],
+      [13.88, 60.25, 98.5, 183, 310, 482, 676, 832, 1200],
+      [27.13, 50.25, 64.5, 95.5, 138, 197, 264, 308, 400]
+    ],
+    "69": [
+      [768, 860, 908, 992, 1096, 1200, 1288, 1352, 1488],
+      [247, 334, 394, 510, 656, 844, 1024, 1160, 1440],
+      [0, 0, 1, 2, 4, 5, 8, 9, 12],
+      [0, 1, 2, 3, 5, 7, 9, 10, 12],
+      [1, 3, 5, 8, 12, 16, 20, 22, 28],
+      [0.4277, 0.7773, 1.094, 1.797, 3.219, 6, 10, 16, 26],
+      [0.4883, 0.5391, 0.5664, 0.6055, 0.6445, 0.6836, 0.7188, 0.7383, 0.7734],
+      [0.1069, 0.1396, 0.1602, 0.1953, 0.2393, 0.2871, 0.3359, 0.3672, 0.4316],
+      [0, 9.813, 23.88, 58.5, 122.5, 214, 324, 412, 568],
+      [49, 72, 84, 106, 134, 167, 204, 228, 278],
+      [0, 0, 0, 1, 2, 4, 6, 7, 11],
+      [19.88, 53.25, 79, 139, 230, 354, 520, 656, 952],
+      [0, 0, 0, 14.06, 66, 218, 340, 414, 552]
+    ],
+    "72": [
+      [772, 876, 932, 1024, 1136, 1256, 1368, 1448, 1584],
+      [284, 400, 470, 600, 756, 928, 1104, 1208, 1472],
+      [0, 1, 2, 3, 5, 8, 10, 12, 15],
+      [0, 2, 3, 4, 6, 9, 11, 12, 14],
+      [1, 3, 4, 7, 12, 16, 20, 22, 27],
+      [0.332, 0.6641, 0.9063, 1.5, 2.703, 4.781, 8.5, 12.5, 26],
+      [0.4121, 0.4609, 0.4844, 0.5234, 0.5664, 0.6055, 0.6445, 0.6641, 0.7031],
+      [0.08398, 0.104, 0.1147, 0.1338, 0.1582, 0.1865, 0.2158, 0.2383, 0.2832],
+      [0, 11.13, 31.5, 78, 172, 306, 434, 516, 700],
+      [59, 84, 97, 119, 146, 175, 206, 225, 270],
+      [0, 0, 0, 1, 2, 4, 6, 8, 11],
+      [135, 274, 360, 520, 740, 984, 1248, 1408, 1784],
+      [62.75, 111.5, 145, 204, 282, 372, 470, 536, 664]
+    ],
+    "76": [
+      [776, 904, 956, 1064, 1184, 1304, 1424, 1496, 1640],
+      [326, 486, 564, 716, 900, 1096, 1304, 1440, 1688],
+      [0, 1, 1, 3, 5, 7, 10, 11, 14],
+      [0, 2, 2, 4, 6, 8, 10, 11, 13],
+      [1, 2, 4, 6, 10, 14, 18, 20, 24],
+      [0.2217, 0.5703, 0.832, 1.422, 2.563, 4.5, 8, 11.5, 23],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0.07129, 0.1226, 0.25],
+      [1.781, 34.25, 61, 131, 252, 406, 568, 664, 852],
+      [75, 106, 123, 152, 185, 222, 258, 282, 336],
+      [0, 0, 1, 2, 3, 6, 9, 11, 15],
+      [120.5, 253, 342, 524, 772, 1064, 1376, 1576, 1984],
+      [103, 144, 168, 210, 270, 342, 416, 462, 552]
+    ],
+    "77": [
+      [760, 868, 912, 1000, 1104, 1200, 1296, 1360, 1496],
+      [384, 556, 636, 776, 944, 1128, 1304, 1424, 1672],
+      [0, 2, 2, 4, 6, 9, 11, 13, 16],
+      [1, 2, 3, 4, 6, 9, 11, 12, 14],
+      [1, 3, 4, 7, 11, 16, 19, 22, 26],
+      [0.375, 0.75, 1, 1.57, 2.797, 4.781, 8, 11.5, 24],
+      [0.4141, 0.4785, 0.5117, 0.5664, 0.6172, 0.668, 0.7148, 0.7422, 0.7813],
+      [0.04346, 0.07666, 0.0957, 0.127, 0.1641, 0.207, 0.25, 0.2793, 0.3359],
+      [3.109, 25.25, 44.5, 92, 171, 278, 392, 464, 640],
+      [49, 73, 86, 106, 130, 159, 188, 206, 251],
+      [0, 0, 0, 0, 1, 2, 4, 5, 9],
+      [43.75, 105, 146, 232, 344, 486, 632, 736, 960],
+      [75, 137, 169, 225, 298, 384, 474, 536, 652]
+    ],
+    "78": [
+      [752, 848, 896, 980, 1080, 1184, 1272, 1328, 1440],
+      [432, 588, 680, 820, 988, 1184, 1352, 1464, 1696],
+      [1, 2, 3, 4, 7, 9, 12, 14, 16],
+      [1, 2, 3, 4, 6, 8, 10, 12, 14],
+      [1, 3, 4, 7, 11, 15, 19, 21, 25],
+      [0.4609, 0.832, 1.109, 1.664, 2.75, 4.75, 8.25, 12, 24],
+      [0.4121, 0.4648, 0.4961, 0.543, 0.5898, 0.6328, 0.668, 0.6914, 0.7227],
+      [0, 0, 0, 0, 0, 0.007629, 0.02539, 0.03613, 0.0625],
+      [0, 6.031, 15.56, 37.75, 77, 139, 218, 272, 412],
+      [46, 66, 78, 99, 125, 155, 183, 204, 250],
+      [0, 0, 0, 0, 1, 3, 5, 7, 11],
+      [13.38, 59.25, 92, 162, 268, 396, 540, 648, 852],
+      [5.719, 29.13, 42.5, 71.5, 113.5, 164, 240, 294, 396]
+    ],
+    "79": [
+      [752, 856, 908, 996, 1112, 1240, 1368, 1464, 1648],
+      [140, 201, 234, 310, 424, 596, 800, 964, 1280],
+      [0, 0, 0, 1, 2, 4, 6, 7, 10],
+      [0, 1, 1, 3, 5, 7, 8, 10, 12],
+      [1, 4, 5, 9, 14, 20, 25, 27, 32],
+      [0.3984, 0.8164, 1.141, 2, 3.5, 7, 14, 22, 30],
+      [0.3594, 0.4297, 0.4609, 0.5117, 0.5625, 0.6094, 0.6484, 0.6719, 0.7148],
+      [0.08691, 0.127, 0.1475, 0.1846, 0.2246, 0.2695, 0.3164, 0.3496, 0.4121],
+      [4.594, 22.5, 35.5, 64, 111.5, 176, 249, 314, 486],
+      [39, 57, 67, 87, 111, 139, 171, 193, 239],
+      [0, 0, 0, 1, 2, 3, 5, 7, 10],
+      [33.25, 73.5, 109, 177, 282, 410, 580, 740, 1120],
+      [137, 221, 274, 394, 560, 772, 984, 1128, 1392]
+    ],
+    "80": [
+      [764, 856, 904, 988, 1096, 1200, 1304, 1368, 1504],
+      [340, 468, 536, 672, 836, 1020, 1208, 1320, 1544],
+      [0, 1, 2, 4, 6, 9, 12, 14, 17],
+      [0, 2, 3, 4, 6, 8, 10, 12, 14],
+      [1, 3, 4, 7, 11, 16, 19, 22, 26],
+      [0.3984, 0.75, 1, 1.664, 2.844, 5, 9, 13.5, 28],
+      [0.5234, 0.5703, 0.5938, 0.6289, 0.6641, 0.6992, 0.7305, 0.75, 0.7813],
+      [0.1318, 0.1621, 0.1768, 0.2012, 0.2305, 0.2617, 0.291, 0.3086, 0.3438],
+      [0, 14.44, 30.75, 68, 130, 227, 338, 410, 564],
+      [55, 76, 88, 108, 132, 158, 186, 204, 243],
+      [0, 0, 0, 1, 2, 3, 5, 7, 11],
+      [69, 147, 196, 290, 422, 576, 748, 864, 1120],
+      [99, 137, 158, 200, 254, 324, 410, 468, 596]
+    ],
+    "81": [
+      [796, 896, 944, 1032, 1144, 1248, 1360, 1432, 1576],
+      [390, 556, 648, 812, 996, 1200, 1424, 1576, 1864],
+      [0, 1, 2, 3, 5, 8, 10, 12, 15],
+      [0, 1, 2, 4, 6, 8, 9, 11, 13],
+      [1, 2, 4, 7, 11, 16, 20, 22, 26],
+      [0.332, 0.6992, 1, 1.664, 3, 5.656, 10.5, 16, 27],
+      [0.3652, 0.4082, 0.4316, 0.4727, 0.5195, 0.5664, 0.6094, 0.6367, 0.6875],
+      [0.1582, 0.2021, 0.2227, 0.2559, 0.2949, 0.3379, 0.3809, 0.4082, 0.4609],
+      [0, 16.88, 37, 93, 205, 362, 516, 624, 852],
+      [68, 97, 112, 138, 169, 201, 234, 253, 298],
+      [0, 0, 0, 1, 2, 3, 5, 6, 10],
+      [117.5, 240, 312, 444, 628, 860, 1096, 1240, 1528],
+      [43, 83, 103.5, 145, 201, 268, 342, 390, 490]
+    ],
+    "84": [
+      [792, 900, 948, 1040, 1144, 1248, 1360, 1424, 1592],
+      [326, 442, 516, 648, 812, 1000, 1184, 1320, 1560],
+      [0, 0, 1, 2, 3, 5, 7, 8, 11],
+      [0, 1, 2, 3, 5, 7, 9, 10, 13],
+      [1, 3, 4, 7, 12, 16, 21, 22, 27],
+      [0.1992, 0.5977, 0.875, 1.555, 3, 5.75, 10.63, 16, 25],
+      [0.3301, 0.3887, 0.4199, 0.4629, 0.5078, 0.5508, 0.5898, 0.6094, 0.6523],
+      [0.05664, 0.07813, 0.09082, 0.1133, 0.1377, 0.1641, 0.1934, 0.2109, 0.2578],
+      [0, 34.75, 55.75, 113.5, 231, 392, 548, 640, 824],
+      [83, 112, 128, 156, 188, 224, 262, 284, 330],
+      [0, 0, 0, 1, 2, 4, 7, 9, 12],
+      [103, 219, 318, 516, 764, 1072, 1376, 1592, 2048],
+      [0, 12.81, 39.75, 96, 162, 237, 322, 374, 482]
+    ],
+    "85": [
+      [796, 884, 928, 1012, 1104, 1192, 1288, 1360, 1528],
+      [390, 524, 596, 748, 940, 1144, 1360, 1496, 1896],
+      [0, 1, 1, 2, 4, 6, 9, 10, 13],
+      [0, 1, 1, 3, 4, 6, 8, 9, 12],
+      [1, 3, 5, 8, 13, 17, 21, 24, 28],
+      [0.332, 0.8555, 1.195, 2, 3.828, 7, 14, 20, 28],
+      [0.4551, 0.5117, 0.5352, 0.582, 0.6328, 0.6875, 0.7266, 0.75, 0.7852],
+      [0.0498, 0.0918, 0.1108, 0.1455, 0.1904, 0.2383, 0.2891, 0.3281, 0.416],
+      [0, 13.88, 28.25, 57.75, 120, 217, 326, 414, 592],
+      [65, 100, 112, 138, 169, 208, 247, 276, 334],
+      [0, 0, 0, 0, 1, 3, 5, 6, 10],
+      [8.563, 67.5, 118.5, 258, 506, 832, 1192, 1440, 1856],
+      [0, 0, 0, 1.648, 35.75, 111.5, 182, 238, 386]
+    ],
+    "86": [
+      [776, 860, 908, 992, 1088, 1184, 1280, 1344, 1464],
+      [386, 516, 592, 724, 892, 1096, 1312, 1456, 1736],
+      [0, 1, 2, 3, 6, 8, 11, 13, 16],
+      [0, 1, 2, 4, 6, 8, 10, 11, 13],
+      [2, 4, 5, 8, 13, 18, 21, 24, 29],
+      [0.4434, 0.8555, 1.141, 1.883, 3.281, 6, 11.5, 18, 30],
+      [0.5117, 0.5586, 0.5859, 0.6328, 0.6797, 0.7227, 0.7578, 0.7813, 0.8164],
+      [0.05859, 0.1074, 0.1318, 0.1729, 0.2217, 0.2754, 0.332, 0.3711, 0.4453],
+      [0, 16, 38.75, 83.5, 178, 300, 416, 508, 672],
+      [53, 79, 89, 111, 138, 168, 201, 226, 266],
+      [0, 0, 0, 0, 1, 2, 4, 5, 8],
+      [18.88, 80, 118.5, 206, 316, 462, 608, 708, 1032],
+      [41.5, 70, 85.5, 117.5, 161, 228, 312, 368, 474]
+    ],
+    "87": [
+      [712, 812, 856, 932, 1024, 1128, 1216, 1272, 1416],
+      [142, 197, 232, 298, 412, 596, 828, 996, 1320],
+      [0, 0, 0, 1, 2, 3, 5, 6, 9],
+      [0, 1, 1, 3, 5, 7, 9, 10, 12],
+      [1, 3, 5, 9, 14, 19, 23, 26, 31],
+      [0.2988, 0.75, 1, 1.797, 3.5, 7, 14, 21, 27],
+      [0.5234, 0.5781, 0.6016, 0.6367, 0.6758, 0.707, 0.7383, 0.7578, 0.7852],
+      [0.103, 0.1387, 0.1592, 0.1973, 0.2412, 0.2871, 0.3359, 0.3711, 0.4453],
+      [0, 0, 5, 19, 43, 79, 127, 160, 234],
+      [34, 53, 62, 82, 106, 133, 164, 185, 225],
+      [0, 0, 0, 1, 2, 4, 7, 8, 12],
+      [0.4531, 22.25, 47.25, 99, 185, 310, 460, 568, 812],
+      [118.5, 202, 268, 440, 728, 1080, 1440, 1656, 2112]
+    ],
+    "88": [
+      [760, 868, 916, 1016, 1120, 1232, 1328, 1408, 1552],
+      [332, 486, 556, 676, 852, 1088, 1336, 1464, 1768],
+      [1, 2, 2, 4, 6, 9, 12, 14, 18],
+      [0, 1, 2, 4, 6, 8, 10, 11, 14],
+      [1, 4, 5, 9, 13, 18, 21, 24, 28],
+      [0.4434, 0.8867, 1.219, 2, 3.5, 6.25, 10.63, 15.5, 29],
+      [0.2559, 0.293, 0.3125, 0.3496, 0.3887, 0.4277, 0.459, 0.4824, 0.5195],
+      [0.1187, 0.1426, 0.1572, 0.1826, 0.2139, 0.2461, 0.2793, 0.2988, 0.3496],
+      [0, 14.75, 30.38, 73, 162, 288, 422, 504, 676],
+      [53, 75, 86, 109, 136, 165, 196, 220, 258],
+      [0, 0, 0, 0, 1, 3, 4, 6, 9],
+      [41.75, 111.5, 161, 254, 392, 544, 696, 792, 960],
+      [0.8359, 44.5, 69, 112, 171, 245, 330, 376, 470]
+    ]
+  }
+}

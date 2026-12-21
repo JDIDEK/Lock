@@ -1,18 +1,17 @@
 // Distributions de référence des repères (docs/07 §3) : par héros, quantiles de
 // chaque statistique sur des matchs isolés, pour un mois et un palier de badge
 // moyen. Une entrée de cache par (mois, palier), réduite aux statistiques gardées.
-import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { apiGet, type Fetch } from '../api/client';
+import { cacheKey } from '../api/scope';
 import type { Db } from '../db/client';
 import { refCache } from '../db/schema';
 import { REFERENCE_MATCH_MODE } from '../ingest/normalize';
-import { monthBounds, monthOf } from '../meta/reference';
+import { type CachedRef, monthBounds, readRefs, withRetry } from '../meta/reference';
 import { METRICS, type Metric } from './metrics';
 import { LEVELS } from './stats';
 
 const ROUTE = '/v1/analytics/player-stats/metrics';
-const DAY_MS = 86_400_000;
 
 const values = z.object(
   Object.fromEntries(LEVELS.map((l) => [`percentile${l}`, z.number().nullable()])) as Record<
@@ -44,38 +43,59 @@ function compact(body: unknown): Distributions {
   return out;
 }
 
-/** Charge (cache ou API) les distributions d'un mois et d'un palier. */
+const paramsOf = (month: string, tier: number) => cacheKey({ month, tier });
+
+/** Une tranche : mois et palier de badge moyen. */
+export interface Slice {
+  month: string;
+  tier: number;
+}
+
+/** Toutes les tranches déjà en cache, lues en une requête ; à passer à `loadDistributions`. */
+export async function cachedDistributions(
+  db: Db,
+  slices: readonly Slice[],
+): Promise<(s: Slice) => CachedRef | undefined> {
+  const rows = await readRefs(
+    db,
+    ROUTE,
+    slices.map((s) => paramsOf(s.month, s.tier)),
+  );
+  return (s) => rows.get(paramsOf(s.month, s.tier));
+}
+
+/** Télécharge les distributions d'un mois et d'un palier ; hors ligne, l'ancien `cached` sert. */
 export async function loadDistributions(
   db: Db,
-  month: string,
-  tier: number,
-  options: { now: number; fetch?: Fetch },
+  { month, tier }: Slice,
+  cached: CachedRef | undefined,
+  options: { now: number; fetch?: Fetch; sleep?: (ms: number) => Promise<void> },
 ): Promise<Distributions> {
-  const params = JSON.stringify({ month, tier });
-  const cached = await db
-    .select()
-    .from(refCache)
-    .where(and(eq(refCache.route, ROUTE), eq(refCache.params, params)))
-    .get();
-  const currentMonth = monthOf(options.now / 1000);
-  // Un mois terminé ne change plus ; le mois en cours est rafraîchi une fois par jour.
-  const fresh = cached && (month < currentMonth || options.now - cached.fetchedAt * 1000 < DAY_MS);
-  if (cached && fresh) return JSON.parse(cached.body) as Distributions;
+  const params = paramsOf(month, tier);
 
   const { start, end } = monthBounds(month);
-  const response = await apiGet(
-    ROUTE,
-    {
-      bucket: 'hero',
-      game_mode: 'normal',
-      match_mode: REFERENCE_MATCH_MODE,
-      min_average_badge: tier * 10 + 1,
-      max_average_badge: tier * 10 + 6,
-      min_unix_timestamp: start,
-      max_unix_timestamp: end,
-    },
-    options.fetch ? { fetch: options.fetch } : {},
-  );
+  const response = await withRetry(
+    () =>
+      apiGet(
+        ROUTE,
+        {
+          bucket: 'hero',
+          game_mode: 'normal',
+          match_mode: REFERENCE_MATCH_MODE,
+          min_average_badge: tier * 10 + 1,
+          max_average_badge: tier * 10 + 6,
+          min_unix_timestamp: start,
+          max_unix_timestamp: end,
+        },
+        options.fetch ? { fetch: options.fetch } : {},
+      ),
+    options.sleep,
+  ).catch((error: unknown) => {
+    // Hors ligne : la référence d'hier vaut mieux qu'une vue vide.
+    if (cached) return null;
+    throw error;
+  });
+  if (!response) return JSON.parse(cached?.body ?? '{}') as Distributions;
   const dist = compact(response.body);
   const row = {
     route: ROUTE,

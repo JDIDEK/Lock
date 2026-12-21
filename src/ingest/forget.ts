@@ -3,6 +3,7 @@
 // qu'aucune écriture tardive ne recrée des lignes du profil supprimé.
 import { sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
+import { DEMO_ACCOUNT_ID } from '../demo/account';
 
 /**
  * Efface tout ce qui appartient au compte, en un seul lot atomique.
@@ -22,9 +23,13 @@ export async function forgetAccount(db: Db, accountId: number): Promise<void> {
     db.run(sql`DELETE FROM ingest_job WHERE account_id = ${accountId}`),
     db.run(sql`DELETE FROM ingest_reject WHERE account_id = ${accountId}`),
     db.run(sql`UPDATE match_player SET account_id = NULL WHERE account_id = ${accountId}`),
-    // my_match et saved_query suivent par cascade.
+    // my_match, saved_query et coach_goal suivent par cascade.
     db.run(sql`DELETE FROM account WHERE account_id = ${accountId}`),
     db.run(sql`DELETE FROM ref_cache WHERE route LIKE '/v1/players%'`),
+    // Références fictives de la démo : inutiles dès qu'on la quitte.
+    ...(accountId === DEMO_ACCOUNT_ID
+      ? [db.run(sql`DELETE FROM ref_cache WHERE json_extract(params, '$.demo') = 1`)]
+      : []),
   ]);
 }
 

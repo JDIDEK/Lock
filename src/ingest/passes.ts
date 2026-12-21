@@ -13,6 +13,7 @@ import {
 } from '../api/schemas';
 import type { Db } from '../db/client';
 import { ingestReject, type JOB_KINDS } from '../db/schema';
+import { toTimeline } from '../timeline/timeline';
 import {
   fromBulkPlayers,
   fromBulkSelf,
@@ -229,7 +230,13 @@ export async function runDetailPass(ctx: PassContext, matchId: number): Promise<
     ];
   } else {
     try {
-      await storeDetail(ctx.db, ctx.accountId, matchId, fromDetail(parsed.data, ctx.accountId));
+      await storeDetail(
+        ctx.db,
+        ctx.accountId,
+        matchId,
+        fromDetail(parsed.data, ctx.accountId),
+        toTimeline(response.body),
+      );
       stored = 1;
     } catch (error) {
       if (!(error instanceof NormalizeError)) throw error;

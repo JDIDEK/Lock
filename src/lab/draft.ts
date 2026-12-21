@@ -1,6 +1,6 @@
 // Brouillon du constructeur du Lab : ce que l'éditeur sait modifier (conditions
 // en ET, chacune inversable). Une requête plus riche (groupes OU, plusieurs
-// héros, dates), venue d'un fichier, reste exécutable telle quelle (`fixed`).
+// héros), venue d'un fichier, reste exécutable telle quelle (`fixed`).
 import {
   type Condition,
   forAccount,
@@ -13,12 +13,13 @@ import {
   toPortable,
 } from './spec';
 
-export type DraftKind = 'hero' | 'enemy' | 'ally' | 'result' | 'number';
+export type DraftKind = 'hero' | 'enemy' | 'ally' | 'item' | 'result' | 'number';
 export interface DraftCondition {
   id: number;
   kind: DraftKind;
   negate: boolean;
   hero: number | null;
+  item: number | null;
   result: 'win' | 'loss';
   field: NumberField;
   op: 'gt' | 'lt' | 'eq' | 'ne' | 'between';
@@ -28,6 +29,9 @@ export interface DraftCondition {
 export interface Draft {
   mode: 'normal' | 'all';
   lastN: string;
+  /** Secondes Unix, bornes incluses. */
+  from: number | null;
+  to: number | null;
   conditions: DraftCondition[];
   groupBy: (GroupBy | '')[];
   /** Requête que l'éditeur ne sait pas représenter, exécutée telle quelle. */
@@ -39,6 +43,8 @@ let nextId = 1;
 export const emptyDraft = (): Draft => ({
   mode: 'normal',
   lastN: '',
+  from: null,
+  to: null,
   conditions: [],
   groupBy: ['hero', ''],
   fixed: null,
@@ -49,6 +55,7 @@ export const newCondition = (kind: DraftKind): DraftCondition => ({
   kind,
   negate: false,
   hero: null,
+  item: null,
   result: 'win',
   field: 'duration_min',
   op: 'gt',
@@ -65,6 +72,8 @@ function toCondition(c: DraftCondition): Condition | null {
     case 'enemy':
     case 'ally':
       return c.hero === null ? null : { kind: c.kind, op: 'in', heroes: [c.hero] };
+    case 'item':
+      return c.item === null ? null : { kind: 'item', op: 'in', items: [c.item] };
     case 'result':
       return { kind: 'result', value: c.result };
     case 'number': {
@@ -96,8 +105,8 @@ export function toSpec(draft: Draft, accountId: number): QuerySpec | null {
     population: {
       accountId,
       mode: draft.mode,
-      from: null,
-      to: null,
+      from: draft.from,
+      to: draft.to,
       lastN: Number.isFinite(lastN) && lastN > 0 ? lastN : null,
     },
     where: { kind: 'group', op: 'and', children },
@@ -108,7 +117,7 @@ export function toSpec(draft: Draft, accountId: number): QuerySpec | null {
 
 /** Condition de l'éditeur équivalente, ou `null` si elle n'en a pas. */
 function fromCondition(c: Condition, negate: boolean): DraftCondition | null {
-  const base = newCondition(c.kind === 'number' ? 'number' : c.kind);
+  const base = newCondition(c.kind);
   switch (c.kind) {
     case 'hero':
     case 'enemy':
@@ -117,6 +126,11 @@ function fromCondition(c: Condition, negate: boolean): DraftCondition | null {
       if (c.heroes.length !== 1 || hero === undefined) return null;
       // « aucun de {h} » = NON « h présent ».
       return { ...base, hero, negate: negate !== (c.op === 'not_in') };
+    }
+    case 'item': {
+      const [item] = c.items;
+      if (c.items.length !== 1 || item === undefined) return null;
+      return { ...base, item, negate: negate !== (c.op === 'not_in') };
     }
     case 'result':
       return { ...base, result: c.value, negate };
@@ -138,7 +152,6 @@ export function fromSpec(spec: PortableSpec | QuerySpec): Draft {
     'accountId' in spec.population ? toPortable(spec as QuerySpec) : (spec as PortableSpec);
   const fixed: Draft = { ...emptyDraft(), fixed: portable };
   const { population: pop, where } = portable;
-  if (pop.from !== null || pop.to !== null) return fixed;
   if (where.kind !== 'group' || where.op !== 'and' || where.not) return fixed;
   const conditions: DraftCondition[] = [];
   for (const child of where.children) {
@@ -154,8 +167,25 @@ export function fromSpec(spec: PortableSpec | QuerySpec): Draft {
   return {
     mode: pop.mode,
     lastN: pop.lastN === null ? '' : String(pop.lastN),
+    from: pop.from,
+    to: pop.to,
     conditions,
     groupBy: [portable.groupBy[0] ?? '', portable.groupBy[1] ?? ''],
     fixed: null,
   };
 }
+
+/** Une question ouverte dans le Lab : une requête, ou deux à comparer. */
+export interface LabWork {
+  a: Draft;
+  /** `null` : pas de comparaison. */
+  b: Draft | null;
+  /** Nom de chaque requête : enregistrer B ne remplace jamais A. */
+  names: { a: string; b: string };
+}
+
+export const workOf = (name: string, spec: PortableSpec | QuerySpec): LabWork => ({
+  a: fromSpec(spec),
+  b: null,
+  names: { a: name, b: '' },
+});

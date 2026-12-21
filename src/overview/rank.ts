@@ -4,9 +4,11 @@
 import { and, desc, eq, gt, isNotNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { apiGet, type Fetch } from '../api/client';
+import { cacheKey } from '../api/scope';
 import type { Db } from '../db/client';
 import { myMatch, refCache } from '../db/schema';
-import { toOrdinal } from '../meta/badges';
+import type { MatchRow } from '../matches/data';
+import { TOP_TIER, toOrdinal } from '../meta/badges';
 import { cachedAsset } from '../meta/heroes';
 
 const ROUTE = '/v1/players/rank';
@@ -56,7 +58,7 @@ async function fromApi(
   accountId: number,
   options: { now: number; fetch?: Fetch },
 ): Promise<Cached | null> {
-  const params = JSON.stringify({ account: accountId });
+  const params = cacheKey({ account: accountId });
   const cached = await db
     .select()
     .from(refCache)
@@ -137,28 +139,21 @@ export interface RankPoint {
   points?: number;
 }
 
-/** Rang affiché à chaque match classé, du plus ancien au plus récent. */
-export async function rankHistory(db: Db, accountId: number): Promise<RankPoint[]> {
-  const rows = await db
-    .select({
-      t: myMatch.startTime,
-      badge: myMatch.badge,
-      matchId: myMatch.matchId,
-      heroId: myMatch.heroId,
-      outcome: myMatch.outcome,
-      delta: myMatch.rankedDelta,
-    })
-    .from(myMatch)
-    .where(and(eq(myMatch.accountId, accountId), isNotNull(myMatch.badge), gt(myMatch.badge, 0)))
-    .orderBy(myMatch.startTime);
-  return rows.map((r) => ({
-    t: r.t,
-    badge: r.badge ?? 0,
-    matchId: r.matchId,
-    heroId: r.heroId,
-    outcome: r.outcome === 'win' || r.outcome === 'loss' ? r.outcome : 'other',
-    delta: r.delta,
-  }));
+/** Rang affiché à chaque match classé, du plus ancien au plus récent (`rows` : l'inverse). */
+export function rankHistory(rows: readonly MatchRow[]): RankPoint[] {
+  return rows
+    .filter((r) => (r.badge ?? 0) > 0)
+    .map(
+      (r): RankPoint => ({
+        t: r.startTime,
+        badge: r.badge ?? 0,
+        matchId: r.matchId,
+        heroId: r.heroId,
+        outcome: r.outcome === 'win' || r.outcome === 'loss' ? r.outcome : 'other',
+        delta: r.rankedDelta,
+      }),
+    )
+    .reverse();
 }
 
 /**
@@ -225,9 +220,6 @@ export async function loadRankedSeasons(
     options,
   );
 }
-
-/** Premier palier dont les sous-rangs ne suivent pas les points (Eternus, docs/12 §2). */
-export const TOP_TIER = 11;
 
 /** Points au début du sous-rang `sub` (1 à 6) du palier `tier` (1 à 11). */
 export function pointsAt(tier: number, sub: number, subRankXp: readonly number[]): number {

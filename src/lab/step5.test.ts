@@ -4,6 +4,7 @@ import { account, savedQuery } from '../db/schema';
 import { newcombe } from '../stats/core';
 import { compareCohorts } from './compare';
 import { csvText, labCsv } from './csv';
+import { fromSpec, toSpec } from './draft';
 import { LOCKIQ_MAX_BYTES, parseLockiq, serializeLockiq } from './lockiq';
 import { runQuery } from './run';
 import { cleanName, deleteSaved, freeName, listSaved, loadSaved, saveQuery } from './saved';
@@ -103,6 +104,34 @@ describe('fichier .lockiq (T07)', () => {
     return r.ok ? null : r.error;
   };
 
+  it('lit un fichier écrit par la v0.1.0, à l’octet près', () => {
+    const old = `{
+  "format": "lockiq",
+  "formatVersion": 1,
+  "kind": "query",
+  "name": "Pocket après 25 min",
+  "methodVersion": "m1",
+  "spec": {
+    "version": 1,
+    "population": { "mode": "normal", "from": null, "to": null, "lastN": 200 },
+    "where": {
+      "kind": "group",
+      "op": "and",
+      "children": [
+        { "kind": "hero", "op": "in", "heroes": [50] },
+        { "kind": "number", "field": "duration_min", "op": "gt", "value": 25 }
+      ]
+    },
+    "groupBy": ["enemy"]
+  }
+}
+`;
+    const parsed = parseLockiq(old);
+    if (!parsed.ok) throw new Error(parsed.error.code);
+    expect(parsed.name).toBe('Pocket après 25 min');
+    expect(toSpec(fromSpec(parsed.spec), ME)).toEqual(forAccount(parsed.spec, ME));
+  });
+
   it('refuse les champs inconnus, à tous les niveaux', () => {
     expect(errorOf({ ...valid(), extra: 1 })).toEqual({ code: 'invalid', path: 'extra' });
     const deep = valid();
@@ -121,7 +150,7 @@ describe('fichier .lockiq (T07)', () => {
     expect(errorOf([1, 2])).toEqual({ code: 'not_lockiq' });
     // Le Data Lab n'a pas changé depuis m1 : ces fichiers restent lisibles (docs/10).
     expect(errorOf({ ...valid(), methodVersion: 'm1' })).toBeNull();
-    expect(errorOf({ ...valid(), methodVersion: 'm3' })).toEqual({
+    expect(errorOf({ ...valid(), methodVersion: 'm4' })).toEqual({
       code: 'unsupported',
       field: 'methodVersion',
     });
@@ -159,7 +188,7 @@ describe('export CSV', () => {
     });
     expect(text.startsWith('﻿# query: =Taux de victoire\r\n')).toBe(true);
     expect(text).toContain('# retained: 6\r\n');
-    expect(text).toContain('# method_version: m2');
+    expect(text).toContain('# method_version: m3');
     const lines = text.trim().split('\r\n');
     const header = lines.find((l) => l.startsWith('hero,'));
     expect(header).toBe(

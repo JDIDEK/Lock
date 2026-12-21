@@ -232,8 +232,14 @@ describe('loadHeroes', () => {
     };
     const heroes = await loadHeroes(db, { now: NOW, fetch: online });
     expect([...heroes.values()]).toEqual([
-      { id: 1, name: 'Infernus', icon: 'https://a.test/i.webp', card: 'https://a.test/c.webp' },
-      { id: 2, name: 'Sans image', icon: null, card: null },
+      {
+        id: 1,
+        name: 'Infernus',
+        icon: 'https://a.test/i.webp',
+        card: 'https://a.test/c.webp',
+        background: null,
+      },
+      { id: 2, name: 'Sans image', icon: null, card: null, background: null },
     ]);
     const offline = async (): Promise<Response> => {
       throw new TypeError('hors ligne');

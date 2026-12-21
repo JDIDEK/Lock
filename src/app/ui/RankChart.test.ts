@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { monotonePath } from './RankChart';
+import { monotonePath, visiblePoints } from './RankChart';
 
 const numbers = (d: string) => (d.match(/-?\d+(?:\.\d+)?(?:e-?\d+)?/g) ?? []).map(Number);
 
@@ -25,5 +25,18 @@ describe('tracé monotone', () => {
   it('cas limites', () => {
     expect(monotonePath([], [])).toBe('');
     expect(monotonePath([3], [4])).toBe('M3,4');
+  });
+});
+
+describe('points tracés', () => {
+  it('garde tout tant que chaque point a sa place, puis les extrêmes de chaque colonne', () => {
+    expect(visiblePoints([1, 2, 3], 100)).toEqual([0, 1, 2]);
+    const ys = Array.from({ length: 10_000 }, (_, i) => Math.sin(i / 300) * 100);
+    ys[4321] = 900;
+    ys[7654] = -900;
+    const kept = visiblePoints(ys, 600);
+    expect(kept.length).toBeLessThanOrEqual(602);
+    expect(kept).toEqual([...kept].sort((a, b) => a - b));
+    expect(kept).toEqual(expect.arrayContaining([0, 4321, 7654, 9999]));
   });
 });

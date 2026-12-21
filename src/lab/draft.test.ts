@@ -46,6 +46,21 @@ describe('brouillon du constructeur', () => {
     expect(await runQuery(db, back)).toEqual(await runQuery(db, notIn));
   });
 
+  it('garde les dates et les objets', () => {
+    const base = spec({
+      where: {
+        kind: 'group',
+        op: 'and',
+        children: [{ kind: 'item', op: 'not_in', items: [42] }],
+      },
+    });
+    const dated = { ...base, population: { ...base.population, from: 0, to: 90_000 } };
+    const draft = fromSpec(dated);
+    expect(draft).toMatchObject({ fixed: null, from: 0, to: 90_000 });
+    expect(draft.conditions[0]).toMatchObject({ kind: 'item', item: 42, negate: true });
+    expect(toSpec(draft, ME)?.population).toEqual(dated.population);
+  });
+
   it('une requête plus riche reste exécutable telle quelle', () => {
     const or: Node = {
       kind: 'group',
@@ -59,7 +74,5 @@ describe('brouillon du constructeur', () => {
     const draft = fromSpec(rich);
     expect(draft.fixed).not.toBeNull();
     expect(toSpec(draft, ME)).toEqual(rich);
-    const dated = { ...spec(), population: { ...spec().population, from: 0 } };
-    expect(fromSpec(dated).fixed).not.toBeNull();
   });
 });

@@ -6,6 +6,9 @@ export const toOrdinal = (badge: number): number => Math.floor(badge / 10) * 6 +
 export const fromOrdinal = (ordinal: number): number =>
   Math.floor(ordinal / 6) * 10 + (ordinal % 6) + 1;
 
+/** Plus haut palier, Eternus : ses sous-rangs ne suivent pas les points (docs/12 §2). */
+export const TOP_TIER = 11;
+
 /** Plus haut rang ordinal (Eternus 6). */
 export const MAX_ORDINAL = toOrdinal(116);
 

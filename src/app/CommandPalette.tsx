@@ -1,19 +1,16 @@
 // Palette de commandes Ctrl+K (cahier §3.1, §3.4) : navigation instantanée vers
 // une vue, un héros (Dossier Héros), une requête sauvegardée, un match par ID ou une action.
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
-import type { Locale } from '../i18n';
-import type { Dictionary } from '../i18n/fr';
+import { workOf } from '../lab/draft';
 import { listSaved, type SavedEntry } from '../lab/saved';
-import type { QuerySpec } from '../lab/spec';
-import type { MatchRow } from '../matches/data';
 import type { Hero } from '../meta/heroes';
-import { PRIMARY_VIEWS, type View } from './navigation';
+import { useApp } from './AppContext';
+import { PRIMARY_VIEWS, shortcutOf } from './navigation';
+import { type AccountActions, VIEW_ICON } from './Sidebar';
 import { HeroPortrait } from './ui/HeroPortrait';
 import { Icon, type IconName } from './ui/Icon';
-import { Kbd } from './ui/Panel';
-import { useAssets } from './useAssets';
-import { appDb, type ImportState } from './useImport';
-import { useMatches } from './useMatches';
+import { Kbd } from './ui/Kbd';
+import { appDb } from './useImport';
 
 interface CommandItem {
   id: string;
@@ -26,78 +23,47 @@ interface CommandItem {
   run: () => void;
 }
 
-const VIEW_ICON: Record<View, IconName> = {
-  overview: 'overview',
-  benchmarks: 'benchmarks',
-  meta: 'meta',
-  lab: 'lab',
-  matches: 'matches',
-  hero: 'hero',
-  settings: 'settings',
-};
-
 export function CommandPalette({
-  open,
+  open: shown,
   onClose,
-  t,
-  importState,
-  locale,
-  onSelectView,
-  onOpenHero,
-  onOpenMatch,
-  onOpenSavedQuery,
-  onSync,
+  actions,
   onToggleLocale,
-  onSwitchAccount,
-  onAddAccount,
 }: {
   open: boolean;
   onClose: () => void;
-  t: Dictionary;
-  importState: ImportState;
-  locale: Locale;
-  onSelectView: (v: View) => void;
-  onOpenHero: (heroId: number) => void;
-  onOpenMatch: (matchId: number) => void;
-  onOpenSavedQuery: (name: string, spec: QuerySpec) => void;
-  onSync: () => void;
+  actions: AccountActions;
   onToggleLocale: () => void;
-  onSwitchAccount: (accountId: number) => void;
-  onAddAccount: () => void;
 }) {
+  const { t, locale, assets, account: ready, matches: resource, open } = useApp();
+  const matches = resource.status === 'ready' ? resource.value : null;
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const [savedQueries, setSavedQueries] = useState<SavedEntry[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const assets = useAssets();
-  const ready = importState.status === 'ready' ? importState : null;
-  const matches = useMatches(
-    ready?.accountId ?? 0,
-    ready ? `${ready.coverage.matches}|${ready.coverage.withPlayers}` : 'none',
-  );
-
   useEffect(() => {
-    if (!open) return;
+    if (!shown) return;
     setQuery('');
     setActive(0);
-    const frame = requestAnimationFrame(() => inputRef.current?.focus());
-    if (ready) {
-      void appDb()
-        .then((db) => listSaved(db, ready.accountId))
-        .then(setSavedQueries)
-        .catch(() => setSavedQueries([]));
-    } else {
-      setSavedQueries([]);
-    }
-    return () => cancelAnimationFrame(frame);
-  }, [open, ready]);
+    inputRef.current?.focus();
+  }, [shown]);
+
+  // À part : pendant un import le compte change sans cesse, la saisie doit rester.
+  const accountId = ready?.accountId ?? null;
+  useEffect(() => {
+    if (!shown) return;
+    if (accountId === null) return setSavedQueries([]);
+    appDb()
+      .then((db) => listSaved(db, accountId))
+      .then(setSavedQueries)
+      .catch(() => setSavedQueries([]));
+  }, [shown, accountId]);
 
   // Comptage des héros joués pour les trier par volume.
   const playedHeroes = useMemo(() => {
     const counts = new Map<number, number>();
-    for (const m of (matches ?? []) as MatchRow[]) {
+    for (const m of matches ?? []) {
       counts.set(m.heroId, (counts.get(m.heroId) ?? 0) + 1);
     }
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
@@ -108,15 +74,15 @@ export function CommandPalette({
     const q = query.trim().toLowerCase();
 
     // 1. Vues principales + Paramètres
-    for (const [i, v] of PRIMARY_VIEWS.entries()) {
+    for (const v of PRIMARY_VIEWS) {
       list.push({
         id: `view-${v}`,
         group: t.palette.groupViews,
         label: t.nav[v],
         detail: t.views[v],
-        shortcut: `Ctrl ${i + 1}`,
+        shortcut: `Ctrl ${shortcutOf(v)}`,
         icon: VIEW_ICON[v],
-        run: () => onSelectView(v),
+        run: () => open.view(v),
       });
     }
     list.push({
@@ -125,7 +91,7 @@ export function CommandPalette({
       label: t.nav.settings,
       detail: t.views.settings,
       icon: 'settings',
-      run: () => onSelectView('settings'),
+      run: () => open.view('settings'),
     });
 
     // 2. Match par identifiant exact ou préfixe numérique
@@ -138,7 +104,7 @@ export function CommandPalette({
           label: `${hero?.name ?? t.meta.unknownHero(String(m.heroId))} · #${m.matchId}`,
           detail: `${t.matches.outcome[m.outcome]} · ${m.kills}/${m.deaths}/${m.assists}`,
           hero,
-          run: () => onOpenMatch(m.matchId),
+          run: () => open.match(m.matchId),
         });
       }
     }
@@ -154,7 +120,7 @@ export function CommandPalette({
           label: name,
           detail: t.overview.matchCount(String(count)),
           hero,
-          run: () => onOpenHero(heroId),
+          run: () => open.hero(heroId),
         });
       }
     }
@@ -169,11 +135,7 @@ export function CommandPalette({
           group: t.palette.groupSaved,
           label: entry.name,
           icon: 'lab',
-          run: () =>
-            onOpenSavedQuery(entry.name, {
-              ...spec,
-              population: { ...spec.population, accountId: ready.accountId },
-            }),
+          run: () => open.lab(workOf(entry.name, spec)),
         });
       }
     }
@@ -188,7 +150,7 @@ export function CommandPalette({
           label: acc.personaName ?? String(acc.accountId),
           detail: String(acc.accountId),
           icon: 'users',
-          run: () => onSwitchAccount(acc.accountId),
+          run: () => actions.select(acc.accountId),
         });
       }
       if (!ready.isDemo) {
@@ -198,7 +160,7 @@ export function CommandPalette({
           label: t.import.refresh,
           shortcut: 'Ctrl R',
           icon: 'sync',
-          run: onSync,
+          run: actions.sync,
         });
       }
       list.push({
@@ -206,7 +168,7 @@ export function CommandPalette({
         group: t.palette.groupActions,
         label: t.profiles.addAccount,
         icon: 'plus',
-        run: onAddAccount,
+        run: actions.add,
       });
     }
 
@@ -218,7 +180,7 @@ export function CommandPalette({
       run: onToggleLocale,
     });
 
-    if (!q) return list.slice(0, 18);
+    if (!q) return list.slice(0, 20);
     return list
       .filter(
         (item) =>
@@ -236,14 +198,9 @@ export function CommandPalette({
     assets.heroes,
     savedQueries,
     locale,
-    onSelectView,
-    onOpenHero,
-    onOpenMatch,
-    onOpenSavedQuery,
-    onSync,
+    open,
+    actions,
     onToggleLocale,
-    onSwitchAccount,
-    onAddAccount,
   ]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: réinitialise la ligne active à chaque frappe.
@@ -256,7 +213,7 @@ export function CommandPalette({
     el?.scrollIntoView({ block: 'nearest' });
   }, [active]);
 
-  if (!open) return null;
+  if (!shown) return null;
 
   const exec = (item: CommandItem) => {
     onClose();
@@ -320,9 +277,7 @@ export function CommandPalette({
               const isAct = i === active;
               return (
                 <div key={item.id}>
-                  {showGroup && (
-                    <p className="field-label px-4 pt-2 pb-1 text-[10px]">{item.group}</p>
-                  )}
+                  {showGroup && <p className="field-label px-4 pt-2 pb-1">{item.group}</p>}
                   <button
                     type="button"
                     data-idx={i}

@@ -2,7 +2,15 @@
 // est exploitable, ce qui manque et pourquoi. Affichée en permanence.
 import { count, eq, sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
-import { account, ingestJob, ingestReject, match, myFinalStats, myMatch } from '../db/schema';
+import {
+  account,
+  ingestJob,
+  ingestReject,
+  match,
+  matchTimeline,
+  myFinalStats,
+  myMatch,
+} from '../db/schema';
 
 export interface Coverage {
   matches: number;
@@ -14,6 +22,8 @@ export interface Coverage {
   withBans: number;
   withItems: number;
   withDetail: number;
+  /** Déroulés connus : complétés après coup pour les matchs déjà détaillés (docs/13 §4). */
+  withTimeline: number;
   rejected: number;
   jobs: { pending: number; running: number; failed: number; done: number };
   firstMatchAt: number | null;
@@ -38,6 +48,8 @@ export async function getCoverage(db: Db, accountId: number): Promise<Coverage> 
         where ${myFinalStats.accountId} = ${myMatch.accountId}
           and ${myFinalStats.matchId} = ${myMatch.matchId}))`,
       withDetail: sql<number>`sum(${match.hasDetail})`,
+      withTimeline: sql<number>`sum(exists (select 1 from ${matchTimeline}
+        where ${matchTimeline.matchId} = ${myMatch.matchId}))`,
       firstAt: sql<number | null>`min(${myMatch.startTime})`,
       lastAt: sql<number | null>`max(${myMatch.startTime})`,
       lastMissingAt: sql<
@@ -73,6 +85,7 @@ export async function getCoverage(db: Db, accountId: number): Promise<Coverage> 
     withBans: n(counts?.withBans),
     withItems: n(counts?.withItems),
     withDetail: n(counts?.withDetail),
+    withTimeline: n(counts?.withTimeline),
     rejected: n(rejected?.n),
     jobs: {
       pending: byState.pending ?? 0,

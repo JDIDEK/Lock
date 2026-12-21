@@ -2,6 +2,8 @@
 // autorisant toutes les origines. Ce module ne fait ni reprise ni limitation de
 // débit : il classe les réponses, la file d'import décide quoi en faire.
 
+import { isDemoScope } from './scope';
+
 export const API_BASE = 'https://api.deadlock-api.com';
 
 export type ApiErrorKind =
@@ -11,6 +13,7 @@ export type ApiErrorKind =
   | 'server' // autres 5xx : reprise exponentielle
   | 'client' // 4xx : échec définitif
   | 'network' // pas de réponse
+  | 'offline' // mode démo : aucune requête n'est envoyée
   | 'invalid_body'; // réponse illisible
 
 export class ApiError extends Error {
@@ -68,6 +71,8 @@ export async function apiGet(
   params: Params = {},
   options: { signal?: AbortSignal; fetch?: Fetch } = {},
 ): Promise<ApiResponse> {
+  if (isDemoScope() && !options.fetch)
+    throw new ApiError('offline', null, null, 'aucune requête en mode démo');
   const doFetch = options.fetch ?? fetch;
   const url = buildUrl(path, params);
   let response: Response;

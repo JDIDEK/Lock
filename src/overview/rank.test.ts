@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createDb } from '../db/client';
 import { account, match, myMatch } from '../db/schema';
 import { createTestDriver } from '../db/test-driver';
+import { loadMyMatches } from '../matches/data';
 import {
   badgeAt,
   divisionProgress,
@@ -106,7 +107,7 @@ describe('rang réel', () => {
 
   it('historique : matchs classés seulement, dans l’ordre', async () => {
     const db = await seed();
-    const history = await rankHistory(db, 7);
+    const history = rankHistory(await loadMyMatches(db, 7));
     expect(history.map((p) => [p.t, p.badge, p.matchId])).toEqual([
       [100, 104, 1],
       [300, 106, 3],

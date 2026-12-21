@@ -1,6 +1,6 @@
 // Phrase en langage naturel d'une QuerySpec (cahier F13) : toujours visible,
 // générée depuis la spec elle-même, jamais saisie.
-import type { Condition, GroupBy, Node, NumberField, QuerySpec } from './spec';
+import type { Condition, GroupBy, Node, NumberField, PortableSpec } from './spec';
 
 export interface Phrases {
   intro: (scope: string) => string;
@@ -20,6 +20,8 @@ export interface Phrases {
   enemyNotIn: (heroes: string) => string;
   allyIn: (heroes: string) => string;
   allyNotIn: (heroes: string) => string;
+  itemIn: (items: string) => string;
+  itemNotIn: (items: string) => string;
   result: { win: string; loss: string };
   field: Record<NumberField, string>;
   op: { eq: string; ne: string; gt: string; lt: string };
@@ -33,6 +35,7 @@ export interface Phrases {
 export interface DescribeContext {
   p: Phrases;
   heroName: (id: number) => string;
+  itemName: (id: number) => string;
   date: (unixSeconds: number) => string;
   number: (v: number) => string;
 }
@@ -46,6 +49,10 @@ function describeCondition(c: Condition, ctx: DescribeContext): string {
       const names = p.heroList(c.heroes.map(ctx.heroName));
       const key = `${c.kind}${c.op === 'in' ? 'In' : 'NotIn'}` as const;
       return p[key](names);
+    }
+    case 'item': {
+      const names = p.heroList(c.items.map(ctx.itemName));
+      return c.op === 'in' ? p.itemIn(names) : p.itemNotIn(names);
     }
     case 'result':
       return p.result[c.value];
@@ -65,7 +72,7 @@ function describeNode(n: Node, ctx: DescribeContext, top: boolean): string {
   return n.not ? ctx.p.not(wrapped) : wrapped;
 }
 
-export function describeSpec(spec: QuerySpec, ctx: DescribeContext): string {
+export function describeSpec(spec: PortableSpec, ctx: DescribeContext): string {
   const { p } = ctx;
   const pop = spec.population;
   const scope = [

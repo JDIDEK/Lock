@@ -1,649 +1,369 @@
-import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { Dictionary } from '../i18n/fr';
+// Meta personnelle (docs/02) : contre qui et avec qui je gagne moins, ou plus, que
+// d'habitude. L'écart est mesuré à mon propre niveau ; seul un signal prend une couleur.
+import { useId, useMemo, useState } from 'react';
+import { REFERENCE_MAX_DAYS, referenceStart } from '../domain/period';
 import type { Relation } from '../meta/cells';
-import { type MetaFilter, type MetaResult, NO_FILTER } from '../meta/compute';
-import type { Hero } from '../meta/heroes';
+import type { MetaResult } from '../meta/compute';
 import { type MetaRow, type MetaSort, presentMeta, sortRows } from '../meta/present';
-import type { Drilldown } from './LabView';
-import { ChartTooltip } from './ui/ChartTooltip';
+import { useApp } from './AppContext';
+import { num, signed } from './format';
+import type { Place } from './navigation';
+import { DeltaRail } from './ui/DeltaRail';
 import { HeroCombobox } from './ui/HeroCombobox';
 import { HeroPortrait } from './ui/HeroPortrait';
 import { Icon } from './ui/Icon';
-import { KpiTile } from './ui/Panel';
+import { Method, PageHeader, Said } from './ui/Page';
+import { PeriodControl } from './ui/PeriodControl';
+import { TONE_TEXT, type Tone } from './ui/Rail';
 import { Segmented } from './ui/Segmented';
-import { NeutralBadge, SignalBadge } from './ui/SignalBadge';
-import { TablePanelSkeleton } from './ui/Skeleton';
-import { type Assets, useAssets } from './useAssets';
-import type { ImportState } from './useImport';
-import { type MetaPeriod, PERIODS, useMeta } from './useMeta';
-
-export interface MetaPreset {
-  hero?: number | null;
-  relation?: Relation;
-  seq: number;
-}
-
-type Props = {
-  t: Dictionary;
-  importState: ImportState;
-  onDrill: (d: Drilldown) => void;
-  onOpenHero?: (heroId: number) => void;
-  preset?: MetaPreset | null;
-};
+import { Notice, Pending } from './ui/States';
+import { Tabs } from './ui/Tabs';
+import { useMeta } from './useMeta';
 
 const RELATIONS: readonly Relation[] = ['enemy', 'ally'];
 const SORTS: readonly MetaSort[] = ['prudent', 'raw', 'matches'];
-const locale = () => document.documentElement.lang || undefined;
-const fmt = (v: number, digits = 0) =>
-  v.toLocaleString(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits });
-/** Entier signé avec le vrai signe moins ; arrondi d'abord, pour ne jamais afficher « −0 ». */
-const signed = (v: number) => {
-  const r = Math.round(v);
-  return `${r > 0 ? '+' : r < 0 ? '−' : ''}${fmt(Math.abs(r))}`;
-};
 
-interface Settings {
-  period: MetaPeriod;
-  filter: MetaFilter;
-  sort: MetaSort;
-}
-/** Gardés pendant la session : revenir des Matchs (Alt+←) retrouve la même vue. */
-let saved: Settings = { period: 90, filter: NO_FILTER, sort: 'prudent' };
-let savedRelation: Relation = 'enemy';
-
-export function MetaView({ t, importState, onDrill, onOpenHero, preset }: Props) {
-  const [relation, setRelationRaw] = useState<Relation>(savedRelation);
-  const [settings, setSettingsRaw] = useState<Settings>(saved);
-  const [options, setOptions] = useState<MetaResult['options'] | null>(null);
-  const assets = useAssets();
-  const baseId = useId();
-  // Version des données : ne change qu'à la fin d'un import, pas à chaque lot reçu.
-  const version = useRef('');
-  const setRelation = (r: Relation) => {
-    savedRelation = r;
-    setRelationRaw(r);
-  };
-  const setSettings = (s: Settings) => {
-    saved = s;
-    setSettingsRaw(s);
-  };
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: appliqué une fois par preset entrant.
-  useEffect(() => {
-    if (!preset) return;
-    if (preset.relation) setRelation(preset.relation);
-    if (preset.hero !== undefined) {
-      setSettings({ ...saved, filter: { ...saved.filter, hero: preset.hero } });
-    }
-  }, [preset?.seq]);
-
-  if (importState.status !== 'ready') {
-    return (
-      <section className="mt-12 border-t border-border pt-6" aria-label={t.empty.title}>
-        <h2 className="font-medium">{t.empty.title}</h2>
-        <p className="mt-1 text-muted">{t.empty.body}</p>
-      </section>
-    );
-  }
-
-  // Flèches gauche/droite entre les onglets (motif ARIA « tabs »).
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    e.preventDefault();
-    const next = relation === 'enemy' ? 'ally' : 'enemy';
-    setRelation(next);
-    document.getElementById(`${baseId}-tab-${next}`)?.focus();
-  };
-
-  const c = importState.coverage;
-  if (importState.activity === null || version.current === '')
-    version.current = `${c.matches}|${c.withPlayers}`;
-
-  return (
-    <div className="@container mt-5 space-y-4">
-      <FilterBar
-        t={t}
-        settings={settings}
-        onChange={setSettings}
-        options={options}
-        assets={assets}
-      />
-      <div
-        role="tablist"
-        aria-label={t.meta.tabsLabel}
-        className="inline-flex h-9 rounded-lg border border-border-strong p-0.5"
-      >
-        {RELATIONS.map((r) => (
-          <button
-            key={r}
-            id={`${baseId}-tab-${r}`}
-            type="button"
-            role="tab"
-            aria-selected={relation === r}
-            aria-controls={`${baseId}-panel`}
-            tabIndex={relation === r ? 0 : -1}
-            onClick={() => setRelation(r)}
-            onKeyDown={onKey}
-            className={`rounded-md px-4 text-[13px] transition-colors duration-150 ${
-              relation === r ? 'bg-raised font-medium text-ivory' : 'text-muted hover:text-ivory'
-            }`}
-          >
-            {t.meta.tabs[r]}
-          </button>
-        ))}
-      </div>
-      <div
-        id={`${baseId}-panel`}
-        role="tabpanel"
-        aria-labelledby={`${baseId}-tab-${relation}`}
-        className="space-y-4"
-      >
-        <MetaPanel
-          key={relation}
-          t={t}
-          accountId={importState.accountId}
-          relation={relation}
-          dataVersion={version.current}
-          importing={importState.activity !== null}
-          settings={settings}
-          assets={assets}
-          onOptions={setOptions}
-          onDrill={onDrill}
-          onOpenHero={onOpenHero}
-        />
-      </div>
-    </div>
-  );
-}
-
-/** Période, héros joué, rang et tri : des listes natives, au clavier comme à la souris. */
-function FilterBar({
-  t,
-  settings,
-  onChange,
-  options,
-  assets,
-}: {
-  t: Dictionary;
-  settings: Settings;
-  onChange: (s: Settings) => void;
-  options: MetaResult['options'] | null;
-  assets: Assets;
-}) {
+export default function MetaView({ place }: { place: Place }) {
+  const { t, assets, heroName, since, now, open, matches } = useApp();
   const id = useId();
-  const { period, filter, sort } = settings;
-  const heroName = (h: number) => assets.heroes.get(h)?.name ?? t.meta.unknownHero(String(h));
+  const relation = place.relation ?? 'enemy';
+  const hero = place.hero ?? null;
+  const tier = place.tier ?? null;
+  const filter = useMemo(() => ({ hero, tier }), [hero, tier]);
+  const meta = useMeta(relation, filter);
+  const options = meta.status === 'ready' ? meta.value.options : { heroes: [], tiers: [] };
   // Un choix absent de la nouvelle période reste affiché : la vue dira « aucun match ».
-  const heroes = [
-    ...new Set([...(options?.heroes ?? []), ...(filter.hero === null ? [] : [filter.hero])]),
-  ].sort((a, b) => heroName(a).localeCompare(heroName(b)));
-  const tiers = [
-    ...new Set([...(options?.tiers ?? []), ...(filter.tier === null ? [] : [filter.tier])]),
-  ].sort((a, b) => a - b);
-  const select = 'field-select mt-1.5 block';
-  const num = (v: string) => (v === '' ? null : Number(v));
-  return (
-    <fieldset>
-      <legend className="sr-only">{t.meta.filters.label}</legend>
-      <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
-        <Segmented
-          label={t.meta.filters.period}
-          value={String(period) as '30' | '90' | 'patch'}
-          options={PERIODS.map((p) => ({
-            value: String(p) as '30' | '90' | 'patch',
-            label: p === 'patch' ? t.meta.filters.patchShort : t.bench.daysShort(fmt(p)),
-          }))}
-          onChange={(v) =>
-            onChange({ ...settings, period: v === 'patch' ? 'patch' : (Number(v) as 30 | 90) })
-          }
-        />
-        <HeroCombobox
-          label={t.meta.filters.hero}
-          value={filter.hero}
-          options={heroes.map((h) => ({
-            id: h,
-            name: heroName(h),
-            hero: assets.heroes.get(h),
-          }))}
-          allLabel={t.meta.filters.all}
-          searchPlaceholder={t.common.searchHero}
-          noResultLabel={t.common.noHeroMatch}
-          onChange={(hero) => onChange({ ...settings, filter: { ...filter, hero } })}
-        />
-        <label className="field-label mb-0" htmlFor={`${id}-tier`}>
-          {t.meta.filters.tier}
-          <select
-            id={`${id}-tier`}
-            value={filter.tier ?? ''}
-            onChange={(e) =>
-              onChange({ ...settings, filter: { ...filter, tier: num(e.target.value) } })
-            }
-            className={select}
-          >
-            <option value="">{t.meta.filters.all}</option>
-            {tiers.map((tier) => (
-              <option key={tier} value={tier}>
-                {assets.ranks.get(tier) ?? String(tier)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Segmented
-          label={t.meta.filters.sort}
-          value={sort}
-          options={SORTS.map((s) => ({ value: s, label: t.meta.sortsShort[s] }))}
-          onChange={(v) => onChange({ ...settings, sort: v })}
-        />
-      </div>
-    </fieldset>
+  const heroes = [...new Set([...options.heroes, ...(hero === null ? [] : [hero])])].sort((a, b) =>
+    heroName(a).localeCompare(heroName(b)),
   );
-}
-
-function MetaPanel({
-  t,
-  accountId,
-  relation,
-  dataVersion,
-  importing,
-  settings,
-  assets,
-  onOptions,
-  onDrill,
-  onOpenHero,
-}: {
-  t: Dictionary;
-  accountId: number;
-  relation: Relation;
-  dataVersion: string;
-  importing: boolean;
-  settings: Settings;
-  assets: Assets;
-  onOptions: (o: MetaResult['options']) => void;
-  onDrill: (d: Drilldown) => void;
-  onOpenHero: ((heroId: number) => void) | undefined;
-}) {
-  const [retry, setRetry] = useState(0);
-  const state = useMeta(accountId, relation, dataVersion, retry, settings.period, settings.filter);
-  const ready = state.status === 'ready' ? state : null;
-
-  useEffect(() => {
-    if (ready) onOptions(ready.result.options);
-  }, [ready, onOptions]);
-
-  if (state.status === 'loading') {
-    const label =
-      state.total > 0 ? t.meta.loadingRefs(fmt(state.done), fmt(state.total)) : t.meta.loading;
-    return <TablePanelSkeleton label={label} rows={8} />;
-  }
-  if (state.status === 'no-patch') return <p className="text-muted">{t.meta.noPatch}</p>;
-  if (state.status === 'error') {
-    return (
-      <div role="alert" className="panel p-5">
-        <p>{t.meta.error}</p>
-        <button type="button" onClick={() => setRetry((n) => n + 1)} className="btn mt-3">
-          {t.meta.retry}
-        </button>
-      </div>
-    );
-  }
-
-  if (state.result.groups.length === 0 && importing)
-    return <p className="text-muted">{t.meta.waitingImport}</p>;
-  const span =
-    state.period === 'patch'
-      ? t.meta.span.patch(
-          new Date(state.since * 1000).toLocaleDateString(locale(), { dateStyle: 'medium' }),
-        )
-      : t.meta.span.days(fmt(state.period));
-  const { filter } = settings;
-  const filtered = filter.hero !== null || filter.tier !== null;
-  const heroName = (h: number) => state.heroes.get(h)?.name ?? t.meta.unknownHero(String(h));
-  const rowLabel = (row: MetaRow) =>
-    [
-      `${t.meta.drill[relation](heroName(row.hero))}, ${span}`,
-      filter.hero !== null && `${t.meta.filters.hero} : ${heroName(filter.hero)}`,
-      filter.tier !== null &&
-        `${t.meta.filters.tier} : ${assets.ranks.get(filter.tier) ?? String(filter.tier)}`,
-    ]
-      .filter(Boolean)
-      .join(' · ');
-  return (
-    <MetaTable
-      t={t}
-      relation={relation}
-      result={state.result}
-      heroes={state.heroes}
-      span={span}
-      filtered={filtered}
-      sort={settings.sort}
-      rowLabel={rowLabel}
-      onDrill={(row) =>
-        onDrill({
-          ids: state.result.matchIds.get(row.hero) ?? [],
-          label: rowLabel(row),
-          source: 'meta',
-        })
-      }
-      onOpenHero={onOpenHero}
-    />
+  const tiers = [...new Set([...options.tiers, ...(tier === null ? [] : [tier])])].sort(
+    (a, b) => a - b,
   );
-}
-
-export function MetaTable({
-  t,
-  relation,
-  result,
-  heroes,
-  span,
-  filtered,
-  sort,
-  rowLabel,
-  onDrill,
-  onOpenHero,
-}: {
-  t: Dictionary;
-  relation: Relation;
-  result: MetaResult;
-  heroes: Map<number, Hero>;
-  span: string;
-  filtered: boolean;
-  sort: MetaSort;
-  rowLabel: (row: MetaRow) => string;
-  onDrill: (row: MetaRow) => void;
-  onOpenHero?: ((heroId: number) => void) | undefined;
-}) {
-  const [search, setSearch] = useState('');
-  const table = useMemo(() => presentMeta(result), [result]);
-  const sortedRows = useMemo(() => sortRows(table.rows, sort), [table.rows, sort]);
-  const heroName = (h: number) => heroes.get(h)?.name ?? t.meta.unknownHero(String(h));
-  const q = search.trim().toLowerCase();
-  const rows = q
-    ? sortedRows.filter((r) => heroName(r.hero).toLowerCase().includes(q))
-    : sortedRows;
-
-  if (result.groups.length === 0)
-    return <p className="text-muted">{t.meta.noMatches(span, filtered)}</p>;
-  const signals = table.rows.filter((r) => r.signal);
-
   return (
     <>
-      <section aria-label={t.overview.kpi} className="panel p-5">
-        <dl className="grid gap-x-8 gap-y-6 @2xl:grid-cols-3">
-          <KpiTile
-            label={t.meta.levelLabel}
-            value={Math.abs(table.level) < 1 ? t.meta.even : t.meta.points(signed(table.level))}
-            context={t.meta.levelHint}
+      <PageHeader
+        title={t.nav.meta}
+        subtitle={t.views.meta}
+        actions={
+          <>
+            <HeroCombobox
+              label={t.meta.filters.hero}
+              value={hero}
+              options={heroes.map((h) => ({
+                id: h,
+                name: heroName(h),
+                hero: assets.heroes.get(h),
+              }))}
+              allLabel={t.meta.filters.all}
+              searchPlaceholder={t.common.searchHero}
+              noResultLabel={t.common.noHeroMatch}
+              onChange={(next) => open.update({ hero: next })}
+            />
+            <div>
+              <label className="field-label mb-1.5" htmlFor={`${id}-tier`}>
+                {t.meta.filters.tier}
+              </label>
+              <select
+                id={`${id}-tier`}
+                value={tier ?? ''}
+                onChange={(e) =>
+                  open.update({ tier: e.target.value === '' ? null : Number(e.target.value) })
+                }
+                className="field-select block"
+              >
+                <option value="">{t.meta.filters.all}</option>
+                {tiers.map((x) => (
+                  <option key={x} value={x}>
+                    {assets.ranks.get(x) ?? String(x)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <PeriodControl />
+          </>
+        }
+      />
+      <div className="border-b border-border">
+        <Tabs
+          id={id}
+          label={t.meta.tabsLabel}
+          value={relation}
+          options={RELATIONS.map((r) => ({ value: r, label: t.meta.tabs[r] }))}
+          onChange={(r) => open.update({ relation: r })}
+        />
+      </div>
+      <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${relation}`}>
+        {since === null ? (
+          <Notice title={t.meta.noPatch} />
+        ) : matches.status === 'error' ? (
+          <Pending t={t} resource={matches} rows={8} />
+        ) : meta.status !== 'ready' ? (
+          <Pending t={t} resource={meta} rows={8} />
+        ) : (
+          <Body
+            place={place}
+            relation={relation}
+            result={meta.value}
+            capped={referenceStart(since, now).capped}
           />
-          <KpiTile
-            label={t.meta.analysed}
-            value={fmt(result.matches)}
-            context={`${span}, ${t.meta.excluded(fmt(result.excluded))}`}
-          />
-          <KpiTile
-            label={t.meta.signalsLabel}
-            value={fmt(signals.length)}
-            context={signals.length === 0 ? t.meta.noSignal : t.meta.someSignals}
-          />
-        </dl>
-        {signals.length > 0 && (
-          <ul
-            className="mt-5 flex flex-wrap gap-2 border-t border-border-subtle pt-4"
-            aria-label={t.meta.signalsLabel}
-          >
-            {signals.map((row) => (
-              <li key={row.hero}>
-                <button
-                  type="button"
-                  onClick={() => onDrill(row)}
-                  aria-label={t.meta.openMatches(fmt(row.matches), rowLabel(row))}
-                  className={`flex items-center gap-2 rounded-lg py-1 pr-3 pl-1 transition-colors ${
-                    row.delta > 0 ? 'bg-jade-tint' : 'bg-rose-tint'
-                  } hover:bg-raised`}
-                >
-                  <HeroPortrait hero={heroes.get(row.hero)} size="sm" />
-                  <span className="font-medium">{heroName(row.hero)}</span>
-                  <span className={`tabular-nums ${row.delta > 0 ? 'text-jade' : 'text-rose'}`}>
-                    <span aria-hidden="true">{row.delta > 0 ? '▲ ' : '▼ '}</span>
-                    {t.meta.points(signed(row.delta))}
-                  </span>
-                  <span aria-hidden="true" className="text-muted">
-                    →
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
         )}
-      </section>
-
-      <section aria-label={t.meta.caption[relation]} className="panel p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted">{t.meta.caption[relation]}</p>
-          <div className="relative">
-            <Icon
-              name="search"
-              className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted"
-            />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t.common.searchHero}
-              aria-label={t.common.searchHero}
-              className="h-8 w-52 rounded-md border border-border-strong bg-ink/70 pr-2.5 pl-8 text-[13px] text-ivory placeholder:text-muted"
-            />
-          </div>
-        </div>
-        <table className="w-full border-collapse text-left text-[13px]">
-          <caption className="sr-only">{t.meta.caption[relation]}</caption>
-          <thead className="sticky top-0 z-[1] bg-surface text-muted">
-            <tr className="border-b border-border">
-              <th scope="col" className="py-2 pr-4 font-normal">
-                {t.meta.col.hero}
-              </th>
-              <th
-                scope="col"
-                aria-sort={sort === 'matches' ? 'descending' : undefined}
-                className="py-2 pr-4 text-right font-normal"
-              >
-                {t.meta.col.matches}
-              </th>
-              <th scope="col" className="py-2 pr-4 text-right font-normal">
-                {t.meta.col.wins}
-              </th>
-              <th
-                scope="col"
-                aria-sort={sort === 'raw' ? 'ascending' : undefined}
-                className="py-2 pr-4 text-right font-normal whitespace-nowrap"
-              >
-                {t.meta.col.delta}
-              </th>
-              <th scope="col" className="py-2 font-normal">
-                <span className="sr-only">{t.meta.col.chart}</span>
-                <Axis axis={table.axis} />
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <Row
-                key={row.hero}
-                t={t}
-                row={row}
-                hero={heroes.get(row.hero)}
-                axis={table.axis}
-                label={rowLabel(row)}
-                onDrill={() => onDrill(row)}
-                onOpenHero={onOpenHero ? () => onOpenHero(row.hero) : undefined}
-              />
-            ))}
-          </tbody>
-        </table>
-        {rows.length === 0 && <p className="py-6 text-sm text-muted">{t.common.noHeroMatch}</p>}
-        <p className="mt-3 text-xs text-muted">{t.meta.legend}</p>
-      </section>
-      <details className="panel-subtle px-5 py-3 text-sm text-muted">
-        <summary className="cursor-pointer hover:text-ivory">{t.meta.methodTitle}</summary>
-        <div className="mt-3 max-w-3xl space-y-2">
-          <p>
-            {t.meta.method}
-            {result.fallbacks > 0 && ` ${t.meta.fallbacks(fmt(result.fallbacks))}`}
-          </p>
-          <p>{t.meta.filters.note}</p>
-        </div>
-      </details>
+      </div>
     </>
   );
 }
 
-function Row({
-  t,
-  row,
-  hero,
-  axis,
-  label,
-  onDrill,
-  onOpenHero,
+const toneOf = (row: MetaRow): Tone => (!row.signal ? 'neutral' : row.delta > 0 ? 'good' : 'bad');
+
+function Body({
+  place,
+  relation,
+  result,
+  capped,
 }: {
-  t: Dictionary;
-  row: MetaRow;
-  hero: Hero | undefined;
-  axis: number;
-  label: string;
-  onDrill: () => void;
-  onOpenHero?: (() => void) | undefined;
+  place: Place;
+  relation: Relation;
+  result: MetaResult;
+  capped: boolean;
 }) {
-  const tone = row.signal ? (row.delta > 0 ? 'text-jade' : 'text-rose') : '';
-  const [tip, setTip] = useState(false);
-  const name = hero?.name ?? t.meta.unknownHero(String(row.hero));
-  return (
-    <tr
-      className={`border-b border-border-subtle hover:bg-raised/40 ${row.few ? 'text-muted' : ''}`}
-    >
-      <th scope="row" className="py-2 pr-4 font-normal">
-        <span className="flex items-center gap-3">
-          <HeroPortrait hero={hero} />
-          <span className="leading-tight">
-            {onOpenHero ? (
-              <button
-                type="button"
-                onClick={onOpenHero}
-                className="block font-medium text-left hover:underline"
-              >
-                {name}
-              </button>
-            ) : (
-              <span className="block font-medium">{name}</span>
-            )}
-            {row.signal ? (
-              <SignalBadge up={row.delta > 0}>{t.meta.signal}</SignalBadge>
-            ) : row.few ? (
-              <NeutralBadge>{t.meta.few}</NeutralBadge>
-            ) : null}
-          </span>
-        </span>
-      </th>
-      <td className="py-2 pr-4 text-right tabular-nums">
-        <button
-          type="button"
-          onClick={onDrill}
-          aria-label={t.meta.openMatches(fmt(row.matches), label)}
-          className="rounded-full whitespace-nowrap border border-border-strong px-2.5 py-0.5 text-xs transition-colors hover:bg-raised"
-        >
-          {fmt(row.matches)} <span aria-hidden="true">→</span>
-        </button>
-      </td>
-      <td className="py-2 pr-4 text-right tabular-nums whitespace-nowrap">
-        {fmt(row.wins)} <span className="text-muted">/ {fmt(row.expectedWins, 1)}</span>
-      </td>
-      <td className="py-2 pr-4 text-right tabular-nums whitespace-nowrap">
-        <span className={`block font-medium ${tone}`}>{t.meta.points(signed(row.delta))}</span>
-        <span className="block text-xs text-muted">
-          {signed(row.low)} ; {signed(row.high)}
-        </span>
-      </td>
-      <td
-        className="relative py-2"
-        onPointerEnter={() => setTip(true)}
-        onPointerLeave={() => setTip(false)}
+  const { t, account, heroName, open, period, setPeriod, assets } = useApp();
+  const m = t.meta;
+  const [search, setSearch] = useState('');
+  const table = useMemo(() => presentMeta(result), [result]);
+  const sort = place.sort ?? 'prudent';
+  const sorted = useMemo(() => sortRows(table.rows, sort), [table.rows, sort]);
+
+  if (result.groups.length === 0) {
+    const importing = account?.activity != null;
+    const filtered = place.hero != null || place.tier != null;
+    return (
+      <Notice
+        title={importing ? m.waitingImport : m.none}
+        action={
+          filtered
+            ? { label: m.clear, onClick: () => open.update({ hero: null, tier: null }) }
+            : period === 'all' || importing
+              ? undefined
+              : { label: t.states.widen, onClick: () => setPeriod('all') }
+        }
       >
-        <Interval row={row} axis={axis} />
-        {tip && (
-          <ChartTooltip x={xOf(row.delta, axis)} y={52} width={W}>
-            <p className="font-medium">{hero?.name ?? row.hero}</p>
-            <p className="mt-1 text-muted">
-              {t.meta.tipDelta(signed(row.delta), signed(row.low), signed(row.high))}
-            </p>
-            <p className="text-muted">
-              {t.meta.tipWins(fmt(row.wins), fmt(row.expectedWins, 1), fmt(row.matches))}
-            </p>
-            <p className="mt-1">
-              {row.signal ? t.meta.tipSignal : row.few ? t.meta.tipFew : t.meta.tipNoSignal}
-            </p>
-          </ChartTooltip>
-        )}
-      </td>
-    </tr>
+        {importing ? null : m.noneBody}
+      </Notice>
+    );
+  }
+
+  const q = search.trim().toLowerCase();
+  const rows = q ? sorted.filter((r) => heroName(r.hero).toLowerCase().includes(q)) : sorted;
+  const signals = table.rows.filter((r) => r.signal);
+  const context = [
+    place.hero != null && m.as(heroName(place.hero)),
+    place.tier != null && (assets.ranks.get(place.tier) ?? String(place.tier)),
+  ].filter(Boolean);
+  const label = (r: MetaRow) => [m.drill[relation](heroName(r.hero)), ...context].join(', ');
+  const drill = (r: MetaRow) =>
+    open.matches({ ids: result.matchIds.get(r.hero) ?? [], label: label(r) });
+  return (
+    <>
+      <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6 pt-7 pb-8">
+        <div className="max-w-2xl">
+          <Verdict relation={relation} signals={signals} />
+          <p className="mt-2 text-muted">
+            {Math.abs(table.level) < 1 ? m.levelEven : m.level(signed(table.level))}
+          </p>
+        </div>
+        <p className="text-[13px] text-muted">
+          {m.basis(num(result.matches), num(result.excluded))}
+          {capped && <span className="block">{t.period.capped}</span>}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
+        <Segmented
+          label={m.filters.sort}
+          hideLabel
+          value={sort}
+          options={SORTS.map((s) => ({ value: s, label: m.sortsShort[s], title: m.sorts[s] }))}
+          onChange={(v) => open.update({ sort: v })}
+        />
+        <div className="relative">
+          <Icon
+            name="search"
+            className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted"
+          />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t.common.searchHero}
+            aria-label={t.common.searchHero}
+            className="h-9 w-56 rounded-md border border-border-strong bg-surface pr-2.5 pl-8 text-[13px] placeholder:text-muted"
+          />
+        </div>
+      </div>
+      <Rows
+        rows={rows}
+        axis={table.axis}
+        sort={sort}
+        relation={relation}
+        label={label}
+        onDrill={drill}
+      />
+      {rows.length === 0 && <p className="py-6 text-muted">{t.common.noHeroMatch}</p>}
+      <p className="pt-4 text-[13px] text-muted">{m.legend}</p>
+      <div className="pt-8">
+        <Method title={m.methodTitle}>
+          <p>
+            {m.method}
+            {result.fallbacks > 0 && ` ${m.fallbacks(num(result.fallbacks))}`}
+          </p>
+          <p>{m.filters.note}</p>
+          {capped && <p>{m.cappedNote(num(REFERENCE_MAX_DAYS))}</p>}
+        </Method>
+      </div>
+    </>
   );
 }
 
-/** Largeur du graphe en forêt et position d'une valeur sur l'axe commun. */
-const W = 288;
-const PAD = 12;
-const xOf = (v: number, axis: number) =>
-  PAD + ((W - 2 * PAD) / 2) * (1 + Math.max(-axis, Math.min(axis, v)) / axis);
-const ticksOf = (axis: number) => [-axis, -axis / 2, 0, axis / 2, axis];
+/** Une phrase : le signal le plus fort, ou l'absence de signal, qui est aussi un résultat. */
+function Verdict({ relation, signals }: { relation: Relation; signals: MetaRow[] }) {
+  const { t, heroName } = useApp();
+  const v = t.meta.verdict;
+  const top = [...signals].sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))[0];
+  const tone = top && (top.delta > 0 ? 'good' : 'bad');
+  return (
+    <h2 className="text-[22px] leading-8 font-semibold tracking-[-0.025em]">
+      {!top ? (
+        v.none[relation]
+      ) : (
+        <Said
+          text={v[relation](
+            heroName(top.hero),
+            num(Math.abs(Math.round(top.delta))),
+            top.delta > 0,
+          )}
+          tones={[undefined, tone]}
+        />
+      )}
+      {signals.length > 1 && ` ${v.others(num(signals.length - 1), signals.length - 1)}`}
+    </h2>
+  );
+}
 
-/** Graduations de l'axe, en en-tête de la colonne du graphe. */
+function Rows({
+  rows,
+  axis,
+  sort,
+  relation,
+  label,
+  onDrill,
+}: {
+  rows: MetaRow[];
+  axis: number;
+  sort: MetaSort;
+  relation: Relation;
+  label: (row: MetaRow) => string;
+  onDrill: (row: MetaRow) => void;
+}) {
+  const { t, assets, heroName, open } = useApp();
+  const m = t.meta;
+  const th = 'h-10 font-normal text-muted';
+  if (rows.length === 0) return null;
+  return (
+    <table className="w-full table-fixed border-collapse">
+      <caption className="sr-only">{m.caption[relation]}</caption>
+      <thead className="sticky top-0 z-[1] bg-ink">
+        <tr>
+          <th scope="col" className={`${th} w-[24%] text-left`}>
+            {m.col.hero}
+          </th>
+          <th
+            scope="col"
+            aria-sort={sort === 'matches' ? 'descending' : undefined}
+            className={`${th} w-[11%] pr-6 text-right`}
+          >
+            {m.col.matches}
+          </th>
+          <th scope="col" className={`${th} w-[17%] pr-8 text-left`}>
+            {m.col.wins}
+          </th>
+          <th scope="col" className={`${th} relative`}>
+            <span className="sr-only">{m.col.chart}</span>
+            <Axis axis={axis} />
+          </th>
+          <th
+            scope="col"
+            aria-sort={sort === 'raw' ? 'ascending' : undefined}
+            className={`${th} w-[14%] text-right`}
+          >
+            {m.col.delta}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => {
+          const tone = toneOf(r);
+          return (
+            <tr
+              key={r.hero}
+              className={`h-12 border-t border-border hover:bg-surface ${r.few ? 'text-muted' : ''}`}
+            >
+              <th scope="row" className="text-left font-normal">
+                <button
+                  type="button"
+                  onClick={() => open.hero(r.hero)}
+                  className="group flex max-w-full items-center gap-3 rounded"
+                >
+                  <HeroPortrait hero={assets.heroes.get(r.hero)} size="md" />
+                  <span className="truncate font-medium group-hover:underline">
+                    {heroName(r.hero)}
+                  </span>
+                </button>
+              </th>
+              <td className="pr-6 text-right">
+                <button
+                  type="button"
+                  onClick={() => onDrill(r)}
+                  aria-label={m.openMatches(num(r.matches), label(r))}
+                  className="rounded underline decoration-border-strong underline-offset-4 hover:decoration-ivory"
+                >
+                  {num(r.matches)}
+                </button>
+              </td>
+              <td className="pr-8 whitespace-nowrap">
+                {num(r.wins)}{' '}
+                <span className="text-muted">{m.expected(num(r.expectedWins, 1))}</span>
+              </td>
+              <td>
+                <DeltaRail value={r.delta} low={r.low} high={r.high} axis={axis} tone={tone} />
+              </td>
+              <td className="text-right leading-tight">
+                <span className={`block ${TONE_TEXT[tone]}`}>{m.points(signed(r.delta))}</span>
+                <span className="block text-[13px] text-muted">
+                  {tone !== 'neutral' ? m.signal : r.few ? m.few : null}
+                  <span className="sr-only">
+                    {` ${m.tipDelta(signed(r.delta), signed(r.low), signed(r.high))}`}
+                  </span>
+                </span>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+/** Graduations de l'axe commun, au-dessus des rails. */
 function Axis({ axis }: { axis: number }) {
   return (
-    <span aria-hidden="true" className="relative block h-4" style={{ width: W }}>
-      {ticksOf(axis).map((v) => (
+    <span aria-hidden="true" className="absolute inset-x-0 top-2.5 block h-5 text-[13px]">
+      {[-axis, -axis / 2, 0, axis / 2, axis].map((v, i) => (
         <span
           key={v}
-          className="field-label absolute top-0 -translate-x-1/2 tabular-nums"
-          style={{ left: xOf(v, axis) }}
+          className={`absolute ${i === 0 ? '' : i === 4 ? '-translate-x-full' : '-translate-x-1/2'}`}
+          style={{ left: `${i * 25}%` }}
         >
           {v === 0 ? '0' : signed(v)}
         </span>
       ))}
     </span>
-  );
-}
-
-/** Graphe en forêt : intervalle à 95 % et point estimé, zéro = votre niveau habituel. */
-function Interval({ row, axis }: { row: MetaRow; axis: number }) {
-  const H = 20;
-  const color = row.signal
-    ? row.delta > 0
-      ? 'var(--color-jade)'
-      : 'var(--color-rose)'
-    : row.few
-      ? 'var(--color-border-strong)'
-      : 'var(--color-muted)';
-  const x = (v: number) => xOf(v, axis);
-  return (
-    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" className="block">
-      {ticksOf(axis).map((v) => (
-        <line
-          key={v}
-          x1={x(v)}
-          x2={x(v)}
-          y1={0}
-          y2={H}
-          stroke={v === 0 ? 'var(--color-border-strong)' : 'var(--color-border)'}
-        />
-      ))}
-      <line
-        x1={x(row.low)}
-        x2={x(row.high)}
-        y1={H / 2}
-        y2={H / 2}
-        stroke={color}
-        strokeWidth={2}
-        strokeLinecap="round"
-      />
-      <circle cx={x(row.delta)} cy={H / 2} r={4} fill={color} />
-    </svg>
   );
 }

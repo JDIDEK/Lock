@@ -1,8 +1,9 @@
 // Téléchargement et cache des références de population (docs/02-vue-meta.md §2).
 // Une entrée par (route, mois, badge), gardée sous forme compacte.
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
-import { ApiError, apiGet, type Fetch } from '../api/client';
+import { ApiError, type ApiErrorKind, apiGet, type Fetch } from '../api/client';
+import { cacheKey } from '../api/scope';
 import type { Db } from '../db/client';
 import { refCache } from '../db/schema';
 import { REFERENCE_MATCH_MODE } from '../ingest/normalize';
@@ -27,7 +28,7 @@ const synergyRow = z.object({
 });
 
 /** Paires compactes : [héros, autre, victoires, matchs]. */
-type Compact = [number, number, number, number][];
+export type Compact = [number, number, number, number][];
 
 /** « 2026-11 » → bornes du mois en secondes UTC (fin incluse). */
 export function monthBounds(month: string): { start: number; end: number } {
@@ -41,6 +42,35 @@ export const monthOf = (unixSeconds: number): string =>
   new Date(unixSeconds * 1000).toISOString().slice(0, 7);
 
 const DAY_MS = 86_400_000;
+
+/**
+ * Un mois lu après sa fin ne change plus. Lu en cours de mois, il est incomplet :
+ * à relire une fois par jour, et une dernière fois après sa fin.
+ */
+export function isFresh(month: string, fetchedAt: number, nowMs: number): boolean {
+  return fetchedAt > monthBounds(month).end || nowMs - fetchedAt * 1000 < DAY_MS;
+}
+
+export type CachedRef = typeof refCache.$inferSelect;
+
+/** Références d'une route déjà en cache, par paramètres. */
+export async function readRefs(
+  db: Db,
+  route: string,
+  params: readonly string[],
+): Promise<Map<string, CachedRef>> {
+  if (params.length === 0) return new Map();
+  const rows = await db
+    .select()
+    .from(refCache)
+    .where(and(eq(refCache.route, route), inArray(refCache.params, [...params])))
+    .all();
+  return new Map(rows.map((r) => [r.params, r]));
+}
+
+/** Contenu du cache s'il est encore à jour, sinon null. */
+export const freshRef = (cached: CachedRef | undefined, month: string, nowMs: number): unknown =>
+  cached && isFresh(month, cached.fetchedAt, nowMs) ? JSON.parse(cached.body) : null;
 
 function compact(relation: Relation, body: unknown): Compact {
   if (!Array.isArray(body)) throw new Error('référence de population illisible');
@@ -67,45 +97,54 @@ function compact(relation: Relation, body: unknown): Compact {
  * renvoie alors des 504 (sans CORS, donc vus comme des coupures réseau dans la
  * webview) : constaté le 14/12/2026. Seule une requête refusée (4xx) est définitive.
  */
+const FINAL: ReadonlySet<ApiErrorKind> = new Set(['client', 'offline']);
 const RETRY_DELAYS_MS = [2_000, 5_000, 10_000];
 const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-async function withRetry<T>(
+export async function withRetry<T>(
   run: () => Promise<T>,
-  sleep: (ms: number) => Promise<void>,
+  sleep: (ms: number) => Promise<void> = defaultSleep,
 ): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try {
       return await run();
     } catch (error) {
       const delay = RETRY_DELAYS_MS[attempt];
-      if (delay === undefined || (error instanceof ApiError && error.kind === 'client'))
-        throw error;
+      const final = error instanceof ApiError && FINAL.has(error.kind);
+      // PC hors ligne : attendre 17 s ne ramènerait rien, autant le dire tout de suite.
+      if (delay === undefined || final || globalThis.navigator?.onLine === false) throw error;
       const retryAfter = error instanceof ApiError ? (error.retryAfterS ?? 0) * 1000 : 0;
       await sleep(Math.max(delay, retryAfter));
     }
   }
 }
 
-/** Charge (cache ou API) les paires d'un mois et d'un badge. */
+export interface PairSlice {
+  month: string;
+  badge: number;
+}
+
+/** Toutes les tranches déjà en cache, lues en une requête ; à passer à `loadPairs`. */
+export async function cachedPairs(
+  db: Db,
+  relation: Relation,
+  slices: readonly PairSlice[],
+): Promise<(s: PairSlice) => CachedRef | undefined> {
+  const params = ({ month, badge }: PairSlice) => cacheKey({ month, badge });
+  const rows = await readRefs(db, ROUTES[relation], slices.map(params));
+  return (s) => rows.get(params(s));
+}
+
+/** Télécharge les paires d'un mois et d'un badge ; hors ligne, l'ancien `cached` sert. */
 export async function loadPairs(
   db: Db,
   relation: Relation,
-  month: string,
-  badge: number,
+  { month, badge }: PairSlice,
+  cached: CachedRef | undefined,
   options: { now: number; fetch?: Fetch; sleep?: (ms: number) => Promise<void> },
 ): Promise<Compact> {
   const route = ROUTES[relation];
-  const params = JSON.stringify({ month, badge });
-  const cached = await db
-    .select()
-    .from(refCache)
-    .where(and(eq(refCache.route, route), eq(refCache.params, params)))
-    .get();
-  const currentMonth = monthOf(options.now / 1000);
-  // Un mois terminé ne change plus ; le mois en cours est rafraîchi une fois par jour.
-  const fresh = cached && (month < currentMonth || options.now - cached.fetchedAt * 1000 < DAY_MS);
-  if (cached && fresh) return JSON.parse(cached.body) as Compact;
+  const params = cacheKey({ month, badge });
 
   const { start, end } = monthBounds(month);
   const response = await withRetry(
@@ -125,7 +164,12 @@ export async function loadPairs(
         options.fetch ? { fetch: options.fetch } : {},
       ),
     options.sleep ?? defaultSleep,
-  );
+  ).catch((error: unknown) => {
+    // Hors ligne : la référence d'hier vaut mieux qu'une vue vide.
+    if (cached) return null;
+    throw error;
+  });
+  if (!response) return JSON.parse(cached?.body ?? '[]') as Compact;
   const pairs = compact(relation, response.body);
   const row = {
     route,

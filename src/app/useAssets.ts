@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { type Hero, loadHeroes, loadRankColors, loadRankEmblems, loadRanks } from '../meta/heroes';
 import { type ItemAsset, loadItems } from '../meta/items';
 import { loadBigPatches } from '../meta/patches';
-import { appDb, isDemoMode } from './useImport';
+import { appDb } from './useImport';
 
 export interface Assets {
   heroes: Map<number, Hero>;
@@ -26,9 +26,6 @@ const EMPTY_ITEMS: Map<number, ItemAsset> = new Map();
 let shared: Promise<Assets> | null = null;
 let sharedItems: Promise<Map<number, ItemAsset>> | null = null;
 let sharedPatches: Promise<number[]> | null = null;
-let demoAssetsOverride: Assets | null = null;
-let demoItemsOverride: Map<number, ItemAsset> | null = null;
-let demoPatchesOverride: number[] | null = null;
 let generation = 0;
 const listeners = new Set<() => void>();
 
@@ -53,28 +50,11 @@ function useAssetGeneration(): number {
   return gen;
 }
 
-/** Permet au mode démo d'injecter ses référentiels en mémoire sans réseau. */
-export function setDemoAssets(
-  assets: Assets | null,
-  items: Map<number, ItemAsset> | null = null,
-  patches: number[] | null = null,
-): void {
-  demoAssetsOverride = assets;
-  demoItemsOverride = items;
-  demoPatchesOverride = patches;
-  resetAssetCaches();
-}
-
 export function useAssets(): Assets {
   const gen = useAssetGeneration();
-  const demo = isDemoMode() ? demoAssetsOverride : null;
-  const [assets, setAssets] = useState<Assets>(() => demo ?? EMPTY);
+  const [assets, setAssets] = useState<Assets>(EMPTY);
   useEffect(() => {
     void gen;
-    if (demo) {
-      setAssets(demo);
-      return;
-    }
     let cancelled = false;
     shared ??= appDb().then(async (db) => {
       // Les deux lectures des rangs partagent le même cache : la seconde ne télécharge rien.
@@ -92,21 +72,16 @@ export function useAssets(): Assets {
     return () => {
       cancelled = true;
     };
-  }, [demo, gen]);
-  return demo ?? assets;
+  }, [gen]);
+  return assets;
 }
 
 /** Catalogue des objets Deadlock, chargé paresseusement (uniquement quand une vue l'affiche). */
 export function useItemAssets(): Map<number, ItemAsset> {
   const gen = useAssetGeneration();
-  const demo = isDemoMode() ? demoItemsOverride : null;
-  const [items, setItems] = useState<Map<number, ItemAsset>>(() => demo ?? EMPTY_ITEMS);
+  const [items, setItems] = useState<Map<number, ItemAsset>>(EMPTY_ITEMS);
   useEffect(() => {
     void gen;
-    if (demo) {
-      setItems(demo);
-      return;
-    }
     let cancelled = false;
     sharedItems ??= appDb().then((db) => loadItems(db));
     sharedItems
@@ -119,21 +94,16 @@ export function useItemAssets(): Map<number, ItemAsset> {
     return () => {
       cancelled = true;
     };
-  }, [demo, gen]);
-  return demo ?? items;
+  }, [gen]);
+  return items;
 }
 
 /** Dates des gros patchs (secondes Unix), partagées pour annoter les courbes temporelles. */
 export function useBigPatches(): number[] {
   const gen = useAssetGeneration();
-  const demo = isDemoMode() ? demoPatchesOverride : null;
-  const [patches, setPatches] = useState<number[]>(() => demo ?? []);
+  const [patches, setPatches] = useState<number[]>([]);
   useEffect(() => {
     void gen;
-    if (demo) {
-      setPatches(demo);
-      return;
-    }
     let cancelled = false;
     sharedPatches ??= appDb().then((db) => loadBigPatches(db));
     sharedPatches
@@ -146,6 +116,6 @@ export function useBigPatches(): number[] {
     return () => {
       cancelled = true;
     };
-  }, [demo, gen]);
-  return demo ?? patches;
+  }, [gen]);
+  return patches;
 }

@@ -3,6 +3,7 @@
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { apiGet, type Fetch } from '../api/client';
+import { cacheKey } from '../api/scope';
 import type { Db } from '../db/client';
 import { refCache } from '../db/schema';
 
@@ -13,11 +14,12 @@ export interface Hero {
   icon: string | null;
   /** Carte verticale haute résolution (webp), pour les dossiers et en-têtes. */
   card?: string | null;
+  /** Décor du héros (webp), pour les en-têtes de dossier. */
+  background?: string | null;
 }
 
 /** Les assets changent avec les patchs : une relecture par semaine suffit. */
 const MAX_AGE_MS = 7 * 86_400_000;
-const PARAMS = '{}';
 
 export type AssetOptions = { now?: number; fetch?: Fetch; maxAgeMs?: number };
 
@@ -29,10 +31,11 @@ export async function cachedAsset<T>(
   options: AssetOptions,
 ): Promise<T[]> {
   const now = options.now ?? Date.now();
+  const params = cacheKey({});
   const cached = await db
     .select()
     .from(refCache)
-    .where(and(eq(refCache.route, route), eq(refCache.params, PARAMS)))
+    .where(and(eq(refCache.route, route), eq(refCache.params, params)))
     .get();
   if (cached && now - cached.fetchedAt * 1000 < (options.maxAgeMs ?? MAX_AGE_MS))
     return JSON.parse(cached.body) as T[];
@@ -41,7 +44,7 @@ export async function cachedAsset<T>(
     const items = parse(Array.isArray(response.body) ? response.body : []);
     const row = {
       route,
-      params: PARAMS,
+      params,
       fetchedAt: Math.floor(now / 1000),
       body: JSON.stringify(items),
     };
@@ -66,6 +69,7 @@ const heroAsset = z.object({
     .object({
       icon_image_small_webp: z.string().url().optional(),
       icon_hero_card_webp: z.string().url().optional(),
+      background_image_webp: z.string().url().optional(),
     })
     .optional(),
 });
@@ -81,13 +85,14 @@ export async function loadHeroes(db: Db, options: AssetOptions = {}): Promise<Ma
               name: r.data.name,
               icon: r.data.images?.icon_image_small_webp ?? null,
               card: r.data.images?.icon_hero_card_webp ?? null,
+              background: r.data.images?.background_image_webp ?? null,
             },
           ]
         : [];
     });
   let heroes = await cachedAsset(db, '/v1/assets/heroes', parse, options);
-  // Cache écrit avant l'ajout des cartes de héros : renouvelé une fois.
-  if (heroes.length > 0 && heroes.every((h) => h.card === undefined))
+  // Cache écrit avant l'ajout des décors de héros : renouvelé une fois.
+  if (heroes.length > 0 && heroes.every((h) => h.background === undefined))
     heroes = await cachedAsset(db, '/v1/assets/heroes', parse, { ...options, maxAgeMs: 0 });
   return new Map(heroes.map((h) => [h.id, h]));
 }
