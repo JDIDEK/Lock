@@ -65,7 +65,7 @@ export function CompareView({
   const d = c.overlap > 0 ? null : c.difference;
   const items = needsOf(a).items || needsOf(b).items;
   const leads = needsOf(a).leads || needsOf(b).leads;
-  const th = 'h-10 pr-6 font-normal text-muted';
+  const th = 'h-10 font-normal text-muted';
   return (
     <section aria-label={l.cmp.caption} className="pt-12">
       {d ? (
@@ -78,6 +78,7 @@ export function CompareView({
             </p>
             <p className="mt-1 text-muted">
               {l.cmp.difference(points(d.diff), points(d.low), points(d.high))}
+              {(d.low > 0 || d.high < 0) && ` ${l.cmp.confirm}`}
             </p>
           </div>
           <div>
@@ -105,19 +106,19 @@ export function CompareView({
         <caption className="sr-only">{l.cmp.caption}</caption>
         <thead>
           <tr>
-            <th scope="col" className={th}>
+            <th scope="col" className={`${th} pr-6`}>
               {l.cohort('')}
             </th>
-            <th scope="col" className={`${th} text-right`}>
+            <th scope="col" className={`${th} pr-6 text-right`}>
               {t.meta.col.matches}
             </th>
-            <th scope="col" className={`${th} w-[45%]`}>
+            <th scope="col" className={`${th} w-[45%] pr-6`}>
               {l.winRate}
             </th>
-            <th scope="col" className={`${th} text-right`}>
+            <th scope="col" className={`${th} pr-6 text-right`}>
               {t.matches.col.kda}
             </th>
-            <th scope="col" className={`${th} pr-0 text-right`}>
+            <th scope="col" className={`${th} text-right`}>
               {l.soulsPerMin}
             </th>
           </tr>
@@ -141,11 +142,7 @@ export function CompareView({
                   >
                     {num(r.retained)}
                   </button>
-                  <span className="text-muted">
-                    {' '}
-                    {l.outOf(num(r.population))}
-                    <Excluded result={r} />
-                  </span>
+                  <span className="text-muted"> {l.outOf(num(r.population))}</span>
                 </td>
                 <td className="pr-6">{o ? <RateCell row={o} reference={null} /> : '–'}</td>
                 <td className="pr-6 text-right whitespace-nowrap">
@@ -157,6 +154,14 @@ export function CompareView({
           })}
         </tbody>
       </table>
+      {(['a', 'b'] as const).map((key) =>
+        c[key].excludedNoLineup + c[key].excludedNoDetail > 0 ? (
+          <p key={key} className="pt-3 text-[13px] text-muted">
+            {l.cohort(key.toUpperCase())} :
+            <Excluded result={c[key]} />
+          </p>
+        ) : null,
+      )}
       {items && <Caveat>{l.itemBias}</Caveat>}
       {leads && <Caveat>{l.leadBias}</Caveat>}
       <div className="pt-8">

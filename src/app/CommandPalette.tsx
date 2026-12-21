@@ -9,7 +9,7 @@ import { PRIMARY_VIEWS, shortcutOf } from './navigation';
 import { type AccountActions, VIEW_ICON } from './Sidebar';
 import { HeroPortrait } from './ui/HeroPortrait';
 import { Icon, type IconName } from './ui/Icon';
-import { Kbd } from './ui/Panel';
+import { Kbd } from './ui/Kbd';
 import { appDb } from './useImport';
 
 interface CommandItem {

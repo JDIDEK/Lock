@@ -74,7 +74,6 @@ export const fr = {
     },
     unavailable: 'L’import fonctionne dans l’application de bureau.',
     refresh: 'Mettre à jour',
-    refreshHint: 'Ctrl+R',
     pause: 'Mettre en pause',
     resume: 'Reprendre',
     idle: 'À jour.',
@@ -93,79 +92,48 @@ export const fr = {
     colMatches: 'Matchs',
     colWins: 'Victoires',
     colKda: 'KDA',
-    winShort: 'V',
-    lossShort: 'D',
     rank: 'Rang actuel',
     noRank: 'Aucun match classé',
-    rankLive: (d: string | null) =>
-      d === null
-        ? 'D’après votre dernier match classé'
-        : `D’après votre dernier match classé, le ${d}`,
     rankLocal: (d: string | null) =>
       d === null
         ? 'Hors ligne : dernier rang importé'
         : `Hors ligne : rang de votre match classé du ${d}`,
-    rankDays: (d: string) => `${d} derniers jours`,
-    rankSteps: (n: number) =>
-      n === 0
-        ? 'stable'
-        : `${n > 0 ? 'en hausse' : 'en baisse'} de ${Math.abs(n)} cran${Math.abs(n) > 1 ? 's' : ''}`,
     rankStepsShort: (n: number) => `${Math.abs(n)} cran${Math.abs(n) > 1 ? 's' : ''}`,
-    rankNoMatch: 'aucun match classé',
     rankHistory: 'Évolution du rang',
-    rankHint: 'Survolez ou utilisez les flèches · clic ou Entrée ouvre le match',
     rankZoom: 'Fenêtre de la courbe',
     rankSeason: 'Saison',
     rankHistoryPoints: 'Points de rang, saison en cours',
     division: (into: string, size: string | null) =>
       size === null ? `${into} pts dans Eternus` : `${into} / ${size} pts`,
-    pointsShort: (n: string) => `${n} pts`,
-    pointsSpoken: (n: number, s: string) =>
-      n === 0 ? 'stable' : `${n > 0 ? 'en hausse' : 'en baisse'} de ${s} points`,
     pointsMatch: (signed: string, division: string) => `${signed} pts · ${division}`,
     rankChartPoints: (n: string, from: string, to: string) =>
       `Évolution de vos points de rang sur ${n} matchs classés de la saison en cours, de ${from} à ${to}.`,
     rankFew: 'La courbe apparaît après deux matchs classés.',
-    activityTitle: 'Activité quotidienne',
     activitySummary: (matches: string, days: string, weeks: string) =>
       `${matches} matchs sur ${days} jours actifs (${weeks} dernières semaines)`,
     activityEmpty: 'aucun match',
-    activityHint: 'Survolez un jour pour le détail, cliquez pour ouvrir ses matchs',
     activityMoreWins: 'Plus de victoires',
     activityEven: 'Égalité',
     activityMoreLosses: 'Plus de défaites',
     weekdays: ['L', 'M', 'V'] as [string, string, string],
-    kpi: 'Chiffres clés',
     period: (from: string, to: string) => `du ${from} au ${to}`,
     perMatch: 'Moyenne par match',
-    kdaHint: '(kills + assists) / morts, sur tous les matchs',
     perMinute: 'Moyenne sur tous les matchs',
     signals: 'Signaux',
-    signalsScope: (d: string) =>
-      `${d} derniers jours, tous héros · seuls les écarts validés statistiquement`,
-    signalsLoading: 'Recherche des signaux…',
-    signalsNone:
-      'Aucun signal pour l’instant : rien ne s’écarte assez de votre niveau habituel pour être affirmé.',
-    signalsNoneHere: 'Aucun',
     toBenchmarks: 'Voir les Repères',
     toMeta: 'Voir la vue Meta',
     betterThan: (p: string) => `mieux que ${p} %`,
-    metaSignals: 'Adversaires et alliés',
     points: (n: number) => `${n} pts`,
-    heroMatches: (name: string) => `Voir les matchs de ${name}`,
     matchCount: (n: string) => `${n} matchs`,
     openMatch: (name: string, outcome: string, kda: string) =>
       `${name}, ${outcome}, ${kda} : ouvrir le match`,
     rankChart: (n: string, from: string, to: string) =>
       `Évolution de votre rang sur ${n} matchs classés, de ${from} à ${to}.`,
-    span: (n: string, from: string, to: string) => `${n} matchs exploitables, du ${from} au ${to}`,
     heroes: 'Héros les plus joués',
     heroesCaption: 'Vos héros les plus joués : matchs, taux de victoire et intervalle à 95 %, KDA',
-    openLab: 'Tout voir dans le Lab',
     recent: (n: string) => `${n} derniers matchs`,
     recentCount: (w: string, l: string) => `${w} V · ${l} D`,
     recentLabel: (w: string, l: string) => `${w} victoires, ${l} défaites`,
-    recentNone: 'Aucun match récent en mode normal.',
     data: 'Données importées',
     rateNote:
       'Taux de victoire avec intervalle de Wilson à 95 % ; le trait vertical marque votre taux d’ensemble.',
@@ -175,7 +143,6 @@ export const fr = {
     matches: 'Matchs exploitables',
     winRate: 'Taux de victoire',
     interval: (low: string, high: string) => `IC 95 % : ${low} à ${high}`,
-    kda3: 'Kills / morts / assists par match',
     kda: 'KDA agrégé',
     soulsPerMin: 'Âmes par minute',
     scope:
@@ -262,7 +229,7 @@ export const fr = {
     noSecondGroup: 'puis par…',
     overall: (rate: string) => `Ensemble : ${rate} de victoires.`,
     range: (low: string, high: string) => `${low} à ${high}`,
-    outOf: (n: string) => `sur ${n}.`,
+    outOf: (n: string) => `sur ${n}`,
     legend: 'Trait vertical : le taux de l’ensemble. Bande : intervalle à 95 %.',
     ahead: 'équipe devant',
     behind: 'équipe derrière',
@@ -362,6 +329,7 @@ export const fr = {
     cohort: (x: string) => `Cohorte ${x}`,
     cmp: {
       overlapTitle: (n: string) => `${n} matchs sont dans les deux cohortes`,
+      confirm: 'À confirmer sur d’autres matchs.',
       unclear: 'Aucun écart établi entre les deux cohortes.',
       clear: (side: string, n: string) => `La cohorte ${side} gagne ${n} points de plus.`,
       title: 'Deux groupes de matchs, face à face',
@@ -369,7 +337,7 @@ export const fr = {
       bBetter: 'B gagne plus',
       caption: 'Comparaison des deux cohortes',
       difference: (d: string, low: string, high: string) =>
-        `Écart A − B : ${d} points, intervalle à 95 % de ${low} à ${high}. À confirmer sur d’autres matchs.`,
+        `Écart A − B : ${d} points, intervalle à 95 % de ${low} à ${high}.`,
       overlap:
         'Les deux taux ne sont pas indépendants : l’écart n’est pas calculé. Séparez les cohortes, par exemple en écartant dans B ce que A garde.',
       empty: 'Une cohorte ne contient aucun match : pas d’écart à calculer.',
@@ -562,19 +530,9 @@ export const fr = {
   bench: {
     hero: 'Héros',
     allHeroes: 'Tous les héros',
-    heroOption: (name: string, n: string) => `${name} (${n})`,
-    daysShort: (d: string) => `${d} j`,
     profileAll: 'Profil, tous héros',
     profileOf: (name: string) => `Profil sur ${name}`,
-    tableTitle: 'Vos 10 statistiques',
     nMatches: (n: string) => `${n} matchs`,
-    themes: {
-      economy: 'Économie',
-      combat: 'Combat',
-      survival: 'Survie',
-      precision: 'Précision',
-      objectives: 'Objectifs',
-    },
     pointText: (date: string, hero: string, value: string, pct: string) =>
       `${date}, ${hero} : ${value}, mieux que ${pct} % des joueurs`,
     period: 'Période',
@@ -589,9 +547,6 @@ export const fr = {
     style: 'Synthèse et style de jeu',
     glance: 'D’un coup d’œil',
     strengths: 'Points forts',
-    weaknesses: 'Points faibles',
-    noSignal:
-      'Aucune statistique ne s’écarte de la médiane des joueurs au-delà du hasard pour l’instant.',
     caption: 'Vos statistiques comparées aux joueurs du même héros, au même palier et le même mois',
     col: {
       metric: 'Statistique',
@@ -639,25 +594,20 @@ export const fr = {
       neutral_damage_per_min: 'Dégâts neutres/min',
       healing_per_min: 'Soins/min',
     },
-    fewer: 'moins = mieux',
     timeTitle: (metric: string) => `${metric}, match par match`,
     timeLabel: (metric: string, n: string) =>
       `Percentile de chacun de vos ${n} matchs pour ${metric}, avec la médiane glissante sur 10 matchs.`,
     timeNote:
       'Point : un match. Ligne : médiane des 10 derniers matchs. Trait horizontal : la médiane des joueurs (50).',
-    distTitle: 'Dans la distribution des joueurs',
+    distTitle: (hero: string) => `Parmi les joueurs de ${hero}`,
     distLabel: (metric: string, cell: string) =>
       `Distribution de ${metric} chez les joueurs du même héros (${cell}), avec vos matchs.`,
     distNote: (cell: string, n: string, total: string) =>
       `Référence : ${cell}. Traits sous la courbe : ${n} de vos ${total} matchs, ceux de cette tranche. Trait plein : votre médiane ; pointillés : celle des joueurs.`,
-    pickHero: 'Choisissez un héros pour voir la distribution des joueurs.',
     method:
       'Chaque match est situé parmi les matchs du même héros, au même palier de badge moyen et le même mois (données deadlock-api, mode normal). On résume par la médiane de vos percentiles, avec son intervalle exact à 95 %. « Signal » : au moins 10 matchs, au moins 10 points d’écart à 50, et un test des signes qui résiste à la correction pour comparaisons multiples (q < 0,10). Les autres lignes sont exploratoires. Un percentile élevé peut venir du style de jeu autant que du niveau.',
-    matchTitle: 'Repères du match',
     matchNote: (cell: string) =>
       `Chiffre de droite : mieux que ce pourcentage des joueurs du même héros (${cell}).`,
-    matchNone: 'Pas de référence pour ce match (badge inconnu ou héros absent des données).',
-    matchLoading: 'Chargement des références…',
   },
   meta: {
     verdict: {
@@ -783,35 +733,59 @@ export const fr = {
     cancel: 'Annuler',
     shortcuts: 'Raccourcis clavier',
     keys: [
-      ['Ctrl K', 'Palette de commandes (vues, héros, requêtes, matchs)'],
-      ['Ctrl 1–5', 'Vue d’ensemble, Repères, Meta, Data Lab, Matchs'],
+      ['Ctrl K', 'Rechercher une vue, un héros, une requête ou un match'],
+      ['Ctrl 1 à 9, 0', 'Ouvrir une vue, dans l’ordre du menu'],
       ['Ctrl R', 'Synchroniser les matchs'],
-      ['Alt ← / Alt →', 'Vue précédente, vue suivante (aussi les boutons latéraux de la souris)'],
-      ['↑ ↓ Début Fin', 'Parcourir la liste des matchs, un graphique ou une infobulle'],
-      ['Entrée', 'Ouvrir le match sélectionné'],
-      ['Échap', 'Fermer le détail du match'],
+      [
+        'Alt ← / Alt →',
+        'Revenir en arrière, repartir en avant (aussi les boutons latéraux de la souris)',
+      ],
+      ['↑ ↓ Début Fin', 'Parcourir la liste des matchs ou un graphique'],
+      ['← →', 'Changer d’onglet'],
+      ['Entrée', 'Ouvrir le match ou le point sélectionné'],
+      ['Échap', 'Fermer le compte rendu du match'],
     ] as [string, string][],
     method: 'Méthodologie',
     methodItems: [
       [
-        'Taux de victoire',
-        'Toujours avec son intervalle de confiance de Wilson à 95 % et le nombre de matchs. Moins de 10 matchs : la ligne est grisée et marquée « faible effectif ».',
+        'Trois niveaux de certitude',
+        'Un fait est compté dans vos matchs. Une tendance décrit sans conclure et reste sans couleur. Un signal a passé un test : lui seul est en vert ou en rouge, avec les victoires et les défaites.',
       ],
       [
-        'Signal',
-        'Un écart n’est appelé Signal que s’il passe trois filtres : test corrigé pour comparaisons multiples (Benjamini-Hochberg, q < 0,10), au moins 10 matchs et un écart d’au moins 10 points. Seuls les Signaux et les faits (victoire, défaite, évolution du rang) sont en couleur.',
+        'Taux de victoire',
+        'Toujours avec son nombre de matchs et son intervalle de Wilson à 95 %.',
+      ],
+      [
+        'Repères et percentiles',
+        'Chaque statistique d’un match est située parmi les joueurs du même héros, du même rang moyen et du même mois. 50 est leur médiane. Un signal demande au moins 10 matchs, une médiane à 10 points ou plus de 50, un test des signes corrigé pour comparaisons multiples (Benjamini-Hochberg, q < 0,10) et un intervalle par session qui exclut 50.',
+      ],
+      [
+        'Pourquoi par session',
+        'Deux matchs du même soir se ressemblent. Les compter comme indépendants rend les intervalles trop étroits : ils sont calculés entre sessions, pas entre matchs.',
+      ],
+      [
+        'Coach',
+        'Trois priorités au plus, parmi les écarts testés ensemble : statistiques d’un héros, facettes en baisse, adversaires difficiles. Rien de solide, rien d’affiché. Le coach décrit un écart, il n’en connaît pas la cause.',
+      ],
+      [
+        'Progression',
+        'Deux périodes comparées par facette, avec un intervalle par session. Il faut au moins 8 matchs et 3 sessions de chaque côté, un écart de 5 points et q < 0,10 pour parler de progrès ou de baisse.',
       ],
       [
         'Meta',
-        'Vos victoires contre ou avec chaque héros, comparées à votre niveau habituel face à des joueurs de même badge. Ce niveau décale chaque attendu en log-odds (modèle logistique) : un avantage se tasse près de 0 % et de 100 %, au lieu d’être ajouté en points. Seules les parties classées et non classées comptent, comme dans la référence de l’API.',
+        'Vos victoires contre ou avec chaque héros, comparées à celles des joueurs du même héros et du même rang, décalées de votre niveau habituel en log-odds.',
       ],
       [
-        'Repères',
-        'Chaque statistique d’un match est située parmi les joueurs du même héros, du même palier et du même mois (percentile). La médiane de vos percentiles est donnée avec son intervalle.',
+        'Objets',
+        'La part de vos matchs où vous achetez un objet, comparée aux autres joueurs du héros. Le taux de victoire brut d’un objet n’est jamais montré : un objet cher s’achète surtout quand on gagne.',
       ],
       [
-        'Comparaison du Data Lab',
-        'Écart entre deux cohortes avec l’intervalle de Newcombe, seulement si elles n’ont aucun match commun. Pas de score inventé : aucune note sur 100 ni palier S/A/B.',
+        'Sessions',
+        'Des matchs séparés d’une pause plus courte que le seuil choisi. Les différences au fil d’une session sont décrites, jamais attribuées à la fatigue ou à l’humeur.',
+      ],
+      [
+        'Data Lab',
+        'Des requêtes exploratoires, sans test : deux groupes se comparent par l’intervalle de Newcombe, seulement s’ils n’ont aucun match commun.',
       ],
     ] as [string, string][],
     privacy: 'Confidentialité',
@@ -844,8 +818,8 @@ export const fr = {
       noOther: 'Il faut un autre héros joué au moins 5 fois.',
       tier: 'Point creux : les mêmes matchs, situés parmi les joueurs du rang au-dessus.',
     },
-    above: 'Au-dessus',
-    below: 'En dessous',
+    above: 'Meilleur',
+    below: 'Moins bon',
     more: 'Plus élevé',
     less: 'Plus bas',
     trendHint: (n: string) => `Vos ${n} derniers matchs sur ce héros contre les ${n} d’avant`,
@@ -897,7 +871,6 @@ export const fr = {
     ctaButton: 'Essayer le mode démo',
     bannerTitle: 'Mode démo actif',
     bannerBody: 'Données fictives locales · aucune requête réseau.',
-    exit: 'Quitter la démo',
   },
   ...insight,
 } as const;

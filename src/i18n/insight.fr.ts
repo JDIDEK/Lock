@@ -139,7 +139,6 @@ export const insight = {
       `Un match sur deux tombe entre le ${lo}e et le ${hi}e percentile.`,
     bestSession: 'Meilleure session',
     worstSession: 'Session la plus dure',
-    average: 'Moyennes de la période',
   },
   coach: {
     title: 'Coach',
@@ -156,7 +155,6 @@ export const insight = {
       `Le Coach parle à partir de ${need} matchs comparables, répartis sur 5 sessions.`,
     percentile: 'percentile',
     points: 'points',
-    observation: 'Constat',
     lead: 'Piste',
     evidence: 'Solidité',
     solid: { high: 'Élevée', medium: 'Correcte' },
@@ -369,14 +367,11 @@ export const insight = {
     hoursNote:
       'Heure de début du match. Exploratoire : les adversaires changent aussi avec l’heure.',
     calendar: 'Calendrier',
-    firstLast: 'Premier et dernier match',
-    firstLastText: (a: string, b: string) => `${a} au premier match, ${b} au dernier`,
     none: 'Aucune session sur cette période.',
     method:
       'Une session réunit des matchs séparés par une pause plus courte que le seuil choisi. Ces chiffres décrivent des associations : ils ne disent rien de votre fatigue ni de votre humeur. L’effet de série est comparé à un tirage au sort de l’ordre des matchs dans chaque session, car l’écart brut est trompeur.',
   },
   debrief: {
-    tab: 'Débrief',
     economyTab: 'Économie',
     result: 'Le résultat',
     play: 'Votre jeu',

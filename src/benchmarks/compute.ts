@@ -155,17 +155,6 @@ function pointsOf(
   return out;
 }
 
-/** Repères d'un seul match (tiroir de la vue Matchs) ; null sans badge ni référence. */
-export async function matchBenchmarks(
-  db: Db,
-  row: MatchRow,
-  options: BenchOptions,
-): Promise<{ cell: string; points: BenchPoint[] } | null> {
-  if (!isBenchable(row)) return null;
-  const { points } = await computeBench(db, [row], options);
-  return points.length === 0 ? null : { cell: cellOf(row), points };
-}
-
 export interface MetricSummary {
   metric: Metric;
   n: number;

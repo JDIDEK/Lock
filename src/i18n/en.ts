@@ -74,7 +74,6 @@ export const en: Dictionary = {
     },
     unavailable: 'Import works in the desktop app.',
     refresh: 'Update',
-    refreshHint: 'Ctrl+R',
     pause: 'Pause',
     resume: 'Resume',
     idle: 'Up to date.',
@@ -93,73 +92,46 @@ export const en: Dictionary = {
     colMatches: 'Matches',
     colWins: 'Wins',
     colKda: 'KDA',
-    winShort: 'W',
-    lossShort: 'L',
     rank: 'Current rank',
     noRank: 'No ranked match',
-    rankLive: (d: string | null) =>
-      d === null ? 'From your latest ranked match' : `From your latest ranked match, on ${d}`,
     rankLocal: (d: string | null) =>
       d === null ? 'Offline: latest imported rank' : `Offline: rank of your ranked match on ${d}`,
-    rankDays: (d: string) => `Last ${d} days`,
-    rankSteps: (n: number) =>
-      n === 0
-        ? 'unchanged'
-        : `${n > 0 ? 'up' : 'down'} ${Math.abs(n)} step${Math.abs(n) > 1 ? 's' : ''}`,
     rankStepsShort: (n: number) => `${Math.abs(n)} step${Math.abs(n) > 1 ? 's' : ''}`,
-    rankNoMatch: 'no ranked match',
     rankHistory: 'Rank history',
-    rankHint: 'Hover or use arrow keys · click or Enter opens the match',
     rankZoom: 'Chart window',
     rankSeason: 'Season',
     rankHistoryPoints: 'Rank points, current season',
     division: (into: string, size: string | null) =>
       size === null ? `${into} pts into Eternus` : `${into} / ${size} pts`,
-    pointsShort: (n: string) => `${n} pts`,
-    pointsSpoken: (n: number, s: string) =>
-      n === 0 ? 'unchanged' : `${n > 0 ? 'up' : 'down'} ${s} points`,
     pointsMatch: (signed: string, division: string) => `${signed} pts · ${division}`,
     rankChartPoints: (n: string, from: string, to: string) =>
       `Your rank points over ${n} ranked matches this season, from ${from} to ${to}.`,
     rankFew: 'The chart appears after two ranked matches.',
-    activityTitle: 'Daily activity',
     activitySummary: (matches: string, days: string, weeks: string) =>
       `${matches} matches across ${days} active days (last ${weeks} weeks)`,
     activityEmpty: 'no match',
-    activityHint: 'Hover a day for details, click to open its matches',
     activityMoreWins: 'More wins',
     activityEven: 'Even',
     activityMoreLosses: 'More losses',
     weekdays: ['M', 'W', 'F'] as [string, string, string],
-    kpi: 'Key figures',
     period: (from: string, to: string) => `${from} to ${to}`,
     perMatch: 'Average per match',
-    kdaHint: '(kills + assists) / deaths, over all matches',
     perMinute: 'Average over all matches',
     signals: 'Signals',
-    signalsScope: (d: string) => `Last ${d} days, all heroes · statistically validated gaps only`,
-    signalsLoading: 'Looking for signals…',
-    signalsNone: 'No signal yet: nothing departs enough from your usual level to be stated.',
-    signalsNoneHere: 'None',
     toBenchmarks: 'Open Benchmarks',
     toMeta: 'Open Meta',
     betterThan: (p: string) => `better than ${p}%`,
-    metaSignals: 'Opponents and allies',
     points: (n: number) => `${n} pts`,
-    heroMatches: (name: string) => `See ${name}’s matches`,
     matchCount: (n: string) => `${n} matches`,
     openMatch: (name: string, outcome: string, kda: string) =>
       `${name}, ${outcome}, ${kda}: open the match`,
     rankChart: (n: string, from: string, to: string) =>
       `Your rank over ${n} ranked matches, from ${from} to ${to}.`,
-    span: (n: string, from: string, to: string) => `${n} usable matches, from ${from} to ${to}`,
     heroes: 'Most played heroes',
     heroesCaption: 'Your most played heroes: matches, win rate with 95% interval, KDA',
-    openLab: 'See all in the Lab',
     recent: (n: string) => `Last ${n} matches`,
     recentCount: (w: string, l: string) => `${w} W · ${l} L`,
     recentLabel: (w: string, l: string) => `${w} wins, ${l} losses`,
-    recentNone: 'No recent match in normal mode.',
     data: 'Imported data',
     rateNote: 'Win rate with 95% Wilson interval; the vertical mark is your overall rate.',
   },
@@ -168,7 +140,6 @@ export const en: Dictionary = {
     matches: 'Usable matches',
     winRate: 'Win rate',
     interval: (low: string, high: string) => `95% CI: ${low} to ${high}`,
-    kda3: 'Kills / deaths / assists per match',
     kda: 'Aggregate KDA',
     soulsPerMin: 'Souls per minute',
     scope:
@@ -255,7 +226,7 @@ export const en: Dictionary = {
     noSecondGroup: 'then by…',
     overall: (rate: string) => `Overall: ${rate} wins.`,
     range: (low: string, high: string) => `${low} to ${high}`,
-    outOf: (n: string) => `of ${n}.`,
+    outOf: (n: string) => `of ${n}`,
     legend: 'Vertical line: the overall rate. Band: 95% interval.',
     ahead: 'team ahead',
     behind: 'team behind',
@@ -358,6 +329,7 @@ export const en: Dictionary = {
     cohort: (x: string) => `Cohort ${x}`,
     cmp: {
       overlapTitle: (n: string) => `${n} matches are in both cohorts`,
+      confirm: 'To be confirmed on other matches.',
       unclear: 'No established gap between the two cohorts.',
       clear: (side: string, n: string) => `Cohort ${side} wins ${n} points more.`,
       title: 'Two groups of matches, face to face',
@@ -365,7 +337,7 @@ export const en: Dictionary = {
       bBetter: 'B wins more',
       caption: 'Comparison of the two cohorts',
       difference: (d: string, low: string, high: string) =>
-        `Gap A − B: ${d} points, 95% interval from ${low} to ${high}. To be confirmed on other matches.`,
+        `Gap A − B: ${d} points, 95% interval from ${low} to ${high}.`,
       overlap:
         'The two rates are not independent, so the gap is not computed. Separate the cohorts, for instance by dropping in B what A keeps.',
       empty: 'One cohort has no match: no difference to compute.',
@@ -553,19 +525,9 @@ export const en: Dictionary = {
   bench: {
     hero: 'Hero',
     allHeroes: 'All heroes',
-    heroOption: (name: string, n: string) => `${name} (${n})`,
-    daysShort: (d: string) => `${d} d`,
     profileAll: 'Profile, all heroes',
     profileOf: (name: string) => `Profile on ${name}`,
-    tableTitle: 'Your 10 stats',
     nMatches: (n: string) => `${n} matches`,
-    themes: {
-      economy: 'Economy',
-      combat: 'Combat',
-      survival: 'Survival',
-      precision: 'Precision',
-      objectives: 'Objectives',
-    },
     pointText: (date: string, hero: string, value: string, pct: string) =>
       `${date}, ${hero}: ${value}, better than ${pct}% of players`,
     period: 'Period',
@@ -580,8 +542,6 @@ export const en: Dictionary = {
     style: 'Summary and play style',
     glance: 'At a glance',
     strengths: 'Strengths',
-    weaknesses: 'Weaknesses',
-    noSignal: 'No stat stands out from the players’ median beyond chance yet.',
     caption:
       'Your stats compared with players of the same hero, at the same tier and in the same month',
     col: {
@@ -630,25 +590,20 @@ export const en: Dictionary = {
       neutral_damage_per_min: 'Neutral dmg/min',
       healing_per_min: 'Healing/min',
     },
-    fewer: 'lower = better',
     timeTitle: (metric: string) => `${metric}, match by match`,
     timeLabel: (metric: string, n: string) =>
       `Percentile of each of your ${n} matches for ${metric}, with the rolling median over 10 matches.`,
     timeNote:
       'Dot: one match. Line: median of the last 10 matches. Horizontal line: the players’ median (50).',
-    distTitle: 'Within the distribution of players',
+    distTitle: (hero: string) => `Among ${hero} players`,
     distLabel: (metric: string, cell: string) =>
       `Distribution of ${metric} among players of the same hero (${cell}), with your matches.`,
     distNote: (cell: string, n: string, total: string) =>
       `Baseline: ${cell}. Ticks under the curve: ${n} of your ${total} matches, those in this slice. Solid line: your median; dashed: the players’ median.`,
-    pickHero: 'Pick a hero to see the players’ distribution.',
     method:
       'Each match is placed among matches of the same hero, at the same average badge tier and in the same month (deadlock-api data, normal mode). The summary is the median of your percentiles, with its exact 95% interval. “Signal”: at least 10 matches, at least 10 points away from 50, and a sign test that survives correction for multiple comparisons (q < 0.10). Other rows are exploratory. A high percentile may come from play style as much as from skill.',
-    matchTitle: 'Match benchmarks',
     matchNote: (cell: string) =>
       `Right-hand figure: better than this share of players of the same hero (${cell}).`,
-    matchNone: 'No baseline for this match (unknown badge or hero missing from the data).',
-    matchLoading: 'Loading baselines…',
   },
   meta: {
     verdict: {
@@ -772,35 +727,53 @@ export const en: Dictionary = {
     cancel: 'Cancel',
     shortcuts: 'Keyboard shortcuts',
     keys: [
-      ['Ctrl K', 'Command palette (views, heroes, queries, matches)'],
-      ['Ctrl 1–5', 'Overview, Benchmarks, Meta, Data Lab, Matches'],
+      ['Ctrl K', 'Find a view, a hero, a query or a match'],
+      ['Ctrl 1 to 9, 0', 'Open a view, in menu order'],
       ['Ctrl R', 'Sync matches'],
-      ['Alt ← / Alt →', 'Previous view, next view (also the mouse side buttons)'],
-      ['↑ ↓ Home End', 'Move through the match list, a chart or a tooltip'],
-      ['Enter', 'Open the selected match'],
-      ['Esc', 'Close the match detail'],
+      ['Alt ← / Alt →', 'Go back, go forward (also the mouse side buttons)'],
+      ['↑ ↓ Home End', 'Move through the match list or a chart'],
+      ['← →', 'Switch tabs'],
+      ['Enter', 'Open the selected match or point'],
+      ['Esc', 'Close the match report'],
     ] as [string, string][],
     method: 'Methodology',
     methodItems: [
       [
-        'Win rate',
-        'Always shown with its 95% Wilson confidence interval and the number of matches. Under 10 matches, the row is dimmed and marked “small sample”.',
+        'Three levels of certainty',
+        'A fact is counted in your matches. A trend describes without concluding and stays uncoloured. A signal has passed a test: only signals, wins and losses are green or red.',
+      ],
+      ['Win rate', 'Always with its number of matches and its 95% Wilson interval.'],
+      [
+        'Benchmarks and percentiles',
+        'Each stat of a match is placed among players of the same hero, average rank and month. 50 is their median. A signal takes at least 10 matches, a median at least 10 points away from 50, a sign test corrected for multiple comparisons (Benjamini-Hochberg, q < 0.10) and a per-session interval that excludes 50.',
       ],
       [
-        'Signal',
-        'A gap is called a Signal only if it passes three filters: a test corrected for multiple comparisons (Benjamini-Hochberg, q < 0.10), at least 10 matches and a gap of at least 10 points. Only Signals and facts (win, loss, rank change) are colored.',
+        'Why per session',
+        'Two matches from the same evening are alike. Counting them as independent makes intervals too narrow: they are computed between sessions, not between matches.',
+      ],
+      [
+        'Coach',
+        'Three priorities at most, among gaps tested together: stats on a hero, facets going down, difficult opponents. Nothing solid, nothing shown. The coach describes a gap, it does not know its cause.',
+      ],
+      [
+        'Progress',
+        'Two periods compared facet by facet, with a per-session interval. Calling it progress or decline takes at least 8 matches and 3 sessions on each side, a 5-point gap and q < 0.10.',
       ],
       [
         'Meta',
-        'Your wins against or with each hero, compared with your usual level against players of the same badge. That level shifts each expectation in log-odds (logistic model): an edge flattens near 0% and 100% instead of being added in points. Only ranked and unranked matches count, as in the API’s reference.',
+        'Your wins against or with each hero, compared with players of the same hero and rank, shifted by your usual level in log-odds.',
       ],
       [
-        'Benchmarks',
-        'Each stat of a match is placed among players of the same hero, tier and month (percentile). The median of your percentiles is given with its interval.',
+        'Items',
+        'The share of your matches where you buy an item, compared with other players of the hero. The raw win rate of an item is never shown: expensive items are mostly bought when winning.',
       ],
       [
-        'Data Lab comparison',
-        'Gap between two cohorts with the Newcombe interval, only when they share no match. No invented score: no rating out of 100, no S/A/B tiers.',
+        'Sessions',
+        'Matches separated by a break shorter than the chosen threshold. Differences along a session are described, never blamed on fatigue or mood.',
+      ],
+      [
+        'Data Lab',
+        'Exploratory queries, without a test: two groups are compared with the Newcombe interval, only when they share no match.',
       ],
     ] as [string, string][],
     privacy: 'Privacy',
@@ -833,8 +806,8 @@ export const en: Dictionary = {
       noOther: 'Needs another hero played at least 5 times.',
       tier: 'Hollow dot: the same matches, placed among players of the tier above.',
     },
-    above: 'Above',
-    below: 'Below',
+    above: 'Better',
+    below: 'Worse',
     more: 'Higher',
     less: 'Lower',
     trendHint: (n: string) => `Your last ${n} matches on this hero against the ${n} before`,
@@ -886,7 +859,6 @@ export const en: Dictionary = {
     ctaButton: 'Try demo mode',
     bannerTitle: 'Demo mode active',
     bannerBody: 'Local synthetic data · zero network requests.',
-    exit: 'Exit demo',
   },
   ...insight,
 };

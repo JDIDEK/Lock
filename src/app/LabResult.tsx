@@ -85,7 +85,7 @@ function Result({
   const reference = spec.groupBy.length ? overall.winRate : null;
   const needs = needsOf(spec);
   const multi = spec.groupBy.some((g) => g === 'enemy' || g === 'ally');
-  const th = 'h-10 pr-6 font-normal text-muted';
+  const th = 'h-10 font-normal text-muted';
   return (
     <>
       <p className="pb-4 text-muted" role="status">
@@ -101,20 +101,20 @@ function Result({
         <thead className="sticky top-0 z-[1] bg-ink">
           <tr>
             {spec.groupBy.map((g) => (
-              <th key={g} scope="col" className={th}>
+              <th key={g} scope="col" className={`${th} pr-6`}>
                 <span className="inline-block first-letter:uppercase">{l.phrases.groupBy[g]}</span>
               </th>
             ))}
-            <th scope="col" className={`${th} text-right`}>
+            <th scope="col" className={`${th} pr-6 text-right`}>
               {t.meta.col.matches}
             </th>
-            <th scope="col" className={`${th} w-[38%]`}>
+            <th scope="col" className={`${th} w-[38%] pr-6`}>
               {l.winRate}
             </th>
-            <th scope="col" className={`${th} text-right whitespace-nowrap`}>
+            <th scope="col" className={`${th} pr-6 text-right whitespace-nowrap`}>
               {t.matches.col.kda}
             </th>
-            <th scope="col" className={`${th} pr-0 text-right whitespace-nowrap`}>
+            <th scope="col" className={`${th} text-right whitespace-nowrap`}>
               {l.soulsPerMin}
             </th>
           </tr>

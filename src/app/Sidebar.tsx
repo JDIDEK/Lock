@@ -4,7 +4,7 @@ import { importStatus } from '../ingest/status';
 import { type Account, useApp } from './AppContext';
 import { FOLLOW_VIEWS, shortcutOf, UNDERSTAND_VIEWS, type View } from './navigation';
 import { Icon, type IconName } from './ui/Icon';
-import { Kbd } from './ui/Panel';
+import { Kbd } from './ui/Kbd';
 import { RankBadge } from './ui/RankBadge';
 import { usePlayer } from './usePlayer';
 import type { Updates } from './useUpdate';

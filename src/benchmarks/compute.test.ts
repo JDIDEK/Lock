@@ -3,8 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createDb } from '../db/client';
 import { account, match, myFinalStats, myMatch } from '../db/schema';
 import { createTestDriver } from '../db/test-driver';
-import { loadMyMatches } from '../matches/data';
-import { loadBenchData, matchBenchmarks, rollingMedian, summarize } from './compute';
+import { loadBenchData, rollingMedian, summarize } from './compute';
 
 const NOW = Date.UTC(2026, 11, 16);
 const T0 = Date.UTC(2026, 10, 10) / 1000; // novembre
@@ -113,18 +112,6 @@ describe('repères', () => {
       1,
     );
     expect(small.find((s) => s.metric === 'net_worth_per_min')?.signal).toBe(false);
-  });
-
-  it('repères d’un seul match', async () => {
-    const db = await seed(2);
-    const rows = await loadMyMatches(db, 7);
-    const row = rows.find((r) => r.matchId === 1);
-    if (!row) throw new Error('match attendu');
-    const one = await matchBenchmarks(db, row, { now: NOW, fetch: api().fetch });
-    expect(one?.cell).toBe('2026-11|11');
-    expect(one?.points.map((p) => p.metric).sort()).toEqual(['deaths', 'net_worth_per_min']);
-    const unknown = { ...row, averageBadge: null };
-    expect(await matchBenchmarks(db, unknown, { now: NOW, fetch: api().fetch })).toBeNull();
   });
 
   it('une référence en échec rend le résultat partiel, pas vide', async () => {

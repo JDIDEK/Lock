@@ -130,7 +130,7 @@ function AccountForm({
                   <button
                     type="button"
                     onClick={() => onImport(a.accountId)}
-                    className="panel flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-raised"
+                    className="rounded-lg border border-border bg-surface flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-raised"
                   >
                     <Initial name={a.personaName || String(a.accountId)} />
                     <span className="min-w-0 flex-1">
@@ -140,7 +140,7 @@ function AccountForm({
                       <span className="block text-xs text-muted">{a.accountId}</span>
                     </span>
                     {a.mostRecent && (
-                      <span className="rounded-md bg-raised px-2 py-0.5 text-[11px] text-ivory">
+                      <span className="rounded-md bg-raised px-2 py-0.5 text-xs text-ivory">
                         {t.import.lastUsed}
                       </span>
                     )}
@@ -186,7 +186,7 @@ function AccountForm({
         {results && results.length > 0 && (
           <div className="mt-6">
             <h2 className="field-label">{t.import.pick}</h2>
-            <ul className="panel divide-y divide-border overflow-hidden">
+            <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
               {results.map((p) => (
                 <li key={p.account_id}>
                   <button

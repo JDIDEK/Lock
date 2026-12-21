@@ -125,8 +125,7 @@ export function LabSeriesChart({
                     x2={width - PAD.right}
                     y1={y(v)}
                     y2={y(v)}
-                    stroke={v === 0.5 ? 'var(--color-border-strong)' : 'var(--color-border)'}
-                    strokeDasharray={v === 0.5 ? '4 4' : undefined}
+                    stroke="var(--color-border)"
                   />
                   <text
                     x={PAD.left - 8}

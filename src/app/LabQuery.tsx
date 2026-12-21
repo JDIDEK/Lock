@@ -84,24 +84,27 @@ export function QueryEditor({
             onChange={(e) => onChange({ ...draft, lastN: e.target.value.replace(/\D/g, '') })}
           />
         </label>
-        <label className="flex items-center gap-2 text-muted">
-          {l.from}
-          <input
-            type="date"
-            className="field-input w-36"
-            value={toDateInput(draft.from)}
-            onChange={(e) => onChange({ ...draft, from: fromDateInput(e.target.value, false) })}
-          />
-        </label>
-        <label className="flex items-center gap-2 text-muted">
-          {l.to}
-          <input
-            type="date"
-            className="field-input w-36"
-            value={toDateInput(draft.to)}
-            onChange={(e) => onChange({ ...draft, to: fromDateInput(e.target.value, true) })}
-          />
-        </label>
+        <span className="flex items-center gap-2 text-muted">
+          {' '}
+          <label className="contents">
+            {l.from}
+            <input
+              type="date"
+              className="field-input w-36"
+              value={toDateInput(draft.from)}
+              onChange={(e) => onChange({ ...draft, from: fromDateInput(e.target.value, false) })}
+            />
+          </label>
+          <label className="contents">
+            {l.to}
+            <input
+              type="date"
+              className="field-input w-36"
+              value={toDateInput(draft.to)}
+              onChange={(e) => onChange({ ...draft, to: fromDateInput(e.target.value, true) })}
+            />
+          </label>
+        </span>
       </Line>
       <Line label={l.conditions}>
         <ul className="contents">

@@ -144,7 +144,6 @@ export const insight = {
       `One match in two falls between the ${ord(lo)} and ${ord(hi)} percentile.`,
     bestSession: 'Best session',
     worstSession: 'Hardest session',
-    average: 'Averages for the period',
   },
   coach: {
     title: 'Coach',
@@ -161,7 +160,6 @@ export const insight = {
       `The Coach speaks from ${need} comparable matches spread over 5 sessions.`,
     percentile: 'percentile',
     points: 'points',
-    observation: 'Observation',
     lead: 'Lead',
     evidence: 'Strength of evidence',
     solid: { high: 'High', medium: 'Fair' },
@@ -371,14 +369,11 @@ export const insight = {
     },
     hoursNote: 'Match start time. Exploratory: opponents also change with the hour.',
     calendar: 'Calendar',
-    firstLast: 'First and last match',
-    firstLastText: (a: string, b: string) => `${a} in the first match, ${b} in the last`,
     none: 'No session in this period.',
     method:
       'A session groups matches separated by a break shorter than the chosen threshold. These numbers describe associations: they say nothing about your fatigue or mood. The streak effect is compared with random orderings of the matches within each session, because the raw gap is misleading.',
   },
   debrief: {
-    tab: 'Debrief',
     economyTab: 'Economy',
     result: 'The result',
     play: 'Your play',

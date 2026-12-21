@@ -2,6 +2,7 @@
 // même héros, au même palier et le même mois ; puis match par match et dans la
 // distribution, pour celle qu'on choisit.
 import { useMemo, useState } from 'react';
+import type { BenchPoint } from '../benchmarks/compute';
 import { type MetricSummary, summarize } from '../benchmarks/compute';
 import { DIMENSION_METRICS, DIMENSIONS, type Metric } from '../benchmarks/metrics';
 import { useApp } from './AppContext';
@@ -106,6 +107,8 @@ function Body({ data, hero, metric }: { data: Bench; hero: number | null; metric
     );
   };
   const name = t.bench.metric[metric];
+  // Une distribution n'existe que héros par héros : sans choix, le plus joué.
+  const shown = hero ?? mostPlayed(chosen);
   return (
     <div className="space-y-12">
       <div className="grid items-start gap-x-14 gap-y-10 xl:grid-cols-2">
@@ -126,13 +129,16 @@ function Body({ data, hero, metric }: { data: Bench; hero: number | null; metric
           <Section id="time-title" title={t.bench.timeTitle(name)} hint={t.bench.timeNote}>
             <TimeChart metric={metric} points={chosen} />
           </Section>
-          <Section id="dist-title" title={t.bench.distTitle}>
-            {hero === null ? (
-              <p className="py-4 text-muted">{t.bench.pickHero}</p>
-            ) : (
-              <Distribution metric={metric} points={chosen} data={data} hero={hero} />
-            )}
-          </Section>
+          {shown !== undefined && (
+            <Section id="dist-title" title={t.bench.distTitle(heroName(shown))}>
+              <Distribution
+                metric={metric}
+                points={chosen.filter((p) => p.hero === shown)}
+                data={data}
+                hero={shown}
+              />
+            </Section>
+          )}
         </div>
       </div>
       <Section id="glance-title" title={t.bench.glance}>
@@ -165,4 +171,10 @@ function Body({ data, hero, metric }: { data: Bench; hero: number | null; metric
       </Method>
     </div>
   );
+}
+
+function mostPlayed(points: readonly BenchPoint[]): number | undefined {
+  const counts = new Map<number, number>();
+  for (const p of points) counts.set(p.hero, (counts.get(p.hero) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
 }

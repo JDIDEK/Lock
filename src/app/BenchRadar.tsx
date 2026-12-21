@@ -6,20 +6,19 @@ import type { MetricSummary } from '../benchmarks/compute';
 import type { Metric } from '../benchmarks/metrics';
 import type { Dictionary } from '../i18n/fr';
 
-/** Thèmes du tableau et du radar, dans l'ordre des axes. */
-export const THEMES: readonly {
-  key: 'economy' | 'combat' | 'survival' | 'precision' | 'objectives';
-  metrics: readonly Metric[];
-}[] = [
-  { key: 'economy', metrics: ['net_worth_per_min', 'last_hits'] },
-  { key: 'combat', metrics: ['player_damage_per_min', 'kills', 'assists', 'kda'] },
-  { key: 'survival', metrics: ['deaths'] },
-  { key: 'precision', metrics: ['accuracy', 'crit_shot_rate'] },
-  { key: 'objectives', metrics: ['boss_damage_per_min'] },
+/** Ordre fixe des axes : économie, combat, survie, visée, objectifs. */
+export const RADAR_ORDER: readonly Metric[] = [
+  'net_worth_per_min',
+  'last_hits',
+  'player_damage_per_min',
+  'kills',
+  'assists',
+  'kda',
+  'deaths',
+  'accuracy',
+  'crit_shot_rate',
+  'boss_damage_per_min',
 ];
-
-/** Ordre fixe et thématique : économie, combat, survie, précision, objectifs. */
-export const RADAR_ORDER: readonly Metric[] = THEMES.flatMap((g) => g.metrics);
 
 const R = 150;
 const W = 2 * R + 260; // place des libellés à gauche et à droite
