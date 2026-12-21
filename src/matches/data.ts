@@ -1,6 +1,6 @@
 // Lecture des matchs pour la vue Matchs (docs/03-vue-matchs.md) : une lecture
 // par version des données, puis filtres en mémoire.
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, lt, lte, or, sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import {
   match,
@@ -108,8 +108,24 @@ export async function loadLineups(db: Db, accountId: number): Promise<Lineups> {
   );
 }
 
+/** Lus par pages : 10 000 lignes décodées d'un coup figeraient l'interface 200 ms. */
+const PAGE = 2000;
+
 /** Mes matchs, du plus récent au plus ancien. */
 export async function loadMyMatches(db: Db, accountId: number): Promise<MatchRow[]> {
+  const all: MatchRow[] = [];
+  for (;;) {
+    const page = await loadPage(db, accountId, all.at(-1));
+    for (const row of page) all.push(row);
+    if (page.length < PAGE) return all;
+  }
+}
+
+async function loadPage(
+  db: Db,
+  accountId: number,
+  after: { startTime: number; matchId: number } | undefined,
+): Promise<MatchRow[]> {
   const rows = await db
     .select({
       accountId: myMatch.accountId,
@@ -148,8 +164,15 @@ export async function loadMyMatches(db: Db, accountId: number): Promise<MatchRow
       and(eq(myFinalStats.accountId, myMatch.accountId), eq(myFinalStats.matchId, myMatch.matchId)),
     )
     .leftJoin(matchTimeline, eq(matchTimeline.matchId, myMatch.matchId))
-    .where(eq(myMatch.accountId, accountId))
+    .where(
+      and(
+        eq(myMatch.accountId, accountId),
+        after && lte(myMatch.startTime, after.startTime),
+        after && or(lt(myMatch.startTime, after.startTime), lt(myMatch.matchId, after.matchId)),
+      ),
+    )
     .orderBy(desc(myMatch.startTime), desc(myMatch.matchId))
+    .limit(PAGE)
     .all();
 
   return rows.map(({ outcomeSource, final, lead540, lead900, lead1200, ...r }) => {

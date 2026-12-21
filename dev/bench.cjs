@@ -1,6 +1,7 @@
 // Mesures sur le build de production, dans Chromium : node dev/bench.cjs <url> <tailles> <sortie.json>
 // Prérequis : bases de dev/bench-db.mts, `pnpm build`, `vite preview --mode web`.
-// « Stable » = dernier changement du DOM avant 400 ms de calme, aucune requête en cours. API et images bloquées.
+// « Stable » = dernier changement du DOM (barre latérale exclue) avant 400 ms de calme, aucune
+// requête en cours. API et images bloquées.
 const { writeFileSync } = require('node:fs');
 const { chromium } = require('playwright');
 
@@ -14,8 +15,12 @@ const watch = () => {
   window.__last = performance.now();
   window.__long = [];
   const start = () =>
-    new MutationObserver(() => {
-      window.__last = performance.now();
+    new MutationObserver((changes) => {
+      // La barre latérale suit l'import en tâche de fond : elle ne fait pas attendre la vue.
+      if (
+        changes.some((c) => !(c.target.closest ? c.target : c.target.parentElement)?.closest('nav'))
+      )
+        window.__last = performance.now();
     }).observe(document.documentElement, {
       childList: true,
       subtree: true,

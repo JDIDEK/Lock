@@ -7,7 +7,7 @@ import { cacheKey } from '../api/scope';
 import type { Db } from '../db/client';
 import { refCache } from '../db/schema';
 import { REFERENCE_MATCH_MODE } from '../ingest/normalize';
-import { type CachedRef, freshRef, monthBounds, readRefs, withRetry } from '../meta/reference';
+import { type CachedRef, monthBounds, readRefs, withRetry } from '../meta/reference';
 import { METRICS, type Metric } from './metrics';
 import { LEVELS } from './stats';
 
@@ -64,7 +64,7 @@ export async function cachedDistributions(
   return (s) => rows.get(paramsOf(s.month, s.tier));
 }
 
-/** Distributions d'un mois et d'un palier : `cached` si elle est à jour, sinon l'API. */
+/** Télécharge les distributions d'un mois et d'un palier ; hors ligne, l'ancien `cached` sert. */
 export async function loadDistributions(
   db: Db,
   { month, tier }: Slice,
@@ -72,8 +72,6 @@ export async function loadDistributions(
   options: { now: number; fetch?: Fetch; sleep?: (ms: number) => Promise<void> },
 ): Promise<Distributions> {
   const params = paramsOf(month, tier);
-  const fresh = freshRef(cached, month, options.now);
-  if (fresh) return fresh as Distributions;
 
   const { start, end } = monthBounds(month);
   const response = await withRetry(

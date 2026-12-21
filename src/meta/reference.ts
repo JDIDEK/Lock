@@ -28,7 +28,7 @@ const synergyRow = z.object({
 });
 
 /** Paires compactes : [héros, autre, victoires, matchs]. */
-type Compact = [number, number, number, number][];
+export type Compact = [number, number, number, number][];
 
 /** « 2026-11 » → bornes du mois en secondes UTC (fin incluse). */
 export function monthBounds(month: string): { start: number; end: number } {
@@ -133,7 +133,7 @@ export async function cachedPairs(
   return (s) => rows.get(params(s));
 }
 
-/** Paires d'un mois et d'un badge : `cached` si elle est à jour, sinon l'API. */
+/** Télécharge les paires d'un mois et d'un badge ; hors ligne, l'ancien `cached` sert. */
 export async function loadPairs(
   db: Db,
   relation: Relation,
@@ -143,8 +143,6 @@ export async function loadPairs(
 ): Promise<Compact> {
   const route = ROUTES[relation];
   const params = cacheKey({ month, badge });
-  const fresh = freshRef(cached, month, options.now);
-  if (fresh) return fresh as Compact;
 
   const { start, end } = monthBounds(month);
   const response = await withRetry(

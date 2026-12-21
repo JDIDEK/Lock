@@ -7,7 +7,7 @@ import type { Db } from '../db/client';
 import { COMPARABLE_MATCH_MODES, NORMAL_GAME_MODE } from '../ingest/normalize';
 import { loadMyMatches, type MatchRow } from '../matches/data';
 import { TOP_TIER } from '../meta/badges';
-import { monthOf } from '../meta/reference';
+import { freshRef, monthOf } from '../meta/reference';
 import { clusteredMean, type MeanEstimate } from '../stats/cluster';
 import { benjaminiHochberg } from '../stats/core';
 import { LOWER_IS_BETTER, METRICS, type Metric, metricValue } from './metrics';
@@ -88,14 +88,21 @@ export async function computeBench(
   const cells = new Map<string, Distributions>();
   const failed: string[] = [];
   let firstError: unknown = null;
-  let done = 0;
-  options.onProgress?.(0, keys.length);
   const sliceOf = (key: string): Slice => {
     const [month = '', tier = '0'] = key.split('|');
     return { month, tier: Number(tier) };
   };
   const cached = await cachedDistributions(db, keys.map(sliceOf));
-  const queue = [...keys];
+  const queue = keys.filter((key) => {
+    const slice = sliceOf(key);
+    const known = freshRef(cached(slice), slice.month, options.now);
+    if (known) cells.set(key, known as Distributions);
+    return !known;
+  });
+  // L'avancement ne compte que les vrais téléchargements : une lecture du cache est immédiate.
+  const total = queue.length;
+  let done = 0;
+  if (total > 0) options.onProgress?.(0, total);
   await Promise.all(
     Array.from({ length: PARALLEL_DOWNLOADS }, async () => {
       for (let key = queue.shift(); key !== undefined; key = queue.shift()) {
@@ -106,7 +113,7 @@ export async function computeBench(
           failed.push(key);
           firstError ??= error;
         }
-        options.onProgress?.(++done, keys.length);
+        options.onProgress?.(++done, total);
       }
     }),
   );

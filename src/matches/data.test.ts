@@ -3,6 +3,7 @@ import bulkPlayersFixture from '../api/fixtures/bulk-players.json';
 import bulkSelfFixture from '../api/fixtures/bulk-self.json';
 import historyFixture from '../api/fixtures/match-history.json';
 import { createDb } from '../db/client';
+import { match, myMatch } from '../db/schema';
 import { createTestDriver } from '../db/test-driver';
 import { runBulkPlayersPass, runBulkSelfPass, runHistoryPass } from '../ingest/passes';
 import { ensureAccount } from '../ingest/store';
@@ -53,6 +54,46 @@ describe('vue Matchs : données', () => {
     const detail = await loadMatchDetail(db, rows[0] as (typeof rows)[0]);
     expect(detail.teams).toEqual([]);
     expect(detail.bans).toBeNull();
+  });
+
+  it('au-delà d’une page : chaque match une fois, même à la même seconde', async () => {
+    const db = createDb(createTestDriver());
+    await ensureAccount(db, { accountId: ACCOUNT, addedAt: 0 });
+    const ids = Array.from({ length: 4100 }, (_, i) => i + 1);
+    for (let i = 0; i < ids.length; i += 500) {
+      const slice = ids.slice(i, i + 500);
+      // 30 matchs par instant : les limites de page tombent au milieu d'une égalité.
+      const at = (id: number) => Math.floor(id / 30);
+      await db.insert(match).values(
+        slice.map((matchId) => ({
+          matchId,
+          startTime: at(matchId),
+          durationS: 1800,
+          matchMode: 1,
+          gameMode: 1,
+          updatedAt: 0,
+        })),
+      );
+      await db.insert(myMatch).values(
+        slice.map((matchId) => ({
+          accountId: ACCOUNT,
+          matchId,
+          startTime: at(matchId),
+          heroId: 1,
+          team: 0,
+          outcome: 'win' as const,
+          outcomeSource: 'api' as const,
+          kills: 0,
+          deaths: 0,
+          assists: 0,
+          netWorth: 0,
+          lastHits: 0,
+          denies: 0,
+        })),
+      );
+    }
+    const rows = await loadMyMatches(db, ACCOUNT);
+    expect(rows.map((r) => r.matchId)).toEqual([...ids].reverse());
   });
 
   it('composition connue : mon équipe d’abord, 6 contre 6, moi inclus, objets chargés', async () => {

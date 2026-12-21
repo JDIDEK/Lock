@@ -36,18 +36,16 @@ describe('objets', () => {
     const mine = { accountId: 1, team: 0, outcome: 'win' as const, outcomeSource: 'api' as const };
     const zero = { kills: 0, deaths: 0, assists: 0, netWorth: 0, lastHits: 0, denies: 0 };
     await db.insert(account).values({ accountId: 1, addedAt: 0 });
-    await db
-      .insert(match)
-      .values(
-        [1, 2].map((matchId) => ({
-          matchId,
-          startTime: 0,
-          durationS: 1800,
-          matchMode: 4,
-          gameMode: 1,
-          updatedAt: 0,
-        })),
-      );
+    await db.insert(match).values(
+      [1, 2].map((matchId) => ({
+        matchId,
+        startTime: 0,
+        durationS: 1800,
+        matchMode: 4,
+        gameMode: 1,
+        updatedAt: 0,
+      })),
+    );
     await db.insert(myMatch).values([
       { ...mine, ...zero, matchId: 1, heroId: 5, startTime: 10 },
       { ...mine, ...zero, matchId: 2, heroId: 6, startTime: 20 },
