@@ -17,6 +17,9 @@ export const num = (v: number, digits = 0): string => {
   return format.format(v);
 };
 
+/** Percentile à écrire en rang : de 1 à 99, « 0e percentile » n'existe pas. */
+export const rank100 = (p: number): string => num(Math.min(99, Math.max(1, Math.round(p))));
+
 /** Nombre signé avec un vrai signe moins ; zéro sans signe. */
 export const signed = (v: number, digits = 0): string => {
   const k = 10 ** digits;

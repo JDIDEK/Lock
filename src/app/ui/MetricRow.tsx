@@ -30,7 +30,7 @@ export function MetricRow({
     <li
       onPointerEnter={() => onHover?.(true)}
       onPointerLeave={() => onHover?.(false)}
-      className={`relative grid min-h-12 grid-cols-[minmax(0,10rem)_4rem_minmax(0,1fr)_6.5rem] items-center gap-4 border-b border-border ${
+      className={`relative grid min-h-12 grid-cols-[minmax(0,9rem)_4rem_minmax(0,1fr)_5.75rem] items-center gap-4 border-b border-border ${
         selected
           ? 'bg-surface before:absolute before:inset-y-2 before:-left-3 before:w-0.5 before:bg-ivory'
           : ''

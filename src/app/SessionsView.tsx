@@ -266,7 +266,7 @@ function List({
                 <th scope="row" className="py-3 pr-6 text-left align-middle font-normal">
                   <button
                     type="button"
-                    aria-label={s.open(date(x.start, 'medium'))}
+                    title={s.open(date(x.start, 'medium'))}
                     onClick={() =>
                       open.matches({
                         ids: x.matches.map((m) => m.matchId),

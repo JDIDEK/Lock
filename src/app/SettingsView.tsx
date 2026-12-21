@@ -10,6 +10,7 @@ import { num } from './format';
 import { resetResources } from './resource';
 import type { AccountActions } from './Sidebar';
 import { Icon } from './ui/Icon';
+import { Img } from './ui/Img';
 import { Kbd } from './ui/Kbd';
 import { PageHeader, Section } from './ui/Page';
 import { RankBadge } from './ui/RankBadge';
@@ -101,16 +102,19 @@ function Profile({ account, actions }: { account: Account; actions: AccountActio
   return (
     <section aria-labelledby="settings-profile">
       <div className="flex flex-wrap items-center gap-4">
-        {player?.profile?.avatar ? (
-          <img src={player.profile.avatar} alt="" className="size-14 rounded-lg" />
-        ) : (
-          <span
-            aria-hidden="true"
-            className="grid size-14 place-items-center rounded-lg bg-raised text-xl font-semibold"
-          >
-            {name.slice(0, 1).toUpperCase()}
-          </span>
-        )}
+        <Img
+          src={player?.profile?.avatar}
+          alt=""
+          className="size-14 rounded-lg"
+          fallback={
+            <span
+              aria-hidden="true"
+              className="grid size-14 place-items-center rounded-lg bg-raised text-xl font-semibold"
+            >
+              {name.slice(0, 1).toUpperCase()}
+            </span>
+          }
+        />
         <div className="min-w-0 flex-1">
           <h2 id="settings-profile" className="truncate text-lg font-semibold tracking-[-0.02em]">
             {name}

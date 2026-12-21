@@ -27,7 +27,7 @@ export function Segmented<T extends string>({
         {label}
       </span>
       <div
-        className={`inline-flex rounded-md border border-border-strong/60 p-0.5 ${small ? 'h-7' : 'h-9'}`}
+        className={`inline-flex rounded-md border border-border-strong/60 bg-ink p-0.5 ${small ? 'h-7' : 'h-9'}`}
       >
         {options.map((o) => (
           <label

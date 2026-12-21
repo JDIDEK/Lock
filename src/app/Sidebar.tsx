@@ -4,6 +4,7 @@ import { importStatus } from '../ingest/status';
 import { type Account, useApp } from './AppContext';
 import { FOLLOW_VIEWS, shortcutOf, UNDERSTAND_VIEWS, type View } from './navigation';
 import { Icon, type IconName } from './ui/Icon';
+import { Img } from './ui/Img';
 import { Kbd } from './ui/Kbd';
 import { RankBadge } from './ui/RankBadge';
 import { usePlayer } from './usePlayer';
@@ -66,7 +67,7 @@ export function Sidebar({
           {shortcut && (
             <span
               aria-hidden="true"
-              className="font-mono text-xs text-muted opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+              className="text-xs text-muted opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
             >
               {shortcut}
             </span>
@@ -226,20 +227,19 @@ function PlayerCard({ account, actions }: { account: Account; actions: AccountAc
         aria-haspopup="menu"
         className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-raised/60"
       >
-        {player?.profile?.avatar ? (
-          <img
-            src={player.profile.avatar}
-            alt=""
-            className="size-8 shrink-0 rounded-md object-cover"
-          />
-        ) : (
-          <span
-            aria-hidden="true"
-            className="grid size-8 shrink-0 place-items-center rounded-md bg-raised font-semibold"
-          >
-            {label.slice(0, 1).toUpperCase()}
-          </span>
-        )}
+        <Img
+          src={player?.profile?.avatar}
+          alt=""
+          className="size-8 shrink-0 rounded-md object-cover"
+          fallback={
+            <span
+              aria-hidden="true"
+              className="grid size-8 shrink-0 place-items-center rounded-md bg-raised font-semibold"
+            >
+              {label.slice(0, 1).toUpperCase()}
+            </span>
+          }
+        />
         <span className="min-w-0 flex-1">
           <span
             className="block truncate text-[13px] font-medium"

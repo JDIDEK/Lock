@@ -46,17 +46,19 @@ export function CommandPalette({
     if (!shown) return;
     setQuery('');
     setActive(0);
-    const frame = requestAnimationFrame(() => inputRef.current?.focus());
-    if (ready) {
-      void appDb()
-        .then((db) => listSaved(db, ready.accountId))
-        .then(setSavedQueries)
-        .catch(() => setSavedQueries([]));
-    } else {
-      setSavedQueries([]);
-    }
-    return () => cancelAnimationFrame(frame);
-  }, [shown, ready]);
+    inputRef.current?.focus();
+  }, [shown]);
+
+  // À part : pendant un import le compte change sans cesse, la saisie doit rester.
+  const accountId = ready?.accountId ?? null;
+  useEffect(() => {
+    if (!shown) return;
+    if (accountId === null) return setSavedQueries([]);
+    appDb()
+      .then((db) => listSaved(db, accountId))
+      .then(setSavedQueries)
+      .catch(() => setSavedQueries([]));
+  }, [shown, accountId]);
 
   // Comptage des héros joués pour les trier par volume.
   const playedHeroes = useMemo(() => {

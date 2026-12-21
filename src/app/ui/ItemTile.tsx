@@ -1,6 +1,7 @@
 // Icône d'un objet, cernée de la couleur de sa catégorie dans le jeu. Décorative :
 // le nom est écrit à côté ou en infobulle.
 import type { ItemAsset, ItemSlot } from '../../meta/items';
+import { Img } from './Img';
 
 export const SLOT_COLOR: Record<ItemSlot, string> = {
   weapon: '#d99a43',
@@ -28,11 +29,13 @@ export function ItemTile({
       }`}
       style={{ borderColor: SLOT_COLOR[asset?.slot ?? 'other'] }}
     >
-      {asset?.icon ? (
-        <img src={asset.icon} alt="" loading="lazy" className="size-full object-cover" />
-      ) : (
-        <span aria-hidden="true">{asset?.name.slice(0, 2) ?? '?'}</span>
-      )}
+      <Img
+        src={asset?.icon}
+        alt=""
+        loading="lazy"
+        className="size-full object-cover"
+        fallback={<span aria-hidden="true">{asset?.name.slice(0, 2) ?? '?'}</span>}
+      />
     </span>
   );
 }

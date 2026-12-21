@@ -140,7 +140,7 @@ export function MatchTable({
   const after = total - (offsets[end] ?? total);
   const columns = compact ? 2 : 8;
   const c = t.matches.col;
-  const th = `sticky top-0 z-10 h-9 bg-ink pr-5 text-left font-normal text-muted shadow-[inset_0_-1px_0_var(--color-border)]`;
+  const th = `sticky top-0 z-10 h-9 bg-ink text-left font-normal text-muted shadow-[inset_0_-1px_0_var(--color-border)]`;
   const cell = 'pr-5';
   return (
     <div
@@ -151,42 +151,42 @@ export function MatchTable({
       <table className="w-full table-fixed border-collapse" aria-rowcount={items.length + 1}>
         <caption className="sr-only">{t.matches.caption}</caption>
         <colgroup>
-          <col className={compact ? undefined : 'w-[13.5rem]'} />
-          <col className={compact ? 'w-28' : 'w-32'} />
+          <col className={compact ? undefined : 'w-44 min-[1440px]:w-[13.5rem]'} />
+          <col className={compact ? 'w-28' : 'w-28 min-[1440px]:w-32'} />
           {!compact && (
             <>
-              <col className="w-32" />
+              <col className="w-28 min-[1440px]:w-32" />
               <col />
               <col className="w-28" />
-              <col className="w-20" />
-              <col className="w-[12.5rem] max-xl:w-0" />
+              <col className="w-16 min-[1440px]:w-20" />
+              <col className="w-[11.5rem] max-xl:w-0 min-[1440px]:w-[12.5rem]" />
               <col className="w-20" />
             </>
           )}
         </colgroup>
         <thead className={compact ? 'sr-only' : ''}>
           <tr aria-rowindex={1}>
-            <th scope="col" className={th}>
+            <th scope="col" className={`${th} pr-5`}>
               {c.hero}
             </th>
-            <th scope="col" className={th}>
+            <th scope="col" className={`${th} pr-5`}>
               {c.result}
             </th>
             {!compact && (
               <>
-                <th scope="col" className={th}>
+                <th scope="col" className={`${th} pr-5`}>
                   {c.kda}
                 </th>
-                <th scope="col" className={th} title={t.home.heroPlayHint}>
+                <th scope="col" className={`${th} pr-5`} title={t.home.heroPlayHint}>
                   {c.play}
                 </th>
-                <th scope="col" className={`${th} text-right`}>
+                <th scope="col" className={`${th} pr-5 text-right`}>
                   {c.netWorth}
                 </th>
-                <th scope="col" className={th}>
+                <th scope="col" className={`${th} pr-5`}>
                   {c.badge}
                 </th>
-                <th scope="col" className={`${th} max-xl:hidden`}>
+                <th scope="col" className={`${th} pr-5 max-xl:hidden`}>
                   {c.lineup}
                 </th>
                 <th scope="col" className={`${th} pr-2 text-right`}>

@@ -6,6 +6,7 @@ import { type ReactNode, useId, useState } from 'react';
 import type { RankPoint } from '../../overview/rank';
 import type { RankScale } from '../../overview/rankScale';
 import { ChartTooltip, chartKey } from './ChartTooltip';
+import { useImage } from './Img';
 import { useWidth } from './useWidth';
 
 const H = 268;
@@ -65,6 +66,20 @@ export function visiblePoints(ys: readonly number[], width: number): number[] {
     kept.add(low).add(high);
   }
   return [...kept].sort((a, b) => a - b);
+}
+
+/** Emblème du palier en axe, ou son nom si l'image manque. */
+function TierMark({ src, name, y }: { src: string | undefined; name: string; y: number }) {
+  const image = useImage(src);
+  return image.src ? (
+    <image href={image.src} onError={image.onError} x={4} y={y - 13} width={26} height={26}>
+      <title>{name}</title>
+    </image>
+  ) : (
+    <text x={0} y={y + 4} className="fill-muted text-xs">
+      {name.slice(0, 6)}
+    </text>
+  );
 }
 
 export function RankChart({
@@ -219,7 +234,6 @@ export function RankChart({
             {/* Débuts de palier : pointillés à la couleur du palier, emblème en axe. */}
             {scale.lines.map(({ tier, at }) => {
               const by = y(at);
-              const src = emblem(tier);
               return (
                 <g key={tier}>
                   <line
@@ -231,15 +245,7 @@ export function RankChart({
                     strokeOpacity={0.75}
                     strokeDasharray="7 6"
                   />
-                  {src ? (
-                    <image href={src} x={4} y={by - 13} width={26} height={26}>
-                      <title>{tierName(tier)}</title>
-                    </image>
-                  ) : (
-                    <text x={4} y={by + 4} className="fill-muted text-xs">
-                      {tierName(tier)}
-                    </text>
-                  )}
+                  <TierMark src={emblem(tier)} name={tierName(tier)} y={by} />
                 </g>
               );
             })}
@@ -278,7 +284,7 @@ export function RankChart({
                 x={x(points.length - 1) - 8}
                 y={y(ords.at(-1) ?? 0) - 10}
                 textAnchor="end"
-                className="fill-ivory font-mono text-xs tabular-nums"
+                className="fill-ivory text-xs tabular-nums"
               >
                 {endLabel}
               </text>
@@ -305,15 +311,10 @@ export function RankChart({
               </g>
             )}
 
-            <text x={PAD.left} y={H - 4} className="fill-muted font-mono text-xs">
+            <text x={PAD.left} y={H - 4} className="fill-muted text-xs">
               {dateLabel(first.t)}
             </text>
-            <text
-              x={width - PAD.right}
-              y={H - 4}
-              textAnchor="end"
-              className="fill-muted font-mono text-xs"
-            >
+            <text x={width - PAD.right} y={H - 4} textAnchor="end" className="fill-muted text-xs">
               {dateLabel(last.t)}
             </text>
           </svg>

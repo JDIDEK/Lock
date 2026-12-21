@@ -160,7 +160,7 @@ export function App({
               actions={actions}
               onLocale={onLocale}
               onImport={(id) => void imports.importAccount(id)}
-              onDemo={() => void imports.startDemo()}
+              onDemo={() => void imports.startDemo(t.demo.queries)}
               onForget={(id) => {
                 void imports.forget(id);
                 open.view('overview');
@@ -209,7 +209,7 @@ function Screen({
   const { t, state, account, open } = useApp();
   const { view } = place;
   const frame =
-    'view-enter mx-auto max-w-[1360px] px-10 pt-8 pb-14 has-[[data-fill]]:pb-0 has-[[data-split]]:max-w-none has-[[data-split]]:p-0';
+    'view-enter mx-auto page-width px-10 pt-8 pb-14 has-[[data-fill]]:pb-0 has-[[data-split]]:max-w-none has-[[data-split]]:p-0';
   if (view === 'settings')
     return (
       <div className={frame}>

@@ -159,7 +159,11 @@ export function itemPopulation(catalog: Catalog, career: Career, hero: number) {
 }
 
 /** Insère le jeu de démonstration complet dans SQLite (idempotent). */
-export async function seedDemoAccount(db: Db, nowMs = Date.now()): Promise<void> {
+export async function seedDemoAccount(
+  db: Db,
+  nowMs = Date.now(),
+  names = { hero: 'Par héros joué', duration: 'Par durée' },
+): Promise<void> {
   const catalog = await loadCatalog();
   await forgetAccount(db, DEMO_ACCOUNT_ID);
   const nowSec = Math.floor(nowMs / 1000);
@@ -252,5 +256,5 @@ export async function seedDemoAccount(db: Db, nowMs = Date.now()): Promise<void>
   });
   await db
     .insert(savedQuery)
-    .values([query('Par héros joué', ['hero']), query('Par durée', ['duration'])]);
+    .values([query(names.hero, ['hero']), query(names.duration, ['duration'])]);
 }

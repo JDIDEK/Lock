@@ -851,6 +851,7 @@ export const en: Dictionary = {
   },
   demo: {
     name: 'Demo profile',
+    queries: { hero: 'By hero played', duration: 'By match length' },
     exitShort: 'Exit',
     badge: 'Demo',
     ctaTitle: 'Explore without importing an account',

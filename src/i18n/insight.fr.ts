@@ -1,6 +1,9 @@
 // Textes des vues d'analyse ajoutées par docs/13 : période, états, Vue d'ensemble,
 // Coach, Progression, Sessions, Débrief, Objets. Dans les phrases, *…* marque les
 // mots mis en valeur, dans l'ordre attendu par la vue.
+/** « 1 » → « 1er », « 25 » → « 25e ». */
+const ord = (n: string): string => (n === '1' ? '1er' : `${n}e`);
+
 export const insight = {
   period: {
     label: 'Période',
@@ -21,6 +24,9 @@ export const insight = {
     failedTitle: 'Le calcul a échoué',
     failedBody: 'Vos données ne sont pas touchées. Réessayez, ou relancez l’application.',
     retry: 'Réessayer',
+    dbTitle: 'La base locale ne répond pas',
+    dbBody:
+      'Vos données sont toujours sur ce PC. Une autre fenêtre de LockIQ est peut-être ouverte : fermez-la, puis réessayez.',
     refs: (done: string, total: string) => `Références téléchargées : ${done} sur ${total}`,
     refsHint: 'Seulement la première fois : elles restent ensuite sur ce PC.',
     computing: 'Calcul en cours',
@@ -136,7 +142,7 @@ export const insight = {
     rank: 'Rang',
     regular: 'Votre match type',
     regularBody: (lo: string, hi: string) =>
-      `Un match sur deux tombe entre le ${lo}e et le ${hi}e percentile.`,
+      `Un match sur deux tombe entre le ${ord(lo)} et le ${ord(hi)} percentile.`,
     bestSession: 'Meilleure session',
     worstSession: 'Session la plus dure',
   },
@@ -175,7 +181,7 @@ export const insight = {
       mechanics: 'Votre visée recule',
     },
     trendFact: (from: string, to: string) =>
-      `Du ${from}e au ${to}e percentile, sur vos 30 derniers matchs contre les 30 d’avant.`,
+      `Du ${ord(from)} au ${ord(to)} percentile, sur vos 30 derniers matchs contre les 30 d’avant.`,
     trendMix: (same: string) =>
       `À héros égal, l’écart est de ${same} points : le reste vient des héros joués.`,
     trendLead:
@@ -190,11 +196,11 @@ export const insight = {
     pending: 'À confirmer',
     pendingHint:
       'Écarts visibles mais que le hasard peut encore expliquer. À surveiller, sans conclure.',
-    pendingRow: (p: string, n: string) => `${p}e percentile, ${n} matchs`,
+    pendingRow: (p: string, n: string) => `${ord(p)} percentile, ${n} matchs`,
     goals: 'Vos objectifs',
     goalsNone: 'Suivez une priorité pour voir ici si vos prochains matchs s’en éloignent vraiment.',
-    goalStart: (p: string, d: string) => `Départ : ${p}e percentile, le ${d}`,
-    goalNow: (p: string, n: string) => `${p}e percentile sur ${n} matchs depuis`,
+    goalStart: (p: string, d: string) => `Départ : ${ord(p)} percentile, le ${d}`,
+    goalNow: (p: string, n: string) => `${ord(p)} percentile sur ${n} matchs depuis`,
     goalWaiting: (n: string) => `Encore ${n} matchs avant de pouvoir conclure`,
     goalBetter: 'En progrès depuis le départ',
     goalWorse: 'En recul depuis le départ',
@@ -339,9 +345,9 @@ export const insight = {
     more: 'Afficher plus de sessions',
     position: 'Au fil de la session',
     positionBody: 'Taux de victoire selon la place du match dans la session.',
-    positionLabel: (i: string) => `${i}e match`,
+    positionLabel: (i: string) => `${ord(i)} match`,
     positionFirst: '1er match',
-    positionLast: (i: string) => `${i}e et suivants`,
+    positionLast: (i: string) => `${ord(i)} et suivants`,
     playTitle: 'Jeu au fil de la session',
     playBody: 'Percentile moyen, face aux joueurs du même héros et du même rang.',
     context: 'Selon le match d’avant',
@@ -392,7 +398,7 @@ export const insight = {
     worst: 'En dessous de votre habitude',
     noneBest: 'Aucune statistique nettement au-dessus.',
     noneWorst: 'Aucune statistique nettement en dessous.',
-    habit: (now: string, usual: string) => `${now}e percentile, ${usual}e d’habitude`,
+    habit: (now: string, usual: string) => `${ord(now)} percentile, ${ord(usual)} d’habitude`,
     unavailable:
       'Pas de comparaison pour ce match : il faut un rang connu, une référence et 10 matchs avant lui.',
     all: 'Toutes les statistiques du match',

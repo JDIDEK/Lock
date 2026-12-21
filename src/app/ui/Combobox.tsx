@@ -68,16 +68,12 @@ export function Combobox({
     if (!open) return;
     setQuery('');
     setHighlight(0);
-    // Focus le champ de recherche à l'ouverture.
-    const t = requestAnimationFrame(() => inputRef.current?.focus());
+    inputRef.current?.focus();
     const onOutside = (e: MouseEvent) => {
       if (root.current && !root.current.contains(e.target as Node)) setOpen(false);
     };
     window.addEventListener('mousedown', onOutside);
-    return () => {
-      cancelAnimationFrame(t);
-      window.removeEventListener('mousedown', onOutside);
-    };
+    return () => window.removeEventListener('mousedown', onOutside);
   }, [open]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: réinitialise la surbrillance quand la recherche change.
@@ -123,7 +119,7 @@ export function Combobox({
       <button
         ref={triggerRef}
         type="button"
-        aria-labelledby={`${id}-label ${id}-value`}
+        aria-labelledby={`${id}-label ${id}-value ${id}-count`}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={`${id}-list`}
@@ -135,9 +131,11 @@ export function Combobox({
             {selected.icon}
             <span id={`${id}-value`} className="min-w-0 flex-1 truncate">
               {selected.name}
-            </span>
+            </span>{' '}
             {selected.count !== undefined && (
-              <span className="text-[13px] text-muted">{selected.count}</span>
+              <span id={`${id}-count`} className="text-[13px] text-muted">
+                {selected.count}
+              </span>
             )}
           </>
         ) : (

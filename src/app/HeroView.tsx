@@ -22,6 +22,7 @@ import { type Resource, useResource } from './resource';
 import { DeltaRail } from './ui/DeltaRail';
 import { HeroCombobox } from './ui/HeroCombobox';
 import { HeroPortrait } from './ui/HeroPortrait';
+import { Img } from './ui/Img';
 import { ItemTile } from './ui/ItemTile';
 import { MatchLine } from './ui/MatchLine';
 import { MatchMarks } from './ui/MatchMarks';
@@ -80,17 +81,17 @@ export default function HeroView({ place }: { place: Place }) {
     <>
       <header className="relative -mx-10 -mt-8 mb-9 overflow-hidden px-10 pt-8 pb-7">
         {art?.background && (
-          <img
+          <Img
             src={art.background}
             alt=""
             className="pointer-events-none absolute inset-y-0 right-0 h-full w-[52%] object-cover hero-backdrop object-[50%_30%] opacity-30"
           />
         )}
         {art?.card && (
-          <img
+          <Img
             src={art.card}
             alt=""
-            className="pointer-events-none hero-art absolute top-0 right-72 h-[135%] w-auto object-contain object-top opacity-85 max-lg:hidden"
+            className="pointer-events-none hero-art absolute top-0 right-40 h-[135%] min-[1440px]:right-72 w-auto object-contain object-top opacity-85 max-lg:hidden"
           />
         )}
         <div className="relative flex flex-wrap items-start justify-between gap-6">

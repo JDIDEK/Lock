@@ -14,7 +14,7 @@ import { closeGoal, deleteGoal, loadGoals, startGoal } from '../analysis/goals';
 import type { RatedMetric } from '../benchmarks/metrics';
 import { useAccount, useApp } from './AppContext';
 import { findingRow } from './coachText';
-import { date, num, signed } from './format';
+import { date, num, rank100, signed } from './format';
 import { useResource } from './resource';
 import { Icon } from './ui/Icon';
 import { Figure, LinkButton, Method, PageHeader, Section } from './ui/Page';
@@ -299,8 +299,8 @@ function GoalRow({ goal, insight, goals }: { goal: Goal; insight: Insight; goals
       <div className="min-w-0">
         <p className="font-medium">{title}</p>
         <p className="text-[13px] text-muted">
-          {c.goalStart(num(Math.round(goal.baselinePct)), date(goal.createdAt, 'medium'))}
-          {p.median !== null && `. ${c.goalNow(num(Math.round(p.median)), num(p.n))}`}
+          {c.goalStart(rank100(goal.baselinePct), date(goal.createdAt, 'medium'))}
+          {p.median !== null && `. ${c.goalNow(rank100(p.median), num(p.n))}`}
         </p>
         <p
           className={`mt-1 text-[13px] ${

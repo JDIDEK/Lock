@@ -7,13 +7,14 @@ import { type Session, splitSessions } from '../analysis/sessions';
 import type { MatchRow } from '../matches/data';
 import { badgeLabel } from '../meta/heroes';
 import { heroLines, isDecided, tally } from '../overview/heroes';
-import { useAccount, useApp } from './AppContext';
+import { useApp } from './AppContext';
 import { findingRow, headline } from './coachText';
 import { ago, clock, compact, date, num, pct, span } from './format';
 import { RankPanel } from './RankPanel';
 import type { Resource } from './resource';
 import { GameIcon } from './ui/GameIcon';
 import { HeroPortrait } from './ui/HeroPortrait';
+import { Img } from './ui/Img';
 import { MatchMarks, Outcome } from './ui/MatchMarks';
 import { Figure, LinkButton, Said, Section } from './ui/Page';
 import { PeriodControl } from './ui/PeriodControl';
@@ -61,7 +62,7 @@ export function OverviewView() {
   return (
     <div className="view-enter pb-14">
       <Header rows={inPeriod} insight={insight} rank={rank} />
-      <div className="mx-auto max-w-[1360px] space-y-12 px-10">
+      <div className="mx-auto page-width space-y-12 px-10">
         {last && <Lately last={last} />}
         <div className="grid gap-x-14 gap-y-12 xl:grid-cols-2">
           <Work insight={insight} />
@@ -108,7 +109,6 @@ function Header({
   rank: Resource<RankInfo>;
 }) {
   const { t, assets, matches, now, period, heroName } = useApp();
-  const account = useAccount();
   const info = loadedOr(rank);
   const badge = info?.now?.badge ?? null;
   const main = heroLines(rows, new Map())[0];
@@ -133,20 +133,20 @@ function Header({
   return (
     <header className="relative mb-8 overflow-hidden border-b border-border">
       {art?.background && (
-        <img
+        <Img
           src={art.background}
           alt=""
           className="pointer-events-none absolute inset-y-0 right-0 h-full w-[46%] object-cover object-[50%_30%] opacity-30 [mask-image:linear-gradient(90deg,transparent,black_70%)]"
         />
       )}
-      {art?.card && (
-        <img
-          src={art.card}
-          alt=""
-          className="pointer-events-none hero-art absolute right-[12rem] bottom-0 h-[118%] w-auto object-contain object-bottom opacity-80 max-lg:hidden"
-        />
-      )}
-      <div className="relative mx-auto grid max-w-[1360px] grid-cols-[minmax(0,1fr)_11rem] gap-8 px-10 pt-9 pb-7">
+      <div className="relative mx-auto grid page-width grid-cols-[minmax(0,1fr)_11rem] gap-8 px-10 pt-9 pb-7">
+        {art?.card && (
+          <Img
+            src={art.card}
+            alt=""
+            className="pointer-events-none hero-art absolute right-[12rem] bottom-0 h-[118%] w-auto object-contain object-bottom opacity-80 max-lg:hidden"
+          />
+        )}
         <div className="min-w-0">
           <h1
             id="view-title"
@@ -155,7 +155,10 @@ function Header({
             {info || rank.status === 'error' ? (
               <Said text={lead} />
             ) : (
-              <span className="sr-only">{t.nav.overview}</span>
+              <>
+                <span className="sr-only">{t.nav.overview}</span>
+                <Skeleton className="mt-2 inline-block h-7 w-[22rem] max-w-full align-middle" />
+              </>
             )}{' '}
             {said ? (
               <Said text={said.text} tones={said.tones} />
@@ -169,14 +172,13 @@ function Header({
             <PeriodControl />
             <p className="text-muted">
               {t.home.scope(t.period.long[period], num(rows.length))}{' '}
-              {latest && t.home.lastMatch(ago(latest.startTime + latest.durationS, now))}{' '}
-              {account.activity !== null && t.states.importing}
+              {latest && t.home.lastMatch(ago(latest.startTime + latest.durationS, now))}
             </p>
           </div>
         </div>
         <div className="flex flex-col items-center justify-center text-center">
           {badge !== null && assets.emblems.get(Math.floor(badge / 10)) && (
-            <img
+            <Img
               src={assets.emblems.get(Math.floor(badge / 10))}
               alt=""
               className="size-24 object-contain drop-shadow-[0_6px_18px_rgb(0_0_0/0.6)]"

@@ -12,13 +12,14 @@ import {
 } from '../matches/data';
 import type { Timeline } from '../timeline/timeline';
 import { useApp } from './AppContext';
-import { clock, date, num, pct, signed } from './format';
+import { clock, date, num, pct, rank100, signed } from './format';
 import { BuildPanel, DeathsPanel } from './MatchDetailPanels';
 import { LeadChart, MatchEconomy, mySlot } from './MatchEconomy';
 import { ratio } from './MatchTable';
 import { cellLabel, formatMetric, formatPct } from './metricText';
 import { HeroPortrait } from './ui/HeroPortrait';
 import { Icon } from './ui/Icon';
+import { Img } from './ui/Img';
 import { Outcome } from './ui/MatchMarks';
 import { LinkButton, Section } from './ui/Page';
 import { Rail, ShareRail } from './ui/Rail';
@@ -81,10 +82,10 @@ export function MatchReport({
     >
       <header className="relative overflow-hidden border-b border-border bg-surface px-9 pt-8">
         {hero?.card && (
-          <img
+          <Img
             src={hero.card}
             alt=""
-            className="pointer-events-none hero-art absolute top-0 right-32 h-[150%] w-auto object-contain object-top opacity-60"
+            className="pointer-events-none hero-art absolute top-0 right-2 h-[150%] min-[1440px]:right-32 w-auto object-contain object-top opacity-60"
           />
         )}
         <div className="relative flex items-start justify-between gap-6">
@@ -311,7 +312,7 @@ function Gaps({
               </p>
               <Rail t={t} value={g.pct} before={g.habit} tone={tone} className="mt-1" />
               <p className="text-[13px] text-muted">
-                {t.debrief.habit(num(Math.round(g.pct)), num(Math.round(g.habit)))}
+                {t.debrief.habit(rank100(g.pct), rank100(g.habit))}
               </p>
             </li>
           ))}

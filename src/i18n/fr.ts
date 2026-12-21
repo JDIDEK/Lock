@@ -863,6 +863,7 @@ export const fr = {
   },
   demo: {
     name: 'Profil de démonstration',
+    queries: { hero: 'Par héros joué', duration: 'Par durée' },
     exitShort: 'Quitter',
     badge: 'Démo',
     ctaTitle: 'Explorer sans importer de compte',

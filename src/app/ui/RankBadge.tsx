@@ -2,6 +2,7 @@
 // Le nom complet reste accessible : texte alternatif et infobulle « Eternus 4 ».
 import { badgeLabel } from '../../meta/heroes';
 import type { Assets } from '../useAssets';
+import { useImage } from './Img';
 
 const SIZES = { sm: 'size-5', md: 'size-7' } as const;
 
@@ -18,9 +19,9 @@ export function RankBadge({
   /** Écrit aussi le nom du palier (tiroir, en-têtes) ; sinon le chiffre seul. */
   withName?: boolean;
 }) {
+  const { src: emblem, onError } = useImage(assets.emblems.get(Math.floor((badge ?? 0) / 10)));
   if (badge === null || badge <= 0) return <span className="text-faint">–</span>;
   const label = badgeLabel(badge, assets.ranks);
-  const emblem = assets.emblems.get(Math.floor(badge / 10));
   return (
     <span className="inline-flex items-center gap-1.5" title={label}>
       {emblem ? (
@@ -28,6 +29,7 @@ export function RankBadge({
           src={emblem}
           alt={withName ? '' : label}
           loading="lazy"
+          onError={onError}
           className={`${SIZES[size]} shrink-0 object-contain`}
         />
       ) : null}

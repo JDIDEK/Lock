@@ -29,6 +29,9 @@ export const insight = {
     failedTitle: 'The calculation failed',
     failedBody: 'Your data is untouched. Try again, or restart the app.',
     retry: 'Try again',
+    dbTitle: 'The local database is not responding',
+    dbBody:
+      'Your data is still on this PC. Another LockIQ window may be open: close it, then try again.',
     refs: (done: string, total: string) => `References downloaded: ${done} of ${total}`,
     refsHint: 'First time only: they then stay on this PC.',
     computing: 'Calculating',

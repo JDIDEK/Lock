@@ -7,6 +7,8 @@ import { type LocalSteamAccount, mergeLoginUsers } from '../domain/login-users';
 import { parseSteamInput } from '../domain/steam-id';
 import type { Dictionary } from '../i18n/fr';
 import { Icon } from './ui/Icon';
+import { Img } from './ui/Img';
+import { Notice } from './ui/States';
 import type { ImportState } from './useImport';
 
 export function Onboarding({
@@ -28,6 +30,20 @@ export function Onboarding({
         </h1>
         <p className="mt-2 text-muted">{t.import.unavailable}</p>
       </>
+    );
+  if (state.status === 'failed')
+    return (
+      <div role="alert">
+        <h1 id="view-title" className="text-[26px] font-semibold tracking-[-0.035em]">
+          {t.appName}
+        </h1>
+        <Notice
+          title={t.states.dbTitle}
+          action={{ label: t.states.retry, onClick: () => window.location.reload() }}
+        >
+          {t.states.dbBody}
+        </Notice>
+      </div>
     );
   return <AccountForm t={t} onImport={onImport} onDemo={onDemo} />;
 }
@@ -194,11 +210,16 @@ function AccountForm({
                     onClick={() => onImport(p.account_id)}
                     className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-raised"
                   >
-                    {p.avatarmedium?.startsWith('https://avatars.steamstatic.com/') ? (
-                      <img src={p.avatarmedium} alt="" className="size-8 rounded-md object-cover" />
-                    ) : (
-                      <Initial name={p.personaname} small />
-                    )}
+                    <Img
+                      src={
+                        p.avatarmedium?.startsWith('https://avatars.steamstatic.com/')
+                          ? p.avatarmedium
+                          : null
+                      }
+                      alt=""
+                      className="size-8 rounded-md object-cover"
+                      fallback={<Initial name={p.personaname} small />}
+                    />
                     <span className="flex-1 truncate">{p.personaname}</span>
                     <span className="text-xs text-muted tabular-nums">{p.account_id}</span>
                   </button>

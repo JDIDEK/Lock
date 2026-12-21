@@ -7,6 +7,7 @@ import type { GroupBy, PortableSpec } from '../lab/spec';
 import { useApp } from './AppContext';
 import { date, locale, num } from './format';
 import { HeroPortrait } from './ui/HeroPortrait';
+import { Img } from './ui/Img';
 import { type Assets, useItemAssets } from './useAssets';
 
 /** Un regroupement de moins de 10 matchs est grisé : son intervalle dit l'essentiel. */
@@ -53,7 +54,7 @@ export function KeyIcon({ g, k, assets }: { g: GroupBy; k: number | null; assets
     return <HeroPortrait hero={assets.heroes.get(k)} size="sm" />;
   const emblem = g === 'badge_tier' ? assets.emblems.get(k) : undefined;
   return emblem ? (
-    <img src={emblem} alt="" loading="lazy" className="size-6 shrink-0 object-contain" />
+    <Img src={emblem} alt="" loading="lazy" className="size-6 shrink-0 object-contain" />
   ) : null;
 }
 

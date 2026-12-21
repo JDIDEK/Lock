@@ -23,6 +23,8 @@ export type ImportState =
   | { status: 'unavailable' } // hors de l'application de bureau
   | { status: 'loading' }
   | { status: 'no-account' }
+  /** La base locale n'a pas répondu : rien à afficher, et rien n'est perdu. */
+  | { status: 'failed' }
   | {
       status: 'ready';
       accountId: number;
@@ -158,7 +160,11 @@ export function useImport() {
   useEffect(() => {
     if (!isTauri()) return;
     let unsubscribe: (() => void) | undefined;
-    void connect().then(({ importer }) => {
+    const failed = (error: unknown) => {
+      console.error('base locale', error);
+      setState({ status: 'failed' });
+    };
+    connect().then(({ importer }) => {
       unsubscribe = importer.onEvent((event) => {
         const activity = activityOf(event);
         if (activity !== undefined) latestActivity.current = activity;
@@ -179,12 +185,12 @@ export function useImport() {
           }, 500);
         }
       });
-      void refresh();
+      refresh().catch(failed);
       // Au lancement : reprise de la file et synchro incrémentale du compte actif (jamais pour la démo).
       void resolveAccount(activeRef.current).then(({ active }) => {
         if (active !== null && active !== DEMO_ACCOUNT_ID) importer.importAccount(active);
-      });
-    });
+      }, failed);
+    }, failed);
     return () => unsubscribe?.();
   }, [refresh]);
 
@@ -216,17 +222,20 @@ export function useImport() {
   );
 
   /** Démarre le mode démo sur données fictives locales. */
-  const startDemo = useCallback(async () => {
-    const { db } = await connect();
-    setState({ status: 'loading' });
-    // Chargé seulement ici : le jeu de démonstration n'alourdit pas le démarrage.
-    const { seedDemoAccount } = await import('../demo/seed');
-    await seedDemoAccount(db);
-    resetAssetCaches();
-    activeRef.current = DEMO_ACCOUNT_ID;
-    writeStoredAccount(DEMO_ACCOUNT_ID);
-    await refresh(null, null, DEMO_ACCOUNT_ID);
-  }, [refresh]);
+  const startDemo = useCallback(
+    async (queries: { hero: string; duration: string }) => {
+      const { db } = await connect();
+      setState({ status: 'loading' });
+      // Chargé seulement ici : le jeu de démonstration n'alourdit pas le démarrage.
+      const { seedDemoAccount } = await import('../demo/seed');
+      await seedDemoAccount(db, Date.now(), queries);
+      resetAssetCaches();
+      activeRef.current = DEMO_ACCOUNT_ID;
+      writeStoredAccount(DEMO_ACCOUNT_ID);
+      await refresh(null, null, DEMO_ACCOUNT_ID);
+    },
+    [refresh],
+  );
 
   /** Pause après la tâche en cours ; l'état passe à « en pause » quand le worker confirme. */
   const pause = useCallback(async () => {

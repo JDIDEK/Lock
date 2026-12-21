@@ -110,7 +110,9 @@ export async function withRetry<T>(
       return await run();
     } catch (error) {
       const delay = RETRY_DELAYS_MS[attempt];
-      if (delay === undefined || (error instanceof ApiError && FINAL.has(error.kind))) throw error;
+      const final = error instanceof ApiError && FINAL.has(error.kind);
+      // PC hors ligne : attendre 17 s ne ramènerait rien, autant le dire tout de suite.
+      if (delay === undefined || final || globalThis.navigator?.onLine === false) throw error;
       const retryAfter = error instanceof ApiError ? (error.retryAfterS ?? 0) * 1000 : 0;
       await sleep(Math.max(delay, retryAfter));
     }
