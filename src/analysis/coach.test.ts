@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { BenchPoint } from '../benchmarks/compute';
 import { METRICS, type Metric } from '../benchmarks/metrics';
 import { seededRandom } from '../stats/core';
-import { buildCoach, type Goal, goalProgress } from './coach';
+import { buildCoach, type Goal, goalProgress, isImproving } from './coach';
+import type { DimensionTrend } from './progression';
 
 /** Joueur fictif : percentile moyen par statistique, 3 matchs par session, 2 héros. */
 function player(
@@ -54,6 +55,26 @@ describe('coach', () => {
     const metrics = report.priorities.map((f) => (f.kind === 'metric' ? f.dimension : ''));
     expect(new Set(metrics).size).toBe(3);
     expect(report.strengths).toEqual([]);
+  });
+
+  it('fait passer après les autres un défaut dont la facette progresse déjà', () => {
+    const points = player(5, 90, { accuracy: 20, deaths: 32 });
+    const order = (r: ReturnType<typeof buildCoach>) =>
+      r.priorities.map((f) => (f.kind === 'metric' ? f.dimension : ''));
+    expect(order(buildCoach({ points, trends: [] }))[0]).toBe('mechanics');
+    const rising: DimensionTrend = {
+      dimension: 'mechanics',
+      nBefore: 30,
+      nAfter: 30,
+      estimate: null,
+      q: 0.01,
+      verdict: 'up',
+      heroMix: null,
+      sameHeroes: null,
+    };
+    const report = buildCoach({ points, trends: [rising] });
+    expect(order(report)).toEqual(['survival', 'mechanics']);
+    expect(report.priorities.map(isImproving)).toEqual([false, true]);
   });
 
   it('ne dit rien sur trop peu de matchs', () => {

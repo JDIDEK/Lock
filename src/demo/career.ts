@@ -357,6 +357,13 @@ export function generateCareer(o: CareerOptions): Career {
     );
     times.push(duration);
     const swing = normal() * 0.07 * (rand() < 0.35 ? 2 : 1);
+    // À-coups des combats d'équipe, tirés à part pour ne pas décaler le reste de la carrière.
+    const fights = seededRandom(matchId);
+    let push = 0;
+    const pushes = times.map((x) => {
+      push = 0.55 * push + (fights() - 0.5) * 0.16;
+      return push * Math.sin(Math.PI * (x / duration));
+    });
     const series = seats.map((s): PlayerSeries => {
       const curve = (total: number, power: number) =>
         times.map((x) => Math.round(total * (x / duration) ** power));
@@ -364,9 +371,10 @@ export function generateCareer(o: CareerOptions): Career {
       return {
         slot: s.slot,
         team: s.side,
-        nw: times.map((x) => {
+        nw: times.map((x, i) => {
           const u = x / duration;
-          const bump = 1 + (s.side === 0 ? 1 : -1) * swing * Math.sin(Math.PI * u);
+          const lead = swing * Math.sin(Math.PI * u) + (pushes[i] ?? 0);
+          const bump = 1 + (s.side === 0 ? 1 : -1) * lead;
           return Math.round(s.netWorth * u ** 1.12 * bump);
         }),
         pd: curve(s.damage, 1.35),

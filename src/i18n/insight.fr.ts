@@ -143,8 +143,8 @@ export const insight = {
     regular: 'Votre match type',
     regularBody: (lo: string, hi: string) =>
       `Un match sur deux tombe entre le ${ord(lo)} et le ${ord(hi)} percentile.`,
-    bestSession: 'Meilleure session',
-    worstSession: 'Session la plus dure',
+    bestSession: 'Session la mieux jouée',
+    worstSession: 'Session la moins bien jouée',
   },
   coach: {
     title: 'Coach',
@@ -180,6 +180,13 @@ export const insight = {
       objectives: 'Votre jeu d’objectifs recule',
       mechanics: 'Votre visée recule',
     },
+    improving: {
+      economy: 'Votre économie progresse déjà sur vos 30 derniers matchs',
+      combat: 'Votre combat progresse déjà sur vos 30 derniers matchs',
+      survival: 'Votre survie progresse déjà sur vos 30 derniers matchs',
+      objectives: 'Votre jeu d’objectifs progresse déjà sur vos 30 derniers matchs',
+      mechanics: 'Votre visée progresse déjà sur vos 30 derniers matchs',
+    },
     trendFact: (from: string, to: string) =>
       `Du ${ord(from)} au ${ord(to)} percentile, sur vos 30 derniers matchs contre les 30 d’avant.`,
     trendMix: (same: string) =>
@@ -213,7 +220,7 @@ export const insight = {
     howItems: [
       'Chaque match est situé en percentile face aux joueurs du même héros, du même palier et du même mois.',
       'Une priorité demande au moins 10 matchs sur 5 sessions, un écart de 10 points à la médiane, et deux tests qui résistent à la correction pour comparaisons multiples (q < 0,10).',
-      'L’ordre combine la borne prudente de l’écart et la part de vos matchs concernés.',
+      'L’ordre combine la borne prudente de l’écart et la part de vos matchs concernés. Ce qui progresse déjà passe en dernier.',
       'Un écart décrit vos matchs. Il ne dit pas ce qui l’a causé, et les pistes sont des points à vérifier.',
     ],
     metric: {

@@ -157,7 +157,8 @@ export function CompareView({
       {(['a', 'b'] as const).map((key) =>
         c[key].excludedNoLineup + c[key].excludedNoDetail > 0 ? (
           <p key={key} className="pt-3 text-[13px] text-muted">
-            {l.cohort(key.toUpperCase())} :
+            {l.cohort(key.toUpperCase())}
+            {t.common.colon}
             <Excluded result={c[key]} />
           </p>
         ) : null,

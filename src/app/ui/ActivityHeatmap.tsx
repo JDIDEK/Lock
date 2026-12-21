@@ -122,7 +122,7 @@ export function ActivityHeatmap({
                         onMouseLeave={() => setHovered(null)}
                         onFocus={() => setHovered(cell)}
                         onBlur={() => setHovered(null)}
-                        aria-label={`${fmtDate(cell.day)} : ${t.overview.recentLabel(String(cell.wins), String(cell.losses))}`}
+                        aria-label={`${fmtDate(cell.day)}${t.common.colon}${t.overview.recentLabel(String(cell.wins), String(cell.losses))}`}
                         className={`size-5 cursor-pointer rounded-[4px] border hover:outline-2 hover:outline-ivory ${cellStyle(cell)}`}
                       />
                     ) : (

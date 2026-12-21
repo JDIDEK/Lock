@@ -1,6 +1,6 @@
 // Mots du Coach (docs/13 §3) : une conclusion statistique devient un titre, un fait
 // et une unité. Partagé par la phrase d'accueil, la Vue d'ensemble et le Coach.
-import type { Finding } from '../analysis/coach';
+import { type Finding, isImproving } from '../analysis/coach';
 import type { RatedMetric } from '../benchmarks/metrics';
 import type { Dictionary } from '../i18n/fr';
 import { num, signed } from './format';
@@ -59,7 +59,8 @@ export function headline(
     .sort((a, b) => (b.estimate?.diff ?? 0) - (a.estimate?.diff ?? 0))[0];
   const strong = coach.strengths[0];
   const good = up ? t.home.up[up.dimension] : strong ? t.home.strong[strong.dimension] : null;
-  const first = coach.priorities[0];
+  // Un défaut qui se corrige déjà ne fait pas la une.
+  const first = coach.priorities.find((f) => !isImproving(f));
   const bad = !first
     ? null
     : first.kind === 'metric'

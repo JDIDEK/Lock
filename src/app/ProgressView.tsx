@@ -242,7 +242,11 @@ function DimensionRow({ trend }: { trend: DimensionTrend }) {
             </p>
             {trend.heroMix !== null && Math.abs(trend.heroMix) >= 2 && (
               <p className="text-[13px] text-muted">
-                {p.mix(signed(trend.sameHeroes ?? 0), signed(trend.heroMix))}
+                {/* Les deux parts affichées font toujours le total affiché. */}
+                {p.mix(
+                  signed(Math.round(e.diff) - Math.round(trend.heroMix)),
+                  signed(trend.heroMix),
+                )}
               </p>
             )}
           </>

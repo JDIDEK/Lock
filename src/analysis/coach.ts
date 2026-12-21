@@ -33,6 +33,8 @@ export interface MetricFinding {
   q: number;
   /** Matchs les plus parlants, du plus marqué au moins marqué. */
   matchIds: number[];
+  /** La facette progresse déjà nettement sur les derniers matchs : le défaut se corrige. */
+  improving: boolean;
 }
 
 /** Facette en baisse : 30 derniers matchs contre les 30 d'avant. */
@@ -55,6 +57,8 @@ export interface MatchupFinding {
 }
 
 export type Finding = MetricFinding | TrendFinding | MatchupFinding;
+
+export const isImproving = (f: Finding): boolean => f.kind === 'metric' && f.improving;
 
 export interface CoachReport {
   priorities: Finding[];
@@ -112,6 +116,7 @@ function findings(points: readonly BenchPoint[]): (MetricFinding & { p: number }
         .sort((a, b) => (med < 50 ? a.pct - b.pct : b.pct - a.pct))
         .slice(0, 5)
         .map((p) => p.matchId),
+      improving: false,
     });
   }
   return out;
@@ -137,7 +142,14 @@ export function buildCoach(input: {
   const matches = new Set(input.points.map((p) => p.matchId)).size;
   const raw = findings(input.points);
   const qs = benjaminiHochberg(raw.map((f) => f.p));
-  const all = raw.map(({ p: _p, ...f }, i): MetricFinding => ({ ...f, q: qs[i] ?? 1 }));
+  const rising = new Set(input.trends.filter((x) => x.verdict === 'up').map((x) => x.dimension));
+  const all = raw.map(
+    ({ p: _p, ...f }, i): MetricFinding => ({
+      ...f,
+      q: qs[i] ?? 1,
+      improving: f.median < 50 && rising.has(f.dimension),
+    }),
+  );
 
   const gap = (f: MetricFinding) => Math.abs(f.median - 50);
   const solid = all.filter((f) => f.q < COACH_Q && gap(f) >= COACH_MIN_GAP);
@@ -195,7 +207,8 @@ export function buildCoach(input: {
     ),
     ...matchup,
   ]
-    .sort((a, b) => b.w - a.w)
+    // Ce qui se corrige déjà passe après ce qui ne bouge pas.
+    .sort((a, b) => Number(isImproving(a.f)) - Number(isImproving(b.f)) || b.w - a.w)
     .slice(0, COACH_MAX)
     .map(({ f }) => f);
 

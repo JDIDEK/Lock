@@ -145,8 +145,8 @@ export const insight = {
     regular: 'Your typical match',
     regularBody: (lo: string, hi: string) =>
       `One match in two falls between the ${ord(lo)} and ${ord(hi)} percentile.`,
-    bestSession: 'Best session',
-    worstSession: 'Hardest session',
+    bestSession: 'Best played session',
+    worstSession: 'Worst played session',
   },
   coach: {
     title: 'Coach',
@@ -182,6 +182,13 @@ export const insight = {
       objectives: 'Your objective play is slipping',
       mechanics: 'Your aim is slipping',
     },
+    improving: {
+      economy: 'Your economy is already improving over your last 30 matches',
+      combat: 'Your fighting is already improving over your last 30 matches',
+      survival: 'Your survival is already improving over your last 30 matches',
+      objectives: 'Your objective play is already improving over your last 30 matches',
+      mechanics: 'Your aim is already improving over your last 30 matches',
+    },
     trendFact: (from: string, to: string) =>
       `From the ${ord(from)} to the ${ord(to)} percentile, last 30 matches against the 30 before.`,
     trendMix: (same: string) =>
@@ -214,7 +221,7 @@ export const insight = {
     howItems: [
       'Each match is placed as a percentile against players of the same hero, rank tier and month.',
       'A priority needs at least 10 matches over 5 sessions, a median gap of 10 points, and two tests that survive the correction for multiple comparisons (q < 0.10).',
-      'The order combines the cautious bound of the gap with the share of your matches involved.',
+      'The order combines the cautious bound of the gap with the share of your matches involved. What is already improving comes last.',
       'A gap describes your matches. It does not say what caused it, and leads are things to check.',
     ],
     metric: {

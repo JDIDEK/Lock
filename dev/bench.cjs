@@ -18,7 +18,13 @@ const watch = () => {
     new MutationObserver((changes) => {
       // La barre latérale suit l'import en tâche de fond : elle ne fait pas attendre la vue.
       if (
-        changes.some((c) => !(c.target.closest ? c.target : c.target.parentElement)?.closest('nav'))
+        changes.some(
+          (c) =>
+            // React réécrit `name` et `type` des boutons radio à chaque rendu : rien ne change à l'écran.
+            c.attributeName !== 'name' &&
+            c.attributeName !== 'type' &&
+            !(c.target.closest ? c.target : c.target.parentElement)?.closest('nav'),
+        )
       )
         window.__last = performance.now();
     }).observe(document.documentElement, {

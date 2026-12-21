@@ -19,7 +19,7 @@ import { useResource } from './resource';
 import { Icon } from './ui/Icon';
 import { Figure, LinkButton, Method, PageHeader, Section } from './ui/Page';
 import { PeriodControl } from './ui/PeriodControl';
-import { Rail } from './ui/Rail';
+import { Rail, TONE_TEXT } from './ui/Rail';
 import { Notice, Pending } from './ui/States';
 import { appDb } from './useImport';
 import { type Insight, useInsight } from './useInsight';
@@ -216,6 +216,12 @@ function Priority({ finding: f, goals }: { finding: Finding; goals: Goals }) {
           <p className="mt-1 max-w-prose text-muted">
             {row.fact} {same !== null && c.trendMix(signed(same))}
           </p>
+          {f.kind === 'metric' && f.improving && (
+            <p className={`mt-1 ${TONE_TEXT.good}`}>
+              <span aria-hidden="true">▲ </span>
+              {c.improving[f.dimension]}
+            </p>
+          )}
           <div className="mt-4 max-w-md">
             {f.kind === 'metric' ? (
               <Rail t={t} value={f.mean} low={f.low} high={f.high} tone="bad" />
@@ -232,7 +238,9 @@ function Priority({ finding: f, goals }: { finding: Finding; goals: Goals }) {
           </div>
           <p className="mt-2 text-[13px] text-muted">
             <span className="text-ivory">
-              {c.evidence} : {(strongEvidence(f) ? c.solid.high : c.solid.medium).toLowerCase()}
+              {c.evidence}
+              {t.common.colon}
+              {(strongEvidence(f) ? c.solid.high : c.solid.medium).toLowerCase()}
             </span>
             {' · '}
             {sessions === null

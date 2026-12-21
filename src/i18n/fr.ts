@@ -21,6 +21,7 @@ export const fr = {
     settings: 'Paramètres',
   },
   common: {
+    colon: ' : ',
     searchHero: 'Rechercher un héros…',
     noHeroMatch: 'Aucun héros trouvé.',
     copy: 'Copier',

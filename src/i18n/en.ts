@@ -21,6 +21,7 @@ export const en: Dictionary = {
     settings: 'Settings',
   },
   common: {
+    colon: ': ',
     searchHero: 'Search a hero…',
     noHeroMatch: 'No matching hero.',
     copy: 'Copy',
