@@ -120,6 +120,7 @@ Tout est local, sans service d'IA. Il part des tests ci-dessus et montre **au pl
 
 - L'ordre suit la borne prudente de l'écart, pondérée par la part des matchs concernés : un défaut léger mais constant passe avant un défaut marqué sur un héros rare.
 - Une seule conclusion par facette, pour ne pas répéter trois fois la même chose.
+- Un défaut dont la facette progresse déjà nettement le dit, passe après les autres et ne fait pas la phrase d'accueil.
 - Quand rien n'est solide, il le dit et liste ce qui reste à confirmer.
 - **Suivi** : on peut prendre une priorité pour objectif. Le point de départ (30 matchs) est figé à la création ; rien n'est conclu avant 10 matchs.
 
@@ -192,3 +193,70 @@ Ce que LockIQ fait et que les outils consultés ne montrent pas, pour ce que nou
 ## 8. Data Lab
 
 Dix questions prêtes, qui ouvrent chacune une requête ordinaire, modifiable et enregistrable : elles n'ont aucun calcul à elles. Le constructeur se lit comme une phrase. Comparaison de deux groupes, graphique, liste des matchs, enregistrement, `.lockiq` et CSV sont conservés. Une question impossible avec les données présentes n'est pas proposée.
+
+## 9. Priorités
+
+| Priorité | Contenu | État |
+|---|---|---|
+| P0 | Exactitude (§1), préservation des données, migration testée, retour hors ligne | Terminé |
+| P1 | Direction graphique, Vue d'ensemble, périodes cohérentes, Progression, Coach, compte rendu | Terminé |
+| P2 | Dossier de héros, Sessions, démarrage, questions prêtes du Lab | Terminé |
+| P3 | Objets, premier lancement | Terminé |
+
+**Suite proposée, dans l'ordre**
+
+1. Essai sur le PC Windows de josselin : seule plateforme non lancée ici.
+2. Retour de quelques joueurs réels sur la phrase d'accueil et les priorités du Coach.
+3. Références par quantiles plus serrés si l'API les propose : les extrêmes sont aujourd'hui bornés à P1 et P99.
+4. Comparer l'ordre et l'instant des achats, pas seulement leur fréquence.
+5. Suivi d'un objectif sur un héros précis depuis son dossier.
+
+## 10. Performances
+
+Chromium sans affichage, build de production, API et images bloquées, médiane de 5 lancements, même machine et même règle de mesure pour les deux versions (`dev/bench.cjs`). « Prêt » = dernier changement visible de la vue. La variation d'un lancement à l'autre atteint plusieurs dizaines de millisecondes : les écarts sous 100 ms ne veulent rien dire.
+
+| Matchs | Prêt, v0.2.0 | Prêt, maintenant | Requêtes, avant | après | Mémoire JS, avant | après |
+|---|---|---|---|---|---|---|
+| 0 | 199 ms | 188 ms | 35 | 28 | 3,7 Mo | 3,9 Mo |
+| 10 | 339 ms | 309 ms | 49 | 30 | 4,4 Mo | 4,8 Mo |
+| 100 | 392 ms | 400 ms | 69 | 30 | 4,8 Mo | 5,4 Mo |
+| 1 000 | 491 ms | 437 ms | 76 | 30 | 6,0 Mo | 6,3 Mo |
+| 5 000 | 1 069 ms | 521 ms | 78 | 37 | 10,5 Mo | 8,8 Mo |
+| 10 000 | 1 139 ms | 621 ms | 88 | 40 | 16,2 Mo | 11,9 Mo |
+
+Le nouveau tableau de bord calcule bien plus que l'ancien (facettes, tendances, Coach) : le gain n'apparaît donc qu'aux grands historiques.
+
+- **Retour à la Vue d'ensemble** à 10 000 matchs : 265 ms avant, environ 50 ms maintenant (médiane de 3).
+- **Défilement de 10 000 matchs** : 300 images, médiane 16,7 ms, 95e centile 16,8 ms, 3 images au-delà de 33 ms ; 37 lignes dans la page.
+- **Ouverture des vues à 10 000 matchs** : de 14 à 110 ms pour sept vues sur neuf ; Matchs 195 ms et Héros 295 ms, au-dessus de l'objectif de 100 ms (médiane de 3).
+- **Décalage de mise en page** au lancement : de 0,06 à 0,11 avant, 0,001 maintenant.
+- **Paquet JS** du démarrage : 702 ko avant, environ 625 ko maintenant ; les autres vues pèsent 7 à 40 ko chacune, chargées à la demande.
+
+Ces mesures viennent de Chromium. L'application livrée utilise WebKitGTK ou WebView2, et n'a pas été chronométrée.
+
+## 11. Vérifications
+
+| Contrôle | Résultat |
+|---|---|
+| `pnpm typecheck`, `pnpm lint`, `pnpm build` | Réussis |
+| `pnpm test` | 342 tests réussis |
+| `pnpm e2e` | 24 réussis : navigation, retour arrière, hors ligne, erreurs de l'API et de la base, changement de profil, WCAG 2.2 A et AA (axe) sur toutes les vues, défilement horizontal, images de référence |
+| `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` | Réussis, 20 tests, dont la migration d'une base v0.2.0 |
+| Paquet `.deb` | Construit |
+| Application réelle sous Linux (Xvfb) | Lancée, mode démo chargé, les dix vues et un compte rendu ouverts et regardés |
+| Vrai compte public, 434 matchs | Importé, toutes les vues regardées |
+| Tailles | 1280 × 720, 1366 × 768, 1440 × 900, 1920 × 1080, 2560 × 1440, et l'équivalent de 125 % et 150 % |
+| Windows, installeur `.exe`, macOS | **Non lancés** : pas de machine Windows ici, la CI le fera au premier envoi |
+| AppImage | **Non construite** ici |
+| Lecteur d'écran (NVDA, Orca) | **Non essayé** : seuls le clavier et les règles automatiques ont été vérifiés |
+| Nouvelle tâche `e2e` de la CI | **Jamais exécutée** sur GitHub, rien n'étant poussé |
+
+## 12. Limites
+
+- Une référence compare à des joueurs du même héros, palier et mois. Elle ne corrige ni la durée du match, ni l'équipe, ni l'adversaire.
+- Les percentiles viennent de neuf quantiles : ils sont interpolés, donc approximatifs entre deux.
+- Avec peu de sessions, l'intervalle par session est large et beaucoup de réponses seront « rien de net ». C'est voulu.
+- Une piste du Coach est un point à regarder, écrit à l'avance pour chaque statistique. Elle ne connaît pas la cause.
+- L'intervalle de l'écart de taux de victoire (Newcombe) traite les matchs comme indépendants.
+- Les achats ne connaissent que le premier achat de chaque objet.
+- Au premier import, le Coach attend le détail des matchs : compter quelques minutes selon l'historique et la disponibilité de l'API.
