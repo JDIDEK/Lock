@@ -472,6 +472,7 @@ export const insight = {
     overlooked: 'Common for others, rare for you',
     overlookedText: (mine: string, others: string) => `you ${mine}, others ${others}`,
     overlookedNone: 'You already buy every common item of this hero.',
+    noRef: 'No reference',
     noGap: 'Nothing clear',
     all: 'All items',
     fold: 'Shorten the list',

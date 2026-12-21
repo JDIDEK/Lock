@@ -473,7 +473,7 @@ export const en: Dictionary = {
       finalTitle: 'Final items',
       count: (final: string, total: string) => `${final} kept of ${total} bought`,
       timelineTitle: 'Purchases in order',
-      soldAt: (time: string) => `sold at ${time}`,
+      soldAt: (time: string) => `until ${time}`,
       atSouls: (souls: string) => `at ${souls} souls`,
       onHero: (hero: string) => `All your purchases with ${hero}`,
       unknownItem: (id: string) => `Item ${id}`,

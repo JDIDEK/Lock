@@ -478,7 +478,7 @@ export const fr = {
       finalTitle: 'Objets à la fin',
       count: (final: string, total: string) => `${final} gardés sur ${total} achetés`,
       timelineTitle: 'Achats dans l’ordre',
-      soldAt: (time: string) => `revendu à ${time}`,
+      soldAt: (time: string) => `jusqu’à ${time}`,
       atSouls: (souls: string) => `à ${souls} âmes`,
       onHero: (hero: string) => `Tous vos achats avec ${hero}`,
       unknownItem: (id: string) => `Objet ${id}`,

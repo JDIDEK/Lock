@@ -474,6 +474,7 @@ export const insight = {
     overlooked: 'Courants chez les autres, rares chez vous',
     overlookedText: (mine: string, others: string) => `vous ${mine}, les autres ${others}`,
     overlookedNone: 'Vous achetez déjà tous les objets courants de ce héros.',
+    noRef: 'Pas de référence',
     noGap: 'Rien de net',
     all: 'Tous les objets',
     fold: 'Réduire la liste',

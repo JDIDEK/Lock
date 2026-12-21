@@ -22,9 +22,20 @@ export interface Purchase {
   soldAt: number | null;
 }
 
+/**
+ * Catalogue de la boutique. L'API mêle aux achats le déblocage des quatre pouvoirs du
+ * héros (présents dans 100 % des matchs) : tout identifiant hors catalogue est écarté.
+ */
+export type Shop = ReadonlyMap<number, unknown>;
+
 /** Premier achat de chaque objet dans chacun de mes matchs avec ce héros. */
-export async function loadPurchases(db: Db, accountId: number, hero: number): Promise<Purchase[]> {
-  return db
+export async function loadPurchases(
+  db: Db,
+  accountId: number,
+  hero: number,
+  shop: Shop,
+): Promise<Purchase[]> {
+  const rows = await db
     .select({
       matchId: myItem.matchId,
       itemId: myItem.itemId,
@@ -41,17 +52,22 @@ export async function loadPurchases(db: Db, accountId: number, hero: number): Pr
     .where(and(eq(myItem.accountId, accountId), eq(myMatch.heroId, hero)))
     .groupBy(myItem.matchId, myItem.itemId)
     .all();
+  return rows.filter((r) => shop.has(r.itemId));
 }
 
 /** Nombre de mes matchs où chaque objet a été acheté, tous héros confondus. */
-export async function countPurchases(db: Db, accountId: number): Promise<Map<number, number>> {
+export async function countPurchases(
+  db: Db,
+  accountId: number,
+  shop: Shop,
+): Promise<Map<number, number>> {
   const rows = await db
     .select({ itemId: myItem.itemId, n: sql<number>`count(distinct ${myItem.matchId})` })
     .from(myItem)
     .where(eq(myItem.accountId, accountId))
     .groupBy(myItem.itemId)
     .all();
-  return new Map(rows.map((r) => [r.itemId, r.n]));
+  return new Map(rows.filter((r) => shop.has(r.itemId)).map((r) => [r.itemId, r.n]));
 }
 
 export interface ItemUsage {

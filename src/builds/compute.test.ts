@@ -63,12 +63,15 @@ describe('objets', () => {
         netWorthAtBuy: 3000,
         soldTimeS: 800,
       },
+      // Pouvoir du héros, débloqué à chaque match : pas un achat.
+      { ...bought, matchId: 1, seq: 0, itemId: 77, gameTimeS: 5 },
       { ...bought, matchId: 2, seq: 1, itemId: 9, gameTimeS: 100, netWorthAtBuy: 1000 },
     ]);
-    expect(await loadPurchases(db, 1, 5)).toEqual([
+    const shop = new Map([[9, 'objet']]);
+    expect(await loadPurchases(db, 1, 5, shop)).toEqual([
       { matchId: 1, itemId: 9, at: 300, netWorth: 3000, soldAt: 800 },
     ]);
-    expect([...(await countPurchases(db, 1))]).toEqual([[9, 2]]);
+    expect([...(await countPurchases(db, 1, shop))]).toEqual([[9, 2]]);
   });
 
   it('compte la part, l’instant et les résultats, sur les seuls matchs dont les objets sont connus', () => {

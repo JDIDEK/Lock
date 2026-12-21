@@ -61,7 +61,7 @@ export function MatchReport({
   const step = (label: string, icon: 'chevronUp' | 'chevronDown', go: (() => void) | null) => (
     <button
       type="button"
-      className="btn w-8 justify-center px-0 disabled:opacity-40"
+      className="btn w-8 justify-center bg-surface px-0 disabled:opacity-40"
       disabled={!go}
       onClick={go ?? undefined}
       aria-label={label}
@@ -85,7 +85,7 @@ export function MatchReport({
           <Img
             src={hero.card}
             alt=""
-            className="pointer-events-none hero-art absolute top-0 right-2 h-[150%] min-[1440px]:right-32 w-auto object-contain object-top opacity-60"
+            className="pointer-events-none hero-art absolute top-0 right-2 h-[150%] max-[1399px]:hidden min-[1700px]:right-32 w-auto object-contain object-top opacity-60"
           />
         )}
         <div className="relative flex items-start justify-between gap-6">
@@ -110,7 +110,12 @@ export function MatchReport({
           <div className="flex shrink-0 gap-1.5">
             {step(m.newer, 'chevronUp', newer)}
             {step(m.older, 'chevronDown', older)}
-            <button type="button" onClick={onClose} className="btn" aria-keyshortcuts="Escape">
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn bg-surface"
+              aria-keyshortcuts="Escape"
+            >
               {m.close}
             </button>
           </div>

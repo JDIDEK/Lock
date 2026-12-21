@@ -9,6 +9,7 @@ import { matchIdsOf, runQuery } from '../lab/run';
 import { cleanName } from '../lab/saved';
 import type { GroupBy, QuerySpec } from '../lab/spec';
 import { fromTemplate, TEMPLATES } from '../lab/templates';
+import { loadItems } from '../meta/items';
 import { lastBigPatch } from '../meta/patches';
 import { isDecided } from '../overview/heroes';
 import { useAccount, useApp } from './AppContext';
@@ -49,9 +50,10 @@ function Library({ resume }: { resume: LabWork | null }) {
   const describe = useDescribe();
   const saved = useSaved();
   const { status, run } = useTask();
-  const bought = useResource(`bought|${version}`, `bought|${accountId}`, async () =>
-    countPurchases(await appDb(), accountId),
-  );
+  const bought = useResource(`bought|${version}`, `bought|${accountId}`, async () => {
+    const db = await appDb();
+    return countPurchases(db, accountId, await loadItems(db));
+  });
   const context = useMemo(() => {
     const rows = matches.status === 'ready' ? matches.value.filter(isDecided) : [];
     const counts = bought.status === 'ready' ? bought.value : [];

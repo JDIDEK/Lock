@@ -1,5 +1,6 @@
 // Portrait d'un héros, repère principal d'une ligne (ADR 0007). Décoratif : le nom
-// est toujours écrit à côté. Sans image, une pastille avec l'initiale.
+// est toujours écrit à côté. Sans image, une pastille avec l'initiale,
+// posée en CSS pour ne pas s'ajouter au texte des boutons (WCAG 2.5.3).
 import type { Hero } from '../../meta/heroes';
 import { Img } from './Img';
 
@@ -31,10 +32,9 @@ export function HeroPortrait({
       fallback={
         <span
           aria-hidden="true"
-          className={`${SIZES[size]} flex shrink-0 items-center justify-center bg-raised text-xs text-muted`}
-        >
-          {hero?.name.slice(0, 1) ?? ''}
-        </span>
+          data-initial={hero?.name.slice(0, 1) ?? ''}
+          className={`${SIZES[size]} flex shrink-0 items-center justify-center bg-raised text-xs text-muted before:content-[attr(data-initial)]`}
+        />
       }
     />
   );

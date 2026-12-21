@@ -24,6 +24,7 @@ import { ItemTile } from './ui/ItemTile';
 import { LinkButton, Method, PageHeader, Section } from './ui/Page';
 import { PeriodControl } from './ui/PeriodControl';
 import { ShareRail } from './ui/Rail';
+import { Skeleton } from './ui/Skeleton';
 import { Notice, Pending } from './ui/States';
 import { useItemAssets } from './useAssets';
 import { appDb } from './useImport';
@@ -141,7 +142,7 @@ function Body({
         hint={`${i.count(num(total))} ${ref ? i.ref(tiers) : ''}`}
         actions={<LinkButton onClick={() => open.hero(hero)}>{t.bench.toDossier}</LinkButton>}
       >
-        <UsageTable usage={usage} name={name} />
+        <UsageTable usage={usage} name={name} waiting={population.status === 'loading'} />
         <p className="pt-3 text-[13px] text-muted">{i.legend}</p>
       </Section>
       {ref && (
@@ -173,7 +174,16 @@ function Body({
   );
 }
 
-function UsageTable({ usage, name }: { usage: ItemUsage[]; name: (id: number) => string }) {
+function UsageTable({
+  usage,
+  name,
+  waiting,
+}: {
+  usage: ItemUsage[];
+  name: (id: number) => string;
+  /** Référence des autres joueurs en cours de lecture. */
+  waiting: boolean;
+}) {
   const { t } = useApp();
   const i = t.items;
   const [all, setAll] = useState(false);
@@ -220,7 +230,7 @@ function UsageTable({ usage, name }: { usage: ItemUsage[]; name: (id: number) =>
                 </th>
               </tr>
               {(all ? g.list : g.list.slice(0, FOLD)).map((u) => (
-                <UsageRow key={u.itemId} u={u} name={name(u.itemId)} />
+                <UsageRow key={u.itemId} u={u} name={name(u.itemId)} waiting={waiting} />
               ))}
             </tbody>
           ),
@@ -239,7 +249,7 @@ function UsageTable({ usage, name }: { usage: ItemUsage[]; name: (id: number) =>
 /** Demi-axe de l'écart, en points : au-delà, l'intervalle est de toute façon illisible. */
 const AXIS = 40;
 
-function UsageRow({ u, name }: { u: ItemUsage; name: string }) {
+function UsageRow({ u, name, waiting }: { u: ItemUsage; name: string; waiting: boolean }) {
   const { t, open } = useApp();
   const i = t.items;
   const catalog = useItemAssets();
@@ -320,8 +330,12 @@ function UsageRow({ u, name }: { u: ItemUsage; name: string }) {
               </span>
             </span>
           </span>
+        ) : waiting ? (
+          <Skeleton className="h-4 w-full" />
         ) : (
-          <span className="block text-right text-[13px] text-muted">{t.verdict.insufficient}</span>
+          <span className="block text-right text-[13px] text-muted">
+            {u.wins + u.losses < 10 ? t.verdict.insufficient : i.noRef}
+          </span>
         )}
       </td>
     </tr>

@@ -15,7 +15,7 @@ const SLOTS: readonly ItemSlot[] = ['weapon', 'vitality', 'spirit', 'other'];
 
 export function BuildPanel({
   row,
-  items,
+  items: all,
   onItems,
 }: {
   row: MatchRow;
@@ -25,6 +25,8 @@ export function BuildPanel({
   const { t, heroName } = useApp();
   const catalog = useItemAssets();
   const b = t.matches.build;
+  // Les pouvoirs débloqués arrivent avec les achats : hors catalogue, ils n'en sont pas.
+  const items = catalog.size ? all.filter((it) => catalog.has(it.itemId)) : all;
   if (!row.hasItems || items.length === 0)
     return <p className="pt-6 text-muted">{row.hasItems ? b.empty : b.unavailable}</p>;
   const kept = items.filter((it) => it.soldTimeS === null);
