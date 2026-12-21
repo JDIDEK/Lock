@@ -4,6 +4,7 @@
 import { and, desc, eq, gt, isNotNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { apiGet, type Fetch } from '../api/client';
+import { cacheKey } from '../api/scope';
 import type { Db } from '../db/client';
 import { myMatch, refCache } from '../db/schema';
 import { toOrdinal } from '../meta/badges';
@@ -56,7 +57,7 @@ async function fromApi(
   accountId: number,
   options: { now: number; fetch?: Fetch },
 ): Promise<Cached | null> {
-  const params = JSON.stringify({ account: accountId });
+  const params = cacheKey({ account: accountId });
   const cached = await db
     .select()
     .from(refCache)

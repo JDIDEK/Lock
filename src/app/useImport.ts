@@ -3,9 +3,10 @@
 import { isTauri } from '@tauri-apps/api/core';
 import { asc } from 'drizzle-orm';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { isDemoScope, setDemoScope } from '../api/scope';
 import { createDb, type Db, tauriDriver } from '../db/client';
 import { account } from '../db/schema';
-import { DEMO_ACCOUNT_ID, seedDemoAccount } from '../demo/seed';
+import { DEMO_ACCOUNT_ID } from '../demo/account';
 import { type Coverage, getCoverage } from '../ingest/coverage';
 import { type ImportEvent, type Importer, startImporter } from '../ingest/importer';
 import { resetAssetCaches } from './useAssets';
@@ -37,11 +38,6 @@ export type ImportState =
 const ACTIVE_KEY = 'lockiq:active-account';
 
 let shared: Promise<{ db: Db; importer: Importer }> | null = null;
-let demoActive = false;
-
-export function isDemoMode(): boolean {
-  return demoActive;
-}
 
 /** Une seule base et un seul worker pour toute l'application. */
 function connect() {
@@ -131,13 +127,17 @@ export function useImport() {
       const { active, accounts } = await resolveAccount(preferred ?? activeRef.current);
       if (active === null) {
         activeRef.current = null;
-        demoActive = false;
+        setDemoScope(false);
         writeStoredAccount(null);
         setState({ status: 'no-account' });
         return;
       }
       activeRef.current = active;
-      demoActive = active === DEMO_ACCOUNT_ID;
+      // La démo a ses propres références : les listes partagées sont relues au changement.
+      if (isDemoScope() !== (active === DEMO_ACCOUNT_ID)) {
+        setDemoScope(active === DEMO_ACCOUNT_ID);
+        resetAssetCaches();
+      }
       writeStoredAccount(active);
       const coverage = await getCoverage(db, active);
       setState((prev) => ({
@@ -219,6 +219,8 @@ export function useImport() {
   const startDemo = useCallback(async () => {
     const { db } = await connect();
     setState({ status: 'loading' });
+    // Chargé seulement ici : le jeu de démonstration n'alourdit pas le démarrage.
+    const { seedDemoAccount } = await import('../demo/seed');
     await seedDemoAccount(db);
     resetAssetCaches();
     activeRef.current = DEMO_ACCOUNT_ID;

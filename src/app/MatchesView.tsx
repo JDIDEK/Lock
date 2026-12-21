@@ -245,7 +245,6 @@ function MatchesBody({
           key={open.matchId}
           t={t}
           row={open}
-          accountId={accountId}
           assets={assets}
           onClose={close}
           onOpenHero={onOpenHero}
@@ -673,14 +672,12 @@ const DRAWER_TABS: readonly DrawerTab[] = ['summary', 'build', 'deaths'];
 function MatchDrawer({
   t,
   row,
-  accountId,
   assets,
   onClose,
   onOpenHero,
 }: {
   t: Dictionary;
   row: MatchRow;
-  accountId: number;
   assets: Assets;
   onClose: () => void;
   onOpenHero: ((heroId: number) => void) | undefined;
@@ -889,7 +886,7 @@ function MatchDrawer({
       <div className="px-6 pb-8">
         {tab === 'summary' && (
           <>
-            <MatchBenchmarks t={t} accountId={accountId} matchId={row.matchId} assets={assets} />
+            <MatchBenchmarks t={t} row={row} assets={assets} />
 
             <dl className="mt-4 grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-1.5 text-[13px]">
               <dt className="text-muted">{t.matches.col.badge}</dt>
@@ -1003,24 +1000,14 @@ function MatchDrawer({
 }
 
 /** Repères du match (docs/07 §3) : chaque statistique située parmi les joueurs du même héros. */
-function MatchBenchmarks({
-  t,
-  accountId,
-  matchId,
-  assets,
-}: {
-  t: Dictionary;
-  accountId: number;
-  matchId: number;
-  assets: Assets;
-}) {
+function MatchBenchmarks({ t, row, assets }: { t: Dictionary; row: MatchRow; assets: Assets }) {
   const [state, setState] = useState<
     { status: 'loading' } | { status: 'done'; value: Awaited<ReturnType<typeof matchBenchmarks>> }
   >({ status: 'loading' });
   useEffect(() => {
     let cancelled = false;
     void appDb()
-      .then((db) => matchBenchmarks(db, accountId, matchId, { now: Date.now() }))
+      .then((db) => matchBenchmarks(db, row, { now: Date.now() }))
       .then(
         (value) => !cancelled && setState({ status: 'done', value }),
         () => !cancelled && setState({ status: 'done', value: null }),
@@ -1028,7 +1015,7 @@ function MatchBenchmarks({
     return () => {
       cancelled = true;
     };
-  }, [accountId, matchId]);
+  }, [row]);
 
   return (
     <section aria-label={t.bench.matchTitle} className="border-b border-border py-4">

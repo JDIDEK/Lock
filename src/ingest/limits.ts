@@ -122,6 +122,7 @@ export function decideRetry(input: {
     case 'invalid_body':
       return backoff(kind, attempts, random);
     case 'client':
+    case 'offline':
       return { action: 'fail', reason: 'requête refusée (4xx)' };
   }
 }

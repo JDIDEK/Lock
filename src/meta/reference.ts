@@ -2,7 +2,8 @@
 // Une entrée par (route, mois, badge), gardée sous forme compacte.
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { ApiError, apiGet, type Fetch } from '../api/client';
+import { ApiError, type ApiErrorKind, apiGet, type Fetch } from '../api/client';
+import { cacheKey } from '../api/scope';
 import type { Db } from '../db/client';
 import { refCache } from '../db/schema';
 import { REFERENCE_MATCH_MODE } from '../ingest/normalize';
@@ -42,6 +43,14 @@ export const monthOf = (unixSeconds: number): string =>
 
 const DAY_MS = 86_400_000;
 
+/**
+ * Un mois lu après sa fin ne change plus. Lu en cours de mois, il est incomplet :
+ * à relire une fois par jour, et une dernière fois après sa fin.
+ */
+export function isFresh(month: string, fetchedAt: number, nowMs: number): boolean {
+  return fetchedAt > monthBounds(month).end || nowMs - fetchedAt * 1000 < DAY_MS;
+}
+
 function compact(relation: Relation, body: unknown): Compact {
   if (!Array.isArray(body)) throw new Error('référence de population illisible');
   const out: Compact = [];
@@ -67,20 +76,20 @@ function compact(relation: Relation, body: unknown): Compact {
  * renvoie alors des 504 (sans CORS, donc vus comme des coupures réseau dans la
  * webview) : constaté le 14/12/2026. Seule une requête refusée (4xx) est définitive.
  */
+const FINAL: ReadonlySet<ApiErrorKind> = new Set(['client', 'offline']);
 const RETRY_DELAYS_MS = [2_000, 5_000, 10_000];
 const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-async function withRetry<T>(
+export async function withRetry<T>(
   run: () => Promise<T>,
-  sleep: (ms: number) => Promise<void>,
+  sleep: (ms: number) => Promise<void> = defaultSleep,
 ): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try {
       return await run();
     } catch (error) {
       const delay = RETRY_DELAYS_MS[attempt];
-      if (delay === undefined || (error instanceof ApiError && error.kind === 'client'))
-        throw error;
+      if (delay === undefined || (error instanceof ApiError && FINAL.has(error.kind))) throw error;
       const retryAfter = error instanceof ApiError ? (error.retryAfterS ?? 0) * 1000 : 0;
       await sleep(Math.max(delay, retryAfter));
     }
@@ -96,16 +105,14 @@ export async function loadPairs(
   options: { now: number; fetch?: Fetch; sleep?: (ms: number) => Promise<void> },
 ): Promise<Compact> {
   const route = ROUTES[relation];
-  const params = JSON.stringify({ month, badge });
+  const params = cacheKey({ month, badge });
   const cached = await db
     .select()
     .from(refCache)
     .where(and(eq(refCache.route, route), eq(refCache.params, params)))
     .get();
-  const currentMonth = monthOf(options.now / 1000);
-  // Un mois terminé ne change plus ; le mois en cours est rafraîchi une fois par jour.
-  const fresh = cached && (month < currentMonth || options.now - cached.fetchedAt * 1000 < DAY_MS);
-  if (cached && fresh) return JSON.parse(cached.body) as Compact;
+  if (cached && isFresh(month, cached.fetchedAt, options.now))
+    return JSON.parse(cached.body) as Compact;
 
   const { start, end } = monthBounds(month);
   const response = await withRetry(
@@ -125,7 +132,12 @@ export async function loadPairs(
         options.fetch ? { fetch: options.fetch } : {},
       ),
     options.sleep ?? defaultSleep,
-  );
+  ).catch((error: unknown) => {
+    // Hors ligne : la référence d'hier vaut mieux qu'une vue vide.
+    if (cached) return null;
+    throw error;
+  });
+  if (!response) return JSON.parse(cached?.body ?? '[]') as Compact;
   const pairs = compact(relation, response.body);
   const row = {
     route,

@@ -9,11 +9,13 @@ import {
   match,
   matchBan,
   matchPlayer,
+  matchTimeline,
   myDeath,
   myFinalStats,
   myItem,
   myMatch,
 } from '../db/schema';
+import { leadAt, type Timeline } from '../timeline/timeline';
 import type {
   AccountRow,
   MatchBanRow,
@@ -229,17 +231,38 @@ export async function storeBulkSelf(
   await runBatch(db, items);
 }
 
+export const timelineRow = (
+  matchId: number,
+  timeline: Timeline,
+): typeof matchTimeline.$inferInsert => ({
+  matchId,
+  body: JSON.stringify(timeline),
+  lead540: leadAt(timeline, 540),
+  lead900: leadAt(timeline, 900),
+  lead1200: leadAt(timeline, 1200),
+});
+
 /** Passe 3 : un match, une transaction (morts remplacées, détail marqué présent). */
 export async function storeDetail(
   db: Db,
   accountId: number,
   matchId: number,
   deaths: MyDeathRow[],
+  timeline: Timeline | null = null,
 ): Promise<void> {
   const items: Item[] = [
     db.delete(myDeath).where(and(eq(myDeath.accountId, accountId), eq(myDeath.matchId, matchId))),
   ];
   for (const part of chunks(deaths, myDeath)) items.push(db.insert(myDeath).values(part));
+  if (timeline) {
+    const row = timelineRow(matchId, timeline);
+    items.push(
+      db
+        .insert(matchTimeline)
+        .values(row)
+        .onConflictDoUpdate({ target: matchTimeline.matchId, set: row }),
+    );
+  }
   items.push(db.update(match).set({ hasDetail: true }).where(eq(match.matchId, matchId)));
   await runBatch(db, items);
 }

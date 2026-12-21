@@ -6,6 +6,7 @@ import {
   match,
   matchBan,
   matchPlayer,
+  matchTimeline,
   myDeath,
   myFinalStats,
   myItem,
@@ -26,48 +27,87 @@ export interface MatchRow {
   deaths: number;
   assists: number;
   netWorth: number;
+  lastHits: number;
   denies: number;
   heroLevel: number | null;
+  /** Rang affiché après le match ; null hors classé. */
+  badge: number | null;
   rankedDelta: number | null;
   usedDemotionProtection: boolean | null;
   durationS: number;
   gameMode: number;
+  matchMode: number;
   averageBadge: number | null;
   hasPlayers: boolean;
   bansKnown: boolean;
   hasItems: boolean;
   hasDetail: boolean;
+  /** Statistiques finales utiles aux analyses (`FINAL_KEYS`) ; null si non importées. */
+  final: Record<string, unknown> | null;
+  /** Écart d'âmes de mon équipe à 9, 15 et 20 min ; null sans déroulé ou match plus court. */
+  leads: { at540: number | null; at900: number | null; at1200: number | null };
   /** Héros alliés (hors moi) et adverses pour la miniature de composition. */
   allies?: number[];
   enemies?: number[];
+  /** Totaux des deux équipes, moi compris. */
+  teams?: { mine: TeamTotals; theirs: TeamTotals };
 }
 
-/** Décode `team:heroId,team:heroId,…` en listes d'alliés (hors moi) et d'adversaires. */
+export interface TeamTotals {
+  kills: number;
+  deaths: number;
+  netWorth: number;
+}
+
+/** Champs de `final_stats` lus par les analyses, extraits en une fois par SQLite. */
+export const FINAL_KEYS = [
+  'player_damage',
+  'boss_damage',
+  'neutral_damage',
+  'player_healing',
+  'player_damage_taken',
+  'shots_hit',
+  'shots_missed',
+  'hero_bullets_hit',
+  'hero_bullets_hit_crit',
+] as const;
+
+const finalColumn = sql<
+  string | null
+>`json_extract(${myFinalStats.stats}, ${sql.raw(FINAL_KEYS.map((k) => `'$.${k}'`).join(', '))})`;
+
+function parseFinal(encoded: string | null): Record<string, unknown> | null {
+  if (encoded === null) return null;
+  const values = JSON.parse(encoded) as unknown[];
+  return Object.fromEntries(FINAL_KEYS.map((k, i) => [k, values[i] ?? null]));
+}
+
+/** Décode `équipe:héros:kills:morts:âmes,…` : alliés (hors moi), adversaires et totaux. */
 function parseLineup(
   encoded: string | null,
   myTeam: number,
   myHeroId: number,
-): { allies: number[]; enemies: number[] } | null {
+): Required<Pick<MatchRow, 'allies' | 'enemies' | 'teams'>> | null {
   if (!encoded) return null;
   const allies: number[] = [];
   const enemies: number[] = [];
+  const mine: TeamTotals = { kills: 0, deaths: 0, netWorth: 0 };
+  const theirs: TeamTotals = { kills: 0, deaths: 0, netWorth: 0 };
   let skippedSelf = false;
   for (const part of encoded.split(',')) {
-    const [tStr, hStr] = part.split(':');
-    const t = Number(tStr);
-    const h = Number(hStr);
-    if (!Number.isFinite(t) || !Number.isFinite(h)) continue;
-    if (t === myTeam) {
-      if (!skippedSelf && h === myHeroId) {
-        skippedSelf = true;
-        continue;
-      }
-      allies.push(h);
-    } else {
-      enemies.push(h);
-    }
+    const [team = Number.NaN, hero = Number.NaN, k = 0, d = 0, nw = 0] = part
+      .split(':')
+      .map(Number);
+    if (!Number.isFinite(team) || !Number.isFinite(hero)) continue;
+    const total = team === myTeam ? mine : theirs;
+    total.kills += k;
+    total.deaths += d;
+    total.netWorth += nw;
+    if (team !== myTeam) enemies.push(hero);
+    else if (!skippedSelf && hero === myHeroId) skippedSelf = true;
+    else allies.push(hero);
   }
-  return { allies, enemies };
+  return { allies, enemies, teams: { mine, theirs } };
 }
 
 /** Mes matchs, du plus récent au plus ancien. */
@@ -86,27 +126,41 @@ export async function loadMyMatches(db: Db, accountId: number): Promise<MatchRow
         deaths: myMatch.deaths,
         assists: myMatch.assists,
         netWorth: myMatch.netWorth,
+        lastHits: myMatch.lastHits,
         denies: myMatch.denies,
         heroLevel: myMatch.heroLevel,
+        badge: myMatch.badge,
         rankedDelta: myMatch.rankedDelta,
         usedDemotionProtection: myMatch.usedDemotionProtection,
         durationS: match.durationS,
         gameMode: match.gameMode,
+        matchMode: match.matchMode,
         averageBadge: match.averageBadge,
         hasPlayers: match.hasPlayers,
         bansKnown: match.bansKnown,
         hasDetail: match.hasDetail,
-        hasItems: sql<number>`exists (select 1 from ${myFinalStats} where ${myFinalStats.accountId} = ${myMatch.accountId} and ${myFinalStats.matchId} = ${myMatch.matchId})`,
+        final: finalColumn,
+        lead540: matchTimeline.lead540,
+        lead900: matchTimeline.lead900,
+        lead1200: matchTimeline.lead1200,
       })
       .from(myMatch)
       .innerJoin(match, eq(match.matchId, myMatch.matchId))
+      .leftJoin(
+        myFinalStats,
+        and(
+          eq(myFinalStats.accountId, myMatch.accountId),
+          eq(myFinalStats.matchId, myMatch.matchId),
+        ),
+      )
+      .leftJoin(matchTimeline, eq(matchTimeline.matchId, myMatch.matchId))
       .where(eq(myMatch.accountId, accountId))
       .orderBy(desc(myMatch.startTime), desc(myMatch.matchId))
       .all(),
     db
       .select({
         matchId: matchPlayer.matchId,
-        encoded: sql<string>`group_concat(${matchPlayer.team} || ':' || ${matchPlayer.heroId})`,
+        encoded: sql<string>`group_concat(${matchPlayer.team} || ':' || ${matchPlayer.heroId} || ':' || ${matchPlayer.kills} || ':' || ${matchPlayer.deaths} || ':' || ${matchPlayer.netWorth})`,
       })
       .from(matchPlayer)
       .innerJoin(myMatch, eq(myMatch.matchId, matchPlayer.matchId))
@@ -116,15 +170,19 @@ export async function loadMyMatches(db: Db, accountId: number): Promise<MatchRow
   ]);
 
   const lineupByMatch = new Map(lineups.map((l) => [l.matchId, l.encoded]));
-  return rows.map(({ outcomeSource, hasItems, ...r }) => {
+  return rows.map(({ outcomeSource, final, lead540, lead900, lead1200, ...r }) => {
     const lineup = r.hasPlayers
       ? parseLineup(lineupByMatch.get(r.matchId) ?? null, r.team, r.heroId)
       : null;
+    // En base, l'écart est celui de l'équipe 0 : retourné si je suis dans l'équipe 1.
+    const mine = (lead: number | null) => (lead === null ? null : r.team === 0 ? lead : -lead);
     return {
       ...r,
       derived: outcomeSource === 'derive',
-      hasItems: Boolean(hasItems),
-      ...(lineup ? { allies: lineup.allies, enemies: lineup.enemies } : {}),
+      final: parseFinal(final),
+      hasItems: final !== null,
+      leads: { at540: mine(lead540), at900: mine(lead900), at1200: mine(lead1200) },
+      ...(lineup ?? {}),
     };
   });
 }

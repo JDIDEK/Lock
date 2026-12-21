@@ -1,9 +1,9 @@
 // Moteur d'import : prend les tâches de la file une par une, respecte les
 // quotas, applique la politique de reprise et enchaîne les tranches.
-import { and, desc, eq, gte, max, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, isNull, max, or, sql } from 'drizzle-orm';
 import { ApiError, type Fetch } from '../api/client';
 import type { Db } from '../db/client';
-import { account, match, myFinalStats, myMatch } from '../db/schema';
+import { account, match, matchTimeline, myFinalStats, myMatch } from '../db/schema';
 import {
   ANALYTICS_QUOTA,
   BULK_COST_MULTIPLIER,
@@ -304,6 +304,32 @@ export class ImportRunner {
     await enqueueMany(
       this.db,
       wanted.map(({ id }) => ({ kind: 'detail' as const, key: `${accountId}:${id}`, accountId })),
+      this.now(),
+    );
+    // Matchs dont le détail a été importé avant l'existence du déroulé (docs/13 §4) :
+    // redemandés une fois, seulement les plus récents (≈ 230 Ko compressés chacun).
+    const incomplete = await this.db
+      .select({ id: myMatch.matchId })
+      .from(myMatch)
+      .innerJoin(match, eq(match.matchId, myMatch.matchId))
+      .leftJoin(matchTimeline, eq(matchTimeline.matchId, myMatch.matchId))
+      .where(
+        and(
+          eq(myMatch.accountId, accountId),
+          eq(match.hasDetail, true),
+          isNull(matchTimeline.matchId),
+          sql`${myMatch.matchId} in ${recent}`,
+        ),
+      )
+      .orderBy(desc(myMatch.matchId))
+      .all();
+    await enqueueMany(
+      this.db,
+      incomplete.map(({ id }) => ({
+        kind: 'detail' as const,
+        key: `${accountId}:${id}:v2`,
+        accountId,
+      })),
       this.now(),
     );
   }

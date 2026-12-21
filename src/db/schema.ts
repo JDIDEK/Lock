@@ -258,3 +258,38 @@ export const savedQuery = sqliteTable(
   },
   (t) => [unique('saved_query_account_name_uq').on(t.accountId, t.name)],
 );
+
+/**
+ * Déroulé d'un match (docs/13 §4) : relevés cumulés des 12 joueurs, objectifs et
+ * mid-boss, réduits à ≈ 5 Ko depuis le détail de ≈ 1 Mo. Les écarts d'âmes à
+ * 9, 15 et 20 min (équipe 0 − équipe 1) sont en colonnes : les analyses sur des
+ * milliers de matchs ne doivent pas relire le JSON.
+ */
+export const matchTimeline = sqliteTable('match_timeline', {
+  matchId: integer('match_id')
+    .primaryKey()
+    .references(() => match.matchId, { onDelete: 'cascade' }),
+  body: text('body').notNull(),
+  lead540: integer('lead_540'),
+  lead900: integer('lead_900'),
+  lead1200: integer('lead_1200'),
+});
+
+/** Objectifs suivis dans la vue Coach : une statistique, sur un héros ou tous. */
+export const coachGoal = sqliteTable(
+  'coach_goal',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    accountId: integer('account_id')
+      .notNull()
+      .references(() => account.accountId, { onDelete: 'cascade' }),
+    metric: text('metric').notNull(),
+    heroId: integer('hero_id'),
+    /** Percentile médian et effectif au départ : le point de comparaison du suivi. */
+    baselinePct: real('baseline_pct').notNull(),
+    baselineN: integer('baseline_n').notNull(),
+    createdAt: integer('created_at').notNull(),
+    closedAt: integer('closed_at'),
+  },
+  (t) => [index('coach_goal_account_idx').on(t.accountId)],
+);

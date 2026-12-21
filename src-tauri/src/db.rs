@@ -25,6 +25,10 @@ const MIGRATIONS: &[(&str, &str)] = &[
         "0002_last_sync",
         include_str!("../migrations/0002_last_sync.sql"),
     ),
+    (
+        "0003_match_timeline",
+        include_str!("../migrations/0003_match_timeline.sql"),
+    ),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -470,6 +474,58 @@ mod tests {
             .query_row("select count(*) from account", [], |r| r.get(0))
             .unwrap();
         assert_eq!(n, 1);
+    }
+
+    #[test]
+    fn base_v0_2_0_migree_sans_perte() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("lockiq.sqlite");
+        // Base telle que la laisse la version 0.2.0 : trois migrations, des données.
+        {
+            let conn = Connection::open(&path).unwrap();
+            for (_, sql) in &MIGRATIONS[..3] {
+                conn.execute_batch(sql).unwrap();
+            }
+            conn.execute_batch(
+                "insert into account (account_id, persona_name, added_at) values (7, 'a', 0);
+                 insert into match (match_id, start_time, duration_s, match_mode, game_mode, has_detail, updated_at)
+                   values (10, 5, 1800, 4, 1, 1, 0);
+                 insert into my_match (account_id, match_id, start_time, hero_id, team, outcome, outcome_source, kills, deaths, assists, net_worth, last_hits, denies)
+                   values (7, 10, 5, 1, 0, 'win', 'api', 1, 2, 3, 4, 5, 6);
+                 insert into saved_query (account_id, name, spec, method_version, created_at, updated_at)
+                   values (7, 'r', '{}', 'm2', 0, 0);
+                 insert into ref_cache (route, params, fetched_at, body) values ('/a', '{}', 0, '[]');
+                 insert into account (account_id, persona_name, added_at) values (900000001, 'LockIQ Demo', 0);
+                 insert into match (match_id, start_time, duration_s, match_mode, game_mode, updated_at)
+                   values (99000003, 5, 1800, 4, 1, 0);
+                 insert into my_match (account_id, match_id, start_time, hero_id, team, outcome, outcome_source, kills, deaths, assists, net_worth, last_hits, denies)
+                   values (900000001, 99000003, 5, 1, 0, 'win', 'api', 1, 2, 3, 4, 5, 6);
+                 PRAGMA user_version = 3;",
+            )
+            .unwrap();
+        }
+        let db = Db::open(&path).unwrap();
+        assert!(dir.path().join("lockiq.sqlite.bak-v3").exists());
+        for table in ["account", "match", "my_match", "saved_query"] {
+            assert_eq!(count(&db, table), 1, "{table}");
+        }
+        // Références de population : effacées, la démo v0.2.0 pouvait les avoir faussées.
+        assert_eq!(count(&db, "ref_cache"), 0);
+        // Les nouvelles tables sont vides et utilisables ; le déroulé suit son match.
+        assert_eq!(count(&db, "coach_goal"), 0);
+        db.query(&q(
+            "insert into match_timeline (match_id, body) values (10, '{}')",
+            vec![],
+            Method::Run,
+        ))
+        .unwrap();
+        db.query(&q(
+            "delete from match where match_id = 10",
+            vec![],
+            Method::Run,
+        ))
+        .unwrap();
+        assert_eq!(count(&db, "match_timeline"), 0);
     }
 
     #[test]
