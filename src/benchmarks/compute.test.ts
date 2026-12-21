@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createDb } from '../db/client';
 import { account, match, myFinalStats, myMatch } from '../db/schema';
 import { createTestDriver } from '../db/test-driver';
+import { loadMyMatches } from '../matches/data';
 import { loadBenchData, matchBenchmarks, rollingMedian, summarize } from './compute';
 
 const NOW = Date.UTC(2026, 11, 16);
@@ -40,7 +41,7 @@ async function seed(n: number) {
     const id = i + 1;
     await db.insert(match).values({
       matchId: id,
-      startTime: T0 + i * 3600,
+      startTime: T0 + i * 36_000,
       durationS: 1800,
       matchMode: 1,
       gameMode: 1,
@@ -50,7 +51,7 @@ async function seed(n: number) {
     await db.insert(myMatch).values({
       accountId: 7,
       matchId: id,
-      startTime: T0 + i * 3600,
+      startTime: T0 + i * 36_000,
       heroId: 1,
       team: 0,
       outcome: 'win',
@@ -116,10 +117,30 @@ describe('repères', () => {
 
   it('repères d’un seul match', async () => {
     const db = await seed(2);
-    const one = await matchBenchmarks(db, 7, 1, { now: NOW, fetch: api().fetch });
+    const rows = await loadMyMatches(db, 7);
+    const row = rows.find((r) => r.matchId === 1);
+    if (!row) throw new Error('match attendu');
+    const one = await matchBenchmarks(db, row, { now: NOW, fetch: api().fetch });
     expect(one?.cell).toBe('2026-11|11');
     expect(one?.points.map((p) => p.metric).sort()).toEqual(['deaths', 'net_worth_per_min']);
-    expect(await matchBenchmarks(db, 7, 99, { now: NOW, fetch: api().fetch })).toBeNull();
+    const unknown = { ...row, averageBadge: null };
+    expect(await matchBenchmarks(db, unknown, { now: NOW, fetch: api().fetch })).toBeNull();
+  });
+
+  it('une référence en échec rend le résultat partiel, pas vide', async () => {
+    const db = await seed(4);
+    await db.update(match).set({ averageBadge: 93 }).where(eq(match.matchId, 1));
+    const ok = api();
+    const fetch = async (url: string) =>
+      url.includes('min_average_badge=91') ? new Response('', { status: 400 }) : ok.fetch(url);
+    const data = await loadBenchData(db, 7, 0, { now: NOW, fetch });
+    expect(data.failed).toEqual(['2026-11|9']);
+    expect(new Set(data.points.map((p) => p.matchId))).toEqual(new Set([2, 3, 4]));
+    // Aucune référence du tout : une erreur, jamais une liste vide.
+    const down = async () => new Response('', { status: 400 });
+    await expect(loadBenchData(await seed(2), 7, 0, { now: NOW, fetch: down })).rejects.toThrow(
+      '400',
+    );
   });
 
   it('médiane glissante', () => {

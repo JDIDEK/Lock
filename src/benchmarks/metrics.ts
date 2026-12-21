@@ -13,8 +13,31 @@ export const METRICS = [
   'crit_shot_rate',
   'boss_damage_per_min',
   'last_hits',
+  'denies',
+  'neutral_damage_per_min',
+  'healing_per_min',
 ] as const;
 export type Metric = (typeof METRICS)[number];
+
+/** Facettes du jeu suivies dans le temps (docs/13 §3). */
+export const DIMENSIONS = ['economy', 'combat', 'survival', 'objectives', 'mechanics'] as const;
+export type Dimension = (typeof DIMENSIONS)[number];
+
+/**
+ * Statistiques de chaque facette. Le KDA n'y est pas : il répète kills, morts et
+ * assistances. Les dégâts aux neutres et les soins non plus : ils décrivent un
+ * style ou un héros, « plus » n'y veut pas dire « mieux ».
+ */
+export const DIMENSION_METRICS: Record<Dimension, readonly Metric[]> = {
+  economy: ['net_worth_per_min', 'last_hits', 'denies'],
+  combat: ['player_damage_per_min', 'kills', 'assists'],
+  survival: ['deaths'],
+  objectives: ['boss_damage_per_min'],
+  mechanics: ['accuracy', 'crit_shot_rate'],
+};
+export const DIMENSION_OF: ReadonlyMap<Metric, Dimension> = new Map(
+  DIMENSIONS.flatMap((d) => DIMENSION_METRICS[d].map((m) => [m, d] as const)),
+);
 
 /** Moins vaut mieux : le percentile est retourné pour qu'à droite veuille toujours dire mieux. */
 export const LOWER_IS_BETTER: ReadonlySet<Metric> = new Set(['deaths']);
@@ -27,6 +50,7 @@ export interface MatchStats {
   assists: number;
   netWorth: number;
   lastHits: number;
+  denies: number;
   /** `final_stats` du détail du match ; null s'il n'est pas importé. */
   final: Record<string, unknown> | null;
 }
@@ -51,8 +75,19 @@ export function metricValue(metric: Metric, m: MatchStats): number | null {
       return (m.kills + m.assists) / Math.max(1, m.deaths);
     case 'last_hits':
       return m.lastHits;
+    case 'denies':
+      return m.denies;
     case 'player_damage_per_min': {
       const v = f('player_damage');
+      return v === null ? null : v / minutes;
+    }
+    case 'neutral_damage_per_min': {
+      const v = f('neutral_damage');
+      return v === null ? null : v / minutes;
+    }
+    // L'API compte ici tous les soins donnés, à soi comme aux alliés.
+    case 'healing_per_min': {
+      const v = f('player_healing');
       return v === null ? null : v / minutes;
     }
     case 'boss_damage_per_min': {
