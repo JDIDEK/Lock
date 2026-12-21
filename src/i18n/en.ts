@@ -48,10 +48,16 @@ export const en: Dictionary = {
     settings: 'Language, local data, shortcuts and method.',
   },
   import: {
-    welcome: 'Welcome to LockIQ',
+    welcome: 'See where you stand in Deadlock',
     promise:
-      'Your Deadlock matches analysed on your PC, with numbers that always state their margin of error.',
-    promises: ['Local', 'Free', 'No account to create', 'Confidence intervals everywhere'],
+      'Pick your Steam account: LockIQ reads your public matches and analyses them on this PC. Free, no sign-up.',
+    lesson: {
+      title: 'One chart to learn',
+      body: 'The line: players on the same hero at the same rank. The dot: you. The band: the margin of error.',
+      average: 'The band touches the line: nothing clear',
+      better: 'You do better than they do',
+      worse: 'You do worse',
+    },
     placeholder: 'steamcommunity.com/id/…, 7656…, nickname',
     title: 'Import your match history',
     label: 'Steam account',
@@ -855,8 +861,7 @@ export const en: Dictionary = {
     exitShort: 'Exit',
     badge: 'Demo',
     ctaTitle: 'Explore without importing an account',
-    ctaBody:
-      'Loads a complete synthetic history (240 matches, builds, deaths, ranks and Lab queries) into the local database.',
+    ctaBody: 'A fictional player and 240 matches, no network.',
     ctaButton: 'Try demo mode',
     bannerTitle: 'Demo mode active',
     bannerBody: 'Local synthetic data · zero network requests.',

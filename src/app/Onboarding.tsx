@@ -8,6 +8,7 @@ import { parseSteamInput } from '../domain/steam-id';
 import type { Dictionary } from '../i18n/fr';
 import { Icon } from './ui/Icon';
 import { Img } from './ui/Img';
+import { Rail } from './ui/Rail';
 import { Notice } from './ui/States';
 import type { ImportState } from './useImport';
 
@@ -105,38 +106,23 @@ function AccountForm({
     <section
       className={
         compact
-          ? 'w-full text-left'
-          : 'mx-auto flex max-w-2xl flex-col items-center py-14 text-center'
+          ? 'w-full'
+          : 'grid gap-x-20 gap-y-12 pt-10 xl:grid-cols-[minmax(0,40rem)_minmax(0,22rem)] xl:pt-20'
       }
       aria-labelledby={compact ? undefined : 'view-title'}
     >
-      {!compact && (
-        <>
-          <svg viewBox="0 0 20 20" className="size-10" aria-hidden="true">
-            <rect x="2" y="8" width="16" height="10" rx="2.5" fill="var(--color-ivory)" />
-            <path
-              d="M6 8V6a4 4 0 0 1 8 0v2"
-              fill="none"
-              stroke="var(--color-ivory)"
-              strokeWidth="2"
-            />
-            <rect x="9" y="11.5" width="2" height="3.5" rx="1" fill="var(--color-ink)" />
-          </svg>
-          <h1 id="view-title" className="mt-5 text-[32px] font-semibold tracking-[-0.04em]">
-            {t.import.welcome}
-          </h1>
-          <p className="mt-2 max-w-lg text-[15px] text-muted">{t.import.promise}</p>
-          <ul className="mt-5 flex flex-wrap justify-center gap-2 text-xs text-muted">
-            {t.import.promises.map((p) => (
-              <li key={p} className="rounded-full border border-border px-3 py-1">
-                {p}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-
-      <div className={compact ? 'w-full' : 'mt-10 w-full text-left'}>
+      <div className="min-w-0">
+        {!compact && (
+          <header className="mb-10">
+            <h1
+              id="view-title"
+              className="text-[38px] leading-[1.12] font-semibold tracking-[-0.04em] text-balance"
+            >
+              {t.import.welcome}
+            </h1>
+            <p className="mt-3 max-w-lg text-[15px] text-muted">{t.import.promise}</p>
+          </header>
+        )}
         {local.length > 0 && (
           <>
             <h2 className="field-label">{t.import.detected}</h2>
@@ -235,13 +221,39 @@ function AccountForm({
               <p className="text-xs text-muted">{t.demo.ctaBody}</p>
             </div>
             <button type="button" onClick={onDemo} className="btn shrink-0">
-              <Icon name="sparkles" className="size-3.5 text-copper" />
               {t.demo.ctaButton}
             </button>
           </div>
         )}
       </div>
+      {!compact && <RailLesson t={t} />}
     </section>
+  );
+}
+
+/** La seule lecture à apprendre : le même rail sert dans toutes les vues. */
+function RailLesson({ t }: { t: Dictionary }) {
+  const l = t.import.lesson;
+  const rows = [
+    { key: 'average', value: 55, low: 45, high: 65, tone: 'neutral' },
+    { key: 'better', value: 74, low: 64, high: 84, tone: 'good' },
+    { key: 'worse', value: 27, low: 18, high: 36, tone: 'bad' },
+  ] as const;
+  return (
+    <aside aria-labelledby="lesson" className="self-start border-t border-border pt-5 xl:mt-2">
+      <h2 id="lesson" className="text-[17px] font-semibold tracking-[-0.02em]">
+        {l.title}
+      </h2>
+      <p className="mt-1 text-[13px] text-muted">{l.body}</p>
+      <ul className="mt-4 divide-y divide-border">
+        {rows.map(({ key, ...rail }) => (
+          <li key={key} className="py-4">
+            <p className="mb-1.5 text-[13px]">{l[key]}</p>
+            <Rail t={t} {...rail} />
+          </li>
+        ))}
+      </ul>
+    </aside>
   );
 }
 

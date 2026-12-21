@@ -48,10 +48,16 @@ export const fr = {
     settings: 'Langue, données locales, raccourcis et méthode.',
   },
   import: {
-    welcome: 'Bienvenue dans LockIQ',
+    welcome: 'Voyez où vous en êtes sur Deadlock',
     promise:
-      'Vos parties Deadlock analysées sur votre PC, avec des chiffres qui disent toujours leur marge d’erreur.',
-    promises: ['Local', 'Gratuit', 'Sans compte à créer', 'Intervalles de confiance partout'],
+      'Choisissez votre compte Steam : LockIQ lit vos matchs publics et les analyse sur ce PC. Gratuit, sans inscription.',
+    lesson: {
+      title: 'Un seul graphique à connaître',
+      body: 'Le trait : les joueurs du même héros et du même rang. Le point : vous. La bande : la marge d’erreur.',
+      average: 'La bande touche le trait : rien de net',
+      better: 'Vous faites mieux qu’eux',
+      worse: 'Vous faites moins bien',
+    },
     placeholder: 'steamcommunity.com/id/…, 7656…, pseudo',
     title: 'Importer votre historique',
     label: 'Compte Steam',
@@ -867,8 +873,7 @@ export const fr = {
     exitShort: 'Quitter',
     badge: 'Démo',
     ctaTitle: 'Explorer sans importer de compte',
-    ctaBody:
-      'Charge un historique fictif complet (240 matchs, builds, morts, rangs et requêtes Lab) dans la base locale.',
+    ctaBody: 'Un joueur fictif et ses 240 matchs, sans réseau.',
     ctaButton: 'Essayer le mode démo',
     bannerTitle: 'Mode démo actif',
     bannerBody: 'Données fictives locales · aucune requête réseau.',

@@ -222,7 +222,7 @@ export function summarize(points: readonly BenchPoint[], hero: number | null): M
       // Trois conditions en plus de l'effectif : le test des signes, un écart qui
       // compte, et une moyenne qui tient compte des sessions. Avec la corrélation
       // mesurée entre matchs d'une session (jusqu'à 0,25), le test des signes seul
-      // monte à 13 % de fausses alertes ; les trois ensemble restent sous 5,5 %.
+      // monte à 23 % de fausses alertes ; les trois ensemble restent sous 5,5 % (docs/13 §3.2).
       signal:
         q < SIGNAL_Q &&
         r.n >= SIGNAL_MIN_MATCHES &&
