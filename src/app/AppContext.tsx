@@ -21,6 +21,7 @@ import type { Relation } from '../meta/cells';
 import type { Drilldown, Place, View } from './navigation';
 import { type Resource, useResource } from './resource';
 import { readStored, writeStored } from './stored';
+import { throttleLatest } from './throttle';
 import { type Assets, useAssets, useBigPatches } from './useAssets';
 import { appDb, type ImportState } from './useImport';
 
@@ -90,6 +91,7 @@ const versionOf = (a: Account | null) =>
         a.coverage.withPlayers,
         a.coverage.withItems,
         a.coverage.withDetail,
+        a.coverage.withTimeline,
       ].join('|');
 
 /** Pendant un import, les chiffres bougent sans arrêt : on relit au plus toutes les 5 s. */
@@ -97,14 +99,13 @@ const SETTLE_MS = 5000;
 
 function useSettled(version: string, accountId: number | null, busy: boolean): string {
   const [settled, setSettled] = useState({ version, accountId });
+  const [throttle] = useState(() => throttleLatest(setSettled, SETTLE_MS));
   useEffect(() => {
     if (settled.version === version) return;
-    const now = !busy || settled.accountId !== accountId || settled.version === '';
-    const timer = setTimeout(() => setSettled({ version, accountId }), now ? 0 : SETTLE_MS);
-    return () => clearTimeout(timer);
-    // Une version plus récente ne repousse pas l'échéance de plus de SETTLE_MS :
-    // `settled` ne change qu'à l'application.
-  }, [version, accountId, busy, settled]);
+    const urgent = !busy || settled.accountId !== accountId || settled.version === '';
+    throttle.push({ version, accountId }, urgent);
+  }, [version, accountId, busy, settled, throttle]);
+  useEffect(() => () => throttle.stop(), [throttle]);
   return settled.accountId === accountId ? settled.version : version;
 }
 

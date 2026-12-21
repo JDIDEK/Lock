@@ -1,3 +1,4 @@
+import history from '../src/api/fixtures/match-history.json' with { type: 'json' };
 import { expect, fixtures, fr, test } from './app.ts';
 
 test('premier lancement : aucune vue vide, aucun chiffre inventé', async ({ app, page }) => {
@@ -35,6 +36,24 @@ test('import : les matchs arrivent, les références absentes sont annoncées', 
   await expect(page.getByRole('alert').first()).toContainText(fr.states.networkTitle);
   await expect(page.getByRole('button', { name: fr.states.retry }).first()).toBeVisible();
   // L'échec est aussi écrit dans la console : c'est voulu ici.
+  errors.splice(0, errors.length);
+});
+
+test('compte sans match exploitable : Objets le dit au lieu de charger sans fin', async ({
+  app,
+  page,
+  errors,
+}) => {
+  // 3 : abandon pénalisé, exclu des analyses.
+  const abandoned = history.map((m) => ({ ...m, player_match_outcome: 3 }));
+  await app.api((url) =>
+    url.pathname.endsWith('/match-history') ? { body: abandoned } : { status: 404 },
+  );
+  await app.open();
+  await app.import('1001');
+  await expect(app.title).not.toHaveText(fr.import.welcome);
+  await app.go('9');
+  await expect(page.locator('main').getByText(fr.items.none)).toBeVisible();
   errors.splice(0, errors.length);
 });
 

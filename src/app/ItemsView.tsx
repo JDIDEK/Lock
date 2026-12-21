@@ -72,9 +72,9 @@ export default function ItemsView({ place }: { place: Place }) {
       />
       {matches.status !== 'ready' ? (
         <Pending t={t} resource={matches} rows={8} />
-      ) : purchases.status !== 'ready' ? (
+      ) : hero !== null && purchases.status !== 'ready' ? (
         <Pending t={t} resource={purchases} rows={8} />
-      ) : hero === null || known === 0 ? (
+      ) : hero === null || purchases.status !== 'ready' || known === 0 ? (
         <Notice
           title={t.items.none}
           action={

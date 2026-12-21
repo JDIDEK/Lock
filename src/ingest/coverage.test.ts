@@ -3,7 +3,7 @@ import bulkPlayersFixture from '../api/fixtures/bulk-players.json';
 import bulkSelfFixture from '../api/fixtures/bulk-self.json';
 import historyFixture from '../api/fixtures/match-history.json';
 import { createDb } from '../db/client';
-import { account } from '../db/schema';
+import { account, matchTimeline } from '../db/schema';
 import { createTestDriver } from '../db/test-driver';
 import { getCoverage } from './coverage';
 import { runBulkPlayersPass, runBulkSelfPass, runHistoryPass } from './passes';
@@ -35,6 +35,16 @@ describe('couverture', () => {
     await ensureAccount(db, { accountId: ACCOUNT, addedAt: 0 });
     await db.update(account).set({ lastSyncAt: 1_700_000_000 });
     expect((await getCoverage(db, ACCOUNT)).lastSyncAt).toBe(1_700_000_000);
+  });
+
+  it('change quand un déroulé complète un match déjà détaillé', async () => {
+    const db = createDb(createTestDriver());
+    await ensureAccount(db, { accountId: ACCOUNT, addedAt: 0 });
+    await runHistoryPass({ db, accountId: ACCOUNT, now: () => 0, fetch });
+    expect((await getCoverage(db, ACCOUNT)).withTimeline).toBe(0);
+    const matchId = historyFixture[0]?.match_id ?? 0;
+    await db.insert(matchTimeline).values({ matchId, body: '{}' });
+    expect((await getCoverage(db, ACCOUNT)).withTimeline).toBe(1);
   });
 
   it('compte ce qui est reçu, exploitable et enrichi', async () => {
