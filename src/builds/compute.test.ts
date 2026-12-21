@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { createDb } from '../db/client';
+import { account, match, myItem, myMatch } from '../db/schema';
 import { createTestDriver } from '../db/test-driver';
 import { testRow } from '../matches/test-row';
-import { itemUsage, overlookedItems, type Purchase, phaseOf } from './compute';
+import {
+  countPurchases,
+  itemUsage,
+  loadPurchases,
+  overlookedItems,
+  type Purchase,
+  phaseOf,
+} from './compute';
 import { type ItemPopulation, loadItemPopulation } from './reference';
 
 const NOW = Date.UTC(2026, 11, 20);
@@ -23,6 +31,48 @@ const population: ItemPopulation = {
 const session = (id: number) => Math.floor(id / 3);
 
 describe('objets', () => {
+  it('lit le premier achat de chaque objet, pour le héros demandé seulement', async () => {
+    const db = createDb(createTestDriver());
+    const mine = { accountId: 1, team: 0, outcome: 'win' as const, outcomeSource: 'api' as const };
+    const zero = { kills: 0, deaths: 0, assists: 0, netWorth: 0, lastHits: 0, denies: 0 };
+    await db.insert(account).values({ accountId: 1, addedAt: 0 });
+    await db
+      .insert(match)
+      .values(
+        [1, 2].map((matchId) => ({
+          matchId,
+          startTime: 0,
+          durationS: 1800,
+          matchMode: 4,
+          gameMode: 1,
+          updatedAt: 0,
+        })),
+      );
+    await db.insert(myMatch).values([
+      { ...mine, ...zero, matchId: 1, heroId: 5, startTime: 10 },
+      { ...mine, ...zero, matchId: 2, heroId: 6, startTime: 20 },
+    ]);
+    const bought = { accountId: 1, upgradeId: 0 };
+    await db.insert(myItem).values([
+      // Racheté plus tard : seul le premier achat compte, avec ses propres âmes.
+      { ...bought, matchId: 1, seq: 2, itemId: 9, gameTimeS: 900, netWorthAtBuy: 9000 },
+      {
+        ...bought,
+        matchId: 1,
+        seq: 1,
+        itemId: 9,
+        gameTimeS: 300,
+        netWorthAtBuy: 3000,
+        soldTimeS: 800,
+      },
+      { ...bought, matchId: 2, seq: 1, itemId: 9, gameTimeS: 100, netWorthAtBuy: 1000 },
+    ]);
+    expect(await loadPurchases(db, 1, 5)).toEqual([
+      { matchId: 1, itemId: 9, at: 300, netWorth: 3000, soldAt: 800 },
+    ]);
+    expect([...(await countPurchases(db, 1))]).toEqual([[9, 2]]);
+  });
+
   it('compte la part, l’instant et les résultats, sur les seuls matchs dont les objets sont connus', () => {
     const list = [...rows, testRow({ matchId: 99, hasItems: false })];
     const usage = itemUsage(

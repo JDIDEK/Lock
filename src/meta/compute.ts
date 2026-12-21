@@ -6,7 +6,7 @@ import { match, matchPlayer, myMatch } from '../db/schema';
 import { COMPARABLE_MATCH_MODES, NORMAL_GAME_MODE } from '../ingest/normalize';
 import { computeExcess, type RelationResult } from '../stats/excess';
 import { buildCells, type MyPairMatch, type Relation } from './cells';
-import { loadPairs, monthOf, PopulationStore } from './reference';
+import { cachedPairs, loadPairs, monthOf, PopulationStore } from './reference';
 
 export const DEFAULT_PERIOD_DAYS = 90;
 const MAX_ROUNDS = 6;
@@ -167,11 +167,12 @@ export async function computeMeta(
   let cells = buildCells(all, months, store, observed);
   for (let round = 0; round < MAX_ROUNDS && cells.missing.length > 0; round++) {
     const todo = cells.missing.filter(({ month, badge }) => !store.has(month, badge));
+    const cached = await cachedPairs(db, relation, todo);
     // Quelques requêtes à la fois (0,4 à 10 s et ≈ 40 Mo lus côté serveur chacune).
     for (let i = 0; i < todo.length; i += PARALLEL_DOWNLOADS) {
       const batch = todo.slice(i, i + PARALLEL_DOWNLOADS);
       const loaded = await Promise.all(
-        batch.map(({ month, badge }) => loadPairs(db, relation, month, badge, loadOptions)),
+        batch.map((slice) => loadPairs(db, relation, slice, cached(slice), loadOptions)),
       );
       batch.forEach(({ month, badge }, j) => {
         store.add(month, badge, loaded[j] ?? []);

@@ -1,20 +1,10 @@
 // Coque de l'application : navigation, raccourcis, compte, puis la vue demandée.
-import {
-  Component,
-  type ComponentType,
-  lazy,
-  type ReactNode,
-  Suspense,
-  useEffect,
-  useMemo,
-  useReducer,
-  useRef,
-  useState,
-} from 'react';
+import { Component, type ReactNode, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { Locale } from '../i18n';
 import type { Dictionary } from '../i18n/fr';
 import { AppProvider, type Openers, useApp } from './AppContext';
 import { CommandPalette } from './CommandPalette';
+import { deferred } from './deferred';
 import {
   currentPlace,
   initialNav,
@@ -37,32 +27,22 @@ export interface ViewProps {
 
 // La Vue d'ensemble est dans le paquet de démarrage ; les autres suivent dès que
 // la fenêtre est au repos, avant le premier clic en pratique.
-const loaders = {
-  coach: () => import('./CoachView'),
-  progress: () => import('./ProgressView'),
-  sessions: () => import('./SessionsView'),
-  matches: () => import('./MatchesView'),
-  hero: () => import('./HeroView'),
-  benchmarks: () => import('./BenchmarksView'),
-  meta: () => import('./MetaView'),
-  items: () => import('./ItemsView'),
-  lab: () => import('./LabView'),
+const VIEWS = {
+  coach: deferred<ViewProps>(() => import('./CoachView')),
+  progress: deferred<ViewProps>(() => import('./ProgressView')),
+  sessions: deferred<ViewProps>(() => import('./SessionsView')),
+  matches: deferred<ViewProps>(() => import('./MatchesView')),
+  hero: deferred<ViewProps>(() => import('./HeroView')),
+  benchmarks: deferred<ViewProps>(() => import('./BenchmarksView')),
+  meta: deferred<ViewProps>(() => import('./MetaView')),
+  items: deferred<ViewProps>(() => import('./ItemsView')),
+  lab: deferred<ViewProps>(() => import('./LabView')),
 };
-const VIEWS: Record<keyof typeof loaders, ComponentType<ViewProps>> = {
-  coach: lazy(loaders.coach),
-  progress: lazy(loaders.progress),
-  sessions: lazy(loaders.sessions),
-  matches: lazy(loaders.matches),
-  hero: lazy(loaders.hero),
-  benchmarks: lazy(loaders.benchmarks),
-  meta: lazy(loaders.meta),
-  items: lazy(loaders.items),
-  lab: lazy(loaders.lab),
-};
-const SettingsView = lazy(() => import('./SettingsView'));
+const Settings = deferred(() => import('./SettingsView'));
 
 const preload = () => {
-  for (const load of Object.values(loaders)) void load();
+  // Un fichier illisible sera signalé à l'ouverture de sa vue.
+  for (const view of [...Object.values(VIEWS), Settings]) view.preload().catch(() => {});
 };
 
 export function App({
@@ -174,20 +154,18 @@ export function App({
           aria-labelledby="view-title"
         >
           <Boundary t={t}>
-            <Suspense fallback={null}>
-              <Screen
-                place={place}
-                updates={updates}
-                actions={actions}
-                onLocale={onLocale}
-                onImport={(id) => void imports.importAccount(id)}
-                onDemo={() => void imports.startDemo()}
-                onForget={(id) => {
-                  void imports.forget(id);
-                  open.view('overview');
-                }}
-              />
-            </Suspense>
+            <Screen
+              place={place}
+              updates={updates}
+              actions={actions}
+              onLocale={onLocale}
+              onImport={(id) => void imports.importAccount(id)}
+              onDemo={() => void imports.startDemo()}
+              onForget={(id) => {
+                void imports.forget(id);
+                open.view('overview');
+              }}
+            />
           </Boundary>
         </main>
       </div>
@@ -235,7 +213,12 @@ function Screen({
   if (view === 'settings')
     return (
       <div className={frame}>
-        <SettingsView updates={updates} actions={actions} onLocale={onLocale} onForget={onForget} />
+        <Settings.View
+          updates={updates}
+          actions={actions}
+          onLocale={onLocale}
+          onForget={onForget}
+        />
       </div>
     );
   if (view === 'overview') {
@@ -264,7 +247,7 @@ function Screen({
         )}
       </div>
     );
-  const Current = VIEWS[view as Exclude<View, 'overview' | 'settings'>];
+  const Current = VIEWS[view as Exclude<View, 'overview' | 'settings'>].View;
   return (
     <div className={frame}>
       <Current key={account.accountId} place={place} />

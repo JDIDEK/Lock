@@ -4,6 +4,7 @@ import { account, savedQuery } from '../db/schema';
 import { newcombe } from '../stats/core';
 import { compareCohorts } from './compare';
 import { csvText, labCsv } from './csv';
+import { fromSpec, toSpec } from './draft';
 import { LOCKIQ_MAX_BYTES, parseLockiq, serializeLockiq } from './lockiq';
 import { runQuery } from './run';
 import { cleanName, deleteSaved, freeName, listSaved, loadSaved, saveQuery } from './saved';
@@ -102,6 +103,34 @@ describe('fichier .lockiq (T07)', () => {
     const r = parseLockiq(typeof data === 'string' ? data : JSON.stringify(data));
     return r.ok ? null : r.error;
   };
+
+  it('lit un fichier écrit par la v0.1.0, à l’octet près', () => {
+    const old = `{
+  "format": "lockiq",
+  "formatVersion": 1,
+  "kind": "query",
+  "name": "Pocket après 25 min",
+  "methodVersion": "m1",
+  "spec": {
+    "version": 1,
+    "population": { "mode": "normal", "from": null, "to": null, "lastN": 200 },
+    "where": {
+      "kind": "group",
+      "op": "and",
+      "children": [
+        { "kind": "hero", "op": "in", "heroes": [50] },
+        { "kind": "number", "field": "duration_min", "op": "gt", "value": 25 }
+      ]
+    },
+    "groupBy": ["enemy"]
+  }
+}
+`;
+    const parsed = parseLockiq(old);
+    if (!parsed.ok) throw new Error(parsed.error.code);
+    expect(parsed.name).toBe('Pocket après 25 min');
+    expect(toSpec(fromSpec(parsed.spec), ME)).toEqual(forAccount(parsed.spec, ME));
+  });
 
   it('refuse les champs inconnus, à tous les niveaux', () => {
     expect(errorOf({ ...valid(), extra: 1 })).toEqual({ code: 'invalid', path: 'extra' });

@@ -6,7 +6,6 @@ import { clusterOf } from '../analysis/sessions';
 import {
   type ItemUsage,
   itemUsage,
-  loadPurchases,
   overlookedItems,
   PHASES,
   type Purchase,
@@ -15,7 +14,7 @@ import {
 import { type ItemPopulation, loadItemPopulation } from '../builds/reference';
 import type { MatchRow } from '../matches/data';
 import { heroLines, isDecided } from '../overview/heroes';
-import { useAccount, useApp } from './AppContext';
+import { useApp } from './AppContext';
 import { clock, num, pct, signed } from './format';
 import type { Place } from './navigation';
 import { useResource } from './resource';
@@ -28,14 +27,14 @@ import { ShareRail } from './ui/Rail';
 import { Notice, Pending } from './ui/States';
 import { useItemAssets } from './useAssets';
 import { appDb } from './useImport';
+import { usePurchases } from './usePurchases';
 
 const NO_ROWS: MatchRow[] = [];
 /** Objets montrés par phase avant « Tous les objets ». */
 const FOLD = 6;
 
 export default function ItemsView({ place }: { place: Place }) {
-  const { t, assets, heroName, matches, since, version, open, period, setPeriod } = useApp();
-  const { accountId } = useAccount();
+  const { t, assets, heroName, matches, since, open, period, setPeriod } = useApp();
   const rows = matches.status === 'ready' ? matches.value : NO_ROWS;
   const inPeriod = useMemo(
     () => rows.filter((r) => isDecided(r) && r.startTime >= (since ?? 0)),
@@ -44,9 +43,7 @@ export default function ItemsView({ place }: { place: Place }) {
   const lines = useMemo(() => heroLines(rows.filter(isDecided), new Map()), [rows]);
   const hero = place.hero ?? lines[0]?.hero ?? null;
   const mine = useMemo(() => inPeriod.filter((r) => r.heroId === hero), [inPeriod, hero]);
-  const purchases = useResource(`purchases|${version}`, `purchases|${accountId}`, async () =>
-    loadPurchases(await appDb(), accountId, 0),
-  );
+  const purchases = usePurchases(hero);
   const known = mine.filter((r) => r.hasItems).length;
   return (
     <>

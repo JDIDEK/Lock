@@ -1,8 +1,21 @@
 // Formats communs à toutes les vues, dans la langue de l'interface.
 export const locale = () => document.documentElement.lang || undefined;
 
-export const num = (v: number, digits = 0): string =>
-  v.toLocaleString(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits });
+/** Construire un formateur coûte bien plus cher que l'appliquer : un par langue et précision. */
+const numbers = new Map<string, Intl.NumberFormat>();
+
+export const num = (v: number, digits = 0): string => {
+  const key = `${locale()}|${digits}`;
+  let format = numbers.get(key);
+  if (!format) {
+    format = new Intl.NumberFormat(locale(), {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    });
+    numbers.set(key, format);
+  }
+  return format.format(v);
+};
 
 /** Nombre signé avec un vrai signe moins ; zéro sans signe. */
 export const signed = (v: number, digits = 0): string => {

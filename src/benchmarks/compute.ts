@@ -11,7 +11,12 @@ import { monthOf } from '../meta/reference';
 import { clusteredMean, type MeanEstimate } from '../stats/cluster';
 import { benjaminiHochberg } from '../stats/core';
 import { LOWER_IS_BETTER, METRICS, type Metric, metricValue } from './metrics';
-import { type Distributions, loadDistributions } from './reference';
+import {
+  cachedDistributions,
+  type Distributions,
+  loadDistributions,
+  type Slice,
+} from './reference';
 import { type MedianCi, medianCi, percentileOf, signTestP } from './stats';
 
 /** Seuils de « Signal » : comme la Meta (q < 0,10, 10 matchs), plus un écart d'au moins 10 points. */
@@ -85,13 +90,18 @@ export async function computeBench(
   let firstError: unknown = null;
   let done = 0;
   options.onProgress?.(0, keys.length);
+  const sliceOf = (key: string): Slice => {
+    const [month = '', tier = '0'] = key.split('|');
+    return { month, tier: Number(tier) };
+  };
+  const cached = await cachedDistributions(db, keys.map(sliceOf));
   const queue = [...keys];
   await Promise.all(
     Array.from({ length: PARALLEL_DOWNLOADS }, async () => {
       for (let key = queue.shift(); key !== undefined; key = queue.shift()) {
-        const [month = '', tier = '0'] = key.split('|');
+        const slice = sliceOf(key);
         try {
-          cells.set(key, await loadDistributions(db, month, Number(tier), options));
+          cells.set(key, await loadDistributions(db, slice, cached(slice), options));
         } catch (error) {
           failed.push(key);
           firstError ??= error;

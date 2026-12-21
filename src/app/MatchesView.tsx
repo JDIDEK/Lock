@@ -1,7 +1,13 @@
 // Vue Matchs (docs/03, docs/13 §5) : la liste, ses filtres, et le compte rendu du match
 // ouvert à côté. Un clic venu d'ailleurs (« drill ») montre exactement ses matchs.
 import { useMemo, useState } from 'react';
-import { DEFAULT_FILTERS, filterMatches, type MatchFilters, type MatchRow } from '../matches/data';
+import {
+  DEFAULT_FILTERS,
+  filterMatches,
+  type Lineups,
+  type MatchFilters,
+  type MatchRow,
+} from '../matches/data';
 import { useApp } from './AppContext';
 import { num } from './format';
 import { MatchReport } from './MatchReport';
@@ -13,6 +19,7 @@ import { PeriodControl } from './ui/PeriodControl';
 import { Segmented } from './ui/Segmented';
 import { Notice, Pending } from './ui/States';
 import { useBench } from './useBench';
+import { useLineups } from './useLineups';
 
 const NO_ROWS: MatchRow[] = [];
 const NO_PLAY: ReadonlyMap<number, number> = new Map();
@@ -23,6 +30,8 @@ export default function MatchesView({ place }: { place: Place }) {
   const filters = place.filters ?? DEFAULT_FILTERS;
   const { drill } = place;
   const bench = useBench();
+  const known = useLineups();
+  const lineups = known.status === 'ready' ? known.value : null;
   const played = useMemo(
     () =>
       bench.status === 'ready'
@@ -40,8 +49,9 @@ export default function MatchesView({ place }: { place: Place }) {
       const ids = new Set(drill.ids);
       return rows.filter((r) => ids.has(r.matchId));
     }
-    return filterMatches(since === null ? rows : rows.filter((r) => r.startTime >= since), filters);
-  }, [rows, drill, filters, since]);
+    const inPeriod = since === null ? rows : rows.filter((r) => r.startTime >= since);
+    return filterMatches(inPeriod, filters, lineups ?? undefined);
+  }, [rows, drill, filters, since, lineups]);
 
   const at = place.match ? rows.find((r) => r.matchId === place.match) : undefined;
   const setMatch = (match: number | null) => open.update({ match });
@@ -49,6 +59,7 @@ export default function MatchesView({ place }: { place: Place }) {
     <MatchTable
       rows={shown}
       played={played}
+      lineups={lineups}
       selected={at?.matchId ?? null}
       compact={compact}
       onOpen={(row) => setMatch(row.matchId)}
@@ -107,7 +118,7 @@ export default function MatchesView({ place }: { place: Place }) {
               </button>
             </div>
           ) : (
-            <Filters filters={filters} rows={rows} />
+            <Filters filters={filters} rows={rows} lineups={lineups} />
           )}
           <p className="pb-1 text-[13px] text-muted">{count}</p>
           {shown.length === 0 ? (
@@ -135,7 +146,15 @@ export default function MatchesView({ place }: { place: Place }) {
 
 const MORE = ['ally', 'enemy', 'duration', 'lead'] as const;
 
-function Filters({ filters, rows }: { filters: MatchFilters; rows: readonly MatchRow[] }) {
+function Filters({
+  filters,
+  rows,
+  lineups,
+}: {
+  filters: MatchFilters;
+  rows: readonly MatchRow[];
+  lineups: Lineups | null;
+}) {
   const { t, assets, heroName, open } = useApp();
   const f = t.matches.filter;
   const set = (patch: Partial<MatchFilters>) => open.update({ filters: { ...filters, ...patch } });
@@ -152,10 +171,10 @@ function Filters({ filters, rows }: { filters: MatchFilters; rows: readonly Matc
     };
     return {
       mine: count((r) => [r.heroId]),
-      ally: count((r) => r.allies ?? []),
-      enemy: count((r) => r.enemies ?? []),
+      ally: count((r) => lineups?.get(r.matchId)?.allies ?? []),
+      enemy: count((r) => lineups?.get(r.matchId)?.enemies ?? []),
     };
-  }, [rows, assets.heroes, heroName]);
+  }, [rows, lineups, assets.heroes, heroName]);
 
   const hero = (label: string, key: 'hero' | 'ally' | 'enemy', list: typeof options.mine) => (
     <HeroCombobox

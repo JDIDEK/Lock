@@ -4,11 +4,11 @@ import { compareDimensions, scoreMatches, splitWindows } from '../analysis/progr
 import { setDemoScope } from '../api/scope';
 import { loadBenchData } from '../benchmarks/compute';
 import { createDb, type Db } from '../db/client';
-import { refCache } from '../db/schema';
+import { matchPlayer, refCache } from '../db/schema';
 import { createTestDriver } from '../db/test-driver';
 import { forgetAccount } from '../ingest/forget';
 import { listSaved } from '../lab/saved';
-import { loadMatchDetail, loadMyMatches } from '../matches/data';
+import { loadLineups, loadMatchDetail, loadMyMatches } from '../matches/data';
 import { computeMeta } from '../meta/compute';
 import { badgeLabel, loadHeroes, loadRanks } from '../meta/heroes';
 import { loadPlayerProfile } from '../overview/profile';
@@ -36,15 +36,16 @@ describe('mode démo', () => {
     expect(matches).toHaveLength(240);
     const first = matches[0];
     if (!first) throw new Error('match attendu');
-    expect([first.allies?.length, first.enemies?.length]).toEqual([5, 6]);
+    const lineup = (await loadLineups(db, DEMO_ACCOUNT_ID)).get(first.matchId);
+    expect([lineup?.allies.length, lineup?.enemies.length]).toEqual([5, 6]);
     expect(first.leads.at900).not.toBeNull();
     const detail = await loadMatchDetail(db, first);
     expect(detail.teams.map((t) => t.length)).toEqual([6, 6]);
     expect(detail.items.length).toBeGreaterThan(3);
 
-    const [rank, history, seasons, ranks, heroes] = await Promise.all([
+    const history = rankHistory(matches);
+    const [rank, seasons, ranks, heroes] = await Promise.all([
       loadPlayerRank(db, DEMO_ACCOUNT_ID, { now: NOW }),
-      rankHistory(db, DEMO_ACCOUNT_ID),
       loadRankedSeasons(db, { now: NOW }),
       loadRanks(db, { now: NOW }),
       loadHeroes(db, { now: NOW }),
@@ -79,9 +80,17 @@ describe('mode démo', () => {
 
   it('kills, morts et avances sont cohérents entre les équipes', async () => {
     const db = await demo();
-    for (const m of await loadMyMatches(db, DEMO_ACCOUNT_ID)) {
-      expect(m.teams?.mine.kills).toBe(m.teams?.theirs.deaths);
-      expect(m.teams?.theirs.kills).toBe(m.teams?.mine.deaths);
+    const players = await db.select().from(matchPlayer).all();
+    const byTeam = new Map<string, { kills: number; deaths: number }>();
+    for (const p of players) {
+      const key = `${p.matchId}|${p.team}`;
+      const t = byTeam.get(key) ?? { kills: 0, deaths: 0 };
+      byTeam.set(key, { kills: t.kills + p.kills, deaths: t.deaths + p.deaths });
+    }
+    expect(byTeam.size).toBe(480);
+    for (const [key, t] of byTeam) {
+      const [match, team] = key.split('|');
+      expect(t.kills).toBe(byTeam.get(`${match}|${1 - Number(team)}`)?.deaths);
     }
     const body = await db.all<[string]>('select body from match_timeline limit 1');
     expect(parseTimeline(body[0]?.[0] ?? '').players).toHaveLength(12);

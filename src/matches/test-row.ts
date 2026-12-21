@@ -30,7 +30,5 @@ export const testRow = (over: Partial<MatchRow> = {}): MatchRow => ({
   hasDetail: true,
   final: null,
   leads: { at540: null, at900: null, at1200: null },
-  allies: [],
-  enemies: [],
   ...over,
 });

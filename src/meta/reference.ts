@@ -1,6 +1,6 @@
 // Téléchargement et cache des références de population (docs/02-vue-meta.md §2).
 // Une entrée par (route, mois, badge), gardée sous forme compacte.
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { ApiError, type ApiErrorKind, apiGet, type Fetch } from '../api/client';
 import { cacheKey } from '../api/scope';
@@ -51,6 +51,27 @@ export function isFresh(month: string, fetchedAt: number, nowMs: number): boolea
   return fetchedAt > monthBounds(month).end || nowMs - fetchedAt * 1000 < DAY_MS;
 }
 
+export type CachedRef = typeof refCache.$inferSelect;
+
+/** Références d'une route déjà en cache, par paramètres. */
+export async function readRefs(
+  db: Db,
+  route: string,
+  params: readonly string[],
+): Promise<Map<string, CachedRef>> {
+  if (params.length === 0) return new Map();
+  const rows = await db
+    .select()
+    .from(refCache)
+    .where(and(eq(refCache.route, route), inArray(refCache.params, [...params])))
+    .all();
+  return new Map(rows.map((r) => [r.params, r]));
+}
+
+/** Contenu du cache s'il est encore à jour, sinon null. */
+export const freshRef = (cached: CachedRef | undefined, month: string, nowMs: number): unknown =>
+  cached && isFresh(month, cached.fetchedAt, nowMs) ? JSON.parse(cached.body) : null;
+
 function compact(relation: Relation, body: unknown): Compact {
   if (!Array.isArray(body)) throw new Error('référence de population illisible');
   const out: Compact = [];
@@ -96,23 +117,34 @@ export async function withRetry<T>(
   }
 }
 
-/** Charge (cache ou API) les paires d'un mois et d'un badge. */
+export interface PairSlice {
+  month: string;
+  badge: number;
+}
+
+/** Toutes les tranches déjà en cache, lues en une requête ; à passer à `loadPairs`. */
+export async function cachedPairs(
+  db: Db,
+  relation: Relation,
+  slices: readonly PairSlice[],
+): Promise<(s: PairSlice) => CachedRef | undefined> {
+  const params = ({ month, badge }: PairSlice) => cacheKey({ month, badge });
+  const rows = await readRefs(db, ROUTES[relation], slices.map(params));
+  return (s) => rows.get(params(s));
+}
+
+/** Paires d'un mois et d'un badge : `cached` si elle est à jour, sinon l'API. */
 export async function loadPairs(
   db: Db,
   relation: Relation,
-  month: string,
-  badge: number,
+  { month, badge }: PairSlice,
+  cached: CachedRef | undefined,
   options: { now: number; fetch?: Fetch; sleep?: (ms: number) => Promise<void> },
 ): Promise<Compact> {
   const route = ROUTES[relation];
   const params = cacheKey({ month, badge });
-  const cached = await db
-    .select()
-    .from(refCache)
-    .where(and(eq(refCache.route, route), eq(refCache.params, params)))
-    .get();
-  if (cached && isFresh(month, cached.fetchedAt, options.now))
-    return JSON.parse(cached.body) as Compact;
+  const fresh = freshRef(cached, month, options.now);
+  if (fresh) return fresh as Compact;
 
   const { start, end } = monthBounds(month);
   const response = await withRetry(

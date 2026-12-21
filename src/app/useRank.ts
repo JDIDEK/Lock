@@ -28,13 +28,14 @@ export interface RankInfo {
 }
 
 export function useRank(): Resource<RankInfo> {
-  const { account, version } = useApp();
+  const { account, version, matches } = useApp();
   const id = account?.accountId ?? 0;
-  return useResource(account ? `rank|${version}` : null, `rank|${id}`, async () => {
+  const rows = matches.status === 'ready' && !matches.stale ? matches.value : null;
+  return useResource(rows ? `rank|${version}` : null, `rank|${id}`, async () => {
     const db = await appDb();
-    const [now, history, seasons] = await Promise.all([
+    const history = rankHistory(rows ?? []);
+    const [now, seasons] = await Promise.all([
       loadPlayerRank(db, id, { now: Date.now() }),
-      rankHistory(db, id),
       loadRankedSeasons(db),
     ]);
     return { now, history, season: rankPoints(history, now?.anchor ?? null, seasons) };

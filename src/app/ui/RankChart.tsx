@@ -44,6 +44,29 @@ export function monotonePath(xs: readonly number[], ys: readonly number[]): stri
   return d;
 }
 
+/**
+ * Points à tracer : au-delà de deux par pixel, chaque colonne garde son plus haut et
+ * son plus bas. Le tracé est le même à l'écran ; 10 000 matchs ne pèsent plus 1 Mo.
+ */
+export function visiblePoints(ys: readonly number[], width: number): number[] {
+  const n = ys.length;
+  const columns = Math.max(1, Math.floor(width / 2));
+  if (n <= 2 * columns) return ys.map((_, i) => i);
+  const kept = new Set([0, n - 1]);
+  for (let c = 0; c < columns; c++) {
+    const from = Math.floor((c * n) / columns);
+    const to = Math.floor(((c + 1) * n) / columns);
+    let low = from;
+    let high = from;
+    for (let i = from; i < to; i++) {
+      if ((ys[i] ?? 0) < (ys[low] ?? 0)) low = i;
+      if ((ys[i] ?? 0) > (ys[high] ?? 0)) high = i;
+    }
+    kept.add(low).add(high);
+  }
+  return [...kept].sort((a, b) => a - b);
+}
+
 export function RankChart({
   points,
   scale,
@@ -94,9 +117,10 @@ export function RankChart({
   const x = (i: number) => PAD.left + (i / Math.max(1, points.length - 1)) * innerW;
   const y = (v: number) => PAD.top + innerH - ((v - lo) / (hi - lo)) * innerH;
 
+  const drawn = visiblePoints(ords, innerW);
   const d = monotonePath(
-    points.map((_, i) => x(i)),
-    ords.map(y),
+    drawn.map(x),
+    drawn.map((i) => y(ords[i] ?? 0)),
   );
 
   const patchMarks: { idx: number; t: number }[] = [];

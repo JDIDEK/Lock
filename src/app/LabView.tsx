@@ -2,7 +2,7 @@
 // ouverte, modifiable. La phrase en titre est écrite depuis la requête elle-même.
 import { invoke } from '@tauri-apps/api/core';
 import { useMemo, useState } from 'react';
-import { loadPurchases } from '../builds/compute';
+import { countPurchases } from '../builds/compute';
 import { labCsv } from '../lab/csv';
 import { type Draft, emptyDraft, type LabWork, toSpec } from '../lab/draft';
 import { matchIdsOf, runQuery } from '../lab/run';
@@ -49,20 +49,18 @@ function Library({ resume }: { resume: LabWork | null }) {
   const describe = useDescribe();
   const saved = useSaved();
   const { status, run } = useTask();
-  const purchases = useResource(`purchases|${version}`, `purchases|${accountId}`, async () =>
-    loadPurchases(await appDb(), accountId, 0),
+  const bought = useResource(`bought|${version}`, `bought|${accountId}`, async () =>
+    countPurchases(await appDb(), accountId),
   );
   const context = useMemo(() => {
     const rows = matches.status === 'ready' ? matches.value.filter(isDecided) : [];
-    const counts = new Map<number, number>();
-    if (purchases.status === 'ready')
-      for (const p of purchases.value) counts.set(p.itemId, (counts.get(p.itemId) ?? 0) + 1);
+    const counts = bought.status === 'ready' ? bought.value : [];
     const half = rows.filter((r) => r.hasItems).length / 2;
     const item = [...counts]
       .filter(([, n]) => n >= 10)
       .sort((a, b) => Math.abs(a[1] - half) - Math.abs(b[1] - half))[0]?.[0];
     return { now, patch: lastBigPatch(patches, now), rows, item: item ?? null };
-  }, [matches, purchases, patches, now]);
+  }, [matches, bought, patches, now]);
   const resumed = resume && toSpec(resume.a, accountId);
   return (
     <>

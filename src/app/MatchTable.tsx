@@ -1,7 +1,7 @@
 // Liste des matchs, virtualisée (docs/03 §4, docs/13 §5) : hauteurs fixes, en-têtes de
 // jour, parcours complet au clavier. 10 000 matchs coûtent le même rendu que 50.
 import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { MatchRow } from '../matches/data';
+import type { Lineups, MatchRow } from '../matches/data';
 import { type DaySummary, groupByDay } from '../matches/days';
 import { offsetsOf, scrollToShowAt, visibleRange } from '../matches/virtual';
 import { useApp } from './AppContext';
@@ -27,6 +27,7 @@ const edge = (r: MatchRow) =>
 export function MatchTable({
   rows,
   played,
+  lineups,
   selected,
   compact,
   onOpen,
@@ -34,6 +35,8 @@ export function MatchTable({
   rows: readonly MatchRow[];
   /** Percentile moyen de chaque match situé. */
   played: ReadonlyMap<number, number>;
+  /** Compositions ; null tant qu'elles ne sont pas lues. */
+  lineups: Lineups | null;
   selected: number | null;
   /** Compte rendu ouvert à côté : héros, résultat et K/D/A seulement. */
   compact: boolean;
@@ -216,6 +219,7 @@ export function MatchTable({
             const { row, index } = item;
             const isSelected = selected === row.matchId;
             const play = played.get(row.matchId);
+            const enemies = lineups?.get(row.matchId)?.enemies;
             return (
               <tr
                 key={row.matchId}
@@ -292,19 +296,19 @@ export function MatchTable({
                       <RankBadge badge={row.averageBadge} assets={assets} />
                     </td>
                     <td className={`${cell} max-xl:hidden`}>
-                      {row.enemies?.length ? (
+                      {enemies?.length ? (
                         <span
                           className="flex items-center gap-1"
-                          title={row.enemies.map(heroName).join(', ')}
+                          title={enemies.map(heroName).join(', ')}
                         >
-                          <span className="sr-only">{row.enemies.map(heroName).join(', ')}</span>
-                          {row.enemies.slice(0, 6).map((h, k) => (
+                          <span className="sr-only">{enemies.map(heroName).join(', ')}</span>
+                          {enemies.slice(0, 6).map((h, k) => (
                             // biome-ignore lint/suspicious/noArrayIndexKey: ordre fixe de la composition.
                             <HeroPortrait key={k} hero={assets.heroes.get(h)} size="sm" />
                           ))}
                         </span>
                       ) : (
-                        <span className="text-faint">–</span>
+                        lineups && <span className="text-faint">–</span>
                       )}
                     </td>
                     <td className="pr-2 text-right text-muted">{date(row.startTime, 'time')}</td>

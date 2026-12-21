@@ -7,6 +7,7 @@ import { apiGet, type Fetch } from '../api/client';
 import { cacheKey } from '../api/scope';
 import type { Db } from '../db/client';
 import { myMatch, refCache } from '../db/schema';
+import type { MatchRow } from '../matches/data';
 import { TOP_TIER, toOrdinal } from '../meta/badges';
 import { cachedAsset } from '../meta/heroes';
 
@@ -138,28 +139,21 @@ export interface RankPoint {
   points?: number;
 }
 
-/** Rang affiché à chaque match classé, du plus ancien au plus récent. */
-export async function rankHistory(db: Db, accountId: number): Promise<RankPoint[]> {
-  const rows = await db
-    .select({
-      t: myMatch.startTime,
-      badge: myMatch.badge,
-      matchId: myMatch.matchId,
-      heroId: myMatch.heroId,
-      outcome: myMatch.outcome,
-      delta: myMatch.rankedDelta,
-    })
-    .from(myMatch)
-    .where(and(eq(myMatch.accountId, accountId), isNotNull(myMatch.badge), gt(myMatch.badge, 0)))
-    .orderBy(myMatch.startTime);
-  return rows.map((r) => ({
-    t: r.t,
-    badge: r.badge ?? 0,
-    matchId: r.matchId,
-    heroId: r.heroId,
-    outcome: r.outcome === 'win' || r.outcome === 'loss' ? r.outcome : 'other',
-    delta: r.delta,
-  }));
+/** Rang affiché à chaque match classé, du plus ancien au plus récent (`rows` : l'inverse). */
+export function rankHistory(rows: readonly MatchRow[]): RankPoint[] {
+  return rows
+    .filter((r) => (r.badge ?? 0) > 0)
+    .map(
+      (r): RankPoint => ({
+        t: r.startTime,
+        badge: r.badge ?? 0,
+        matchId: r.matchId,
+        heroId: r.heroId,
+        outcome: r.outcome === 'win' || r.outcome === 'loss' ? r.outcome : 'other',
+        delta: r.rankedDelta,
+      }),
+    )
+    .reverse();
 }
 
 /**

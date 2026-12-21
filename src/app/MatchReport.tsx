@@ -3,7 +3,13 @@
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { type Debrief, economy, type MetricGap } from '../analysis/debrief';
 import type { BenchPoint } from '../benchmarks/compute';
-import type { MatchDetail, MatchRow, Participant } from '../matches/data';
+import {
+  type MatchDetail,
+  type MatchRow,
+  type Participant,
+  type TeamTotals,
+  teamTotals,
+} from '../matches/data';
 import type { Timeline } from '../timeline/timeline';
 import { useApp } from './AppContext';
 import { clock, date, num, pct, signed } from './format';
@@ -221,7 +227,7 @@ function DebriefPanel({
   const { timeline } = detail;
   const eco = useMemo(() => (timeline ? economy(timeline, row.team) : null), [timeline, row.team]);
   const debrief = play.status === 'ready' ? (play.value?.debrief ?? null) : null;
-  const lead = row.teams ? row.teams.mine.netWorth - row.teams.theirs.netWorth : null;
+  const [mine, theirs] = detail.teams.map(teamTotals);
   return (
     <div className="space-y-10 pt-7">
       {play.status !== 'ready' ? (
@@ -254,11 +260,11 @@ function DebriefPanel({
         id="result-title"
         title={d.result}
         hint={
-          row.teams
+          mine && theirs
             ? d.score(
-                num(row.teams.mine.kills),
-                num(row.teams.theirs.kills),
-                signed(Math.round(lead ?? 0)),
+                num(mine.kills),
+                num(theirs.kills),
+                signed(Math.round(mine.netWorth - theirs.netWorth)),
               )
             : undefined
         }
@@ -270,7 +276,7 @@ function DebriefPanel({
           <p className="py-4 text-muted">{d.noTimeline}</p>
         )}
       </Section>
-      {row.teams && <Shares row={row} timeline={timeline} />}
+      {mine && <Shares row={row} mine={mine} timeline={timeline} />}
       {play.status === 'ready' && play.value && <AllMetrics play={play.value} row={row} />}
       <Facts row={row} detail={detail} />
     </div>
@@ -315,11 +321,17 @@ function Gaps({
   );
 }
 
-function Shares({ row, timeline }: { row: MatchRow; timeline: Timeline | null }) {
+function Shares({
+  row,
+  mine,
+  timeline,
+}: {
+  row: MatchRow;
+  mine: TeamTotals;
+  timeline: Timeline | null;
+}) {
   const { t } = useApp();
   const d = t.debrief;
-  const mine = row.teams?.mine;
-  if (!mine) return null;
   const slot = timeline ? mySlot(row, timeline) : null;
   const damage = (timeline?.players ?? []).filter((p) => p.team === row.team);
   const total = damage.reduce((a, p) => a + (p.pd.at(-1) ?? 0), 0);

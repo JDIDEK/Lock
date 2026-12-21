@@ -3,7 +3,7 @@
 // taux « sans » : les objets chers s'achètent surtout dans les matchs déjà bien
 // engagés. On le compare au taux des autres joueurs qui ont acheté le même objet :
 // ce biais est alors présent des deux côtés. Cela reste une association.
-import { and, asc, eq, gte } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import { myItem, myMatch } from '../db/schema';
 import type { MatchRow } from '../matches/data';
@@ -22,13 +22,14 @@ export interface Purchase {
   soldAt: number | null;
 }
 
-/** Premiers achats de tous mes matchs depuis `since`, dans l'ordre de jeu. */
-export async function loadPurchases(db: Db, accountId: number, since: number): Promise<Purchase[]> {
-  const rows = await db
+/** Premier achat de chaque objet dans chacun de mes matchs avec ce héros. */
+export async function loadPurchases(db: Db, accountId: number, hero: number): Promise<Purchase[]> {
+  return db
     .select({
       matchId: myItem.matchId,
       itemId: myItem.itemId,
-      at: myItem.gameTimeS,
+      // Avec `min`, SQLite lit les autres colonnes sur la ligne du minimum.
+      at: sql<number>`min(${myItem.gameTimeS})`,
       netWorth: myItem.netWorthAtBuy,
       soldAt: myItem.soldTimeS,
     })
@@ -37,16 +38,20 @@ export async function loadPurchases(db: Db, accountId: number, since: number): P
       myMatch,
       and(eq(myMatch.accountId, myItem.accountId), eq(myMatch.matchId, myItem.matchId)),
     )
-    .where(and(eq(myItem.accountId, accountId), gte(myMatch.startTime, since)))
-    .orderBy(asc(myItem.matchId), asc(myItem.gameTimeS), asc(myItem.seq))
+    .where(and(eq(myItem.accountId, accountId), eq(myMatch.heroId, hero)))
+    .groupBy(myItem.matchId, myItem.itemId)
     .all();
-  const seen = new Set<string>();
-  return rows.filter((r) => {
-    const key = `${r.matchId}|${r.itemId}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+}
+
+/** Nombre de mes matchs où chaque objet a été acheté, tous héros confondus. */
+export async function countPurchases(db: Db, accountId: number): Promise<Map<number, number>> {
+  const rows = await db
+    .select({ itemId: myItem.itemId, n: sql<number>`count(distinct ${myItem.matchId})` })
+    .from(myItem)
+    .where(eq(myItem.accountId, accountId))
+    .groupBy(myItem.itemId)
+    .all();
+  return new Map(rows.map((r) => [r.itemId, r.n]));
 }
 
 export interface ItemUsage {

@@ -7,14 +7,14 @@ import { compareDimensions, type ScoredMatch, splitWindows } from '../analysis/p
 import { clusterOf } from '../analysis/sessions';
 import { type BenchPoint, computeBench, summarize } from '../benchmarks/compute';
 import { METRICS, type Metric } from '../benchmarks/metrics';
-import { itemUsage, loadPurchases } from '../builds/compute';
+import { itemUsage } from '../builds/compute';
 import type { MatchRow } from '../matches/data';
 import type { Relation } from '../meta/cells';
 import type { MetaResult } from '../meta/compute';
 import { type MetaRow, presentMeta } from '../meta/present';
 import { heroLines, isDecided, type Tally, tally } from '../overview/heroes';
 import { clusteredMean } from '../stats/cluster';
-import { useAccount, useApp } from './AppContext';
+import { useApp } from './AppContext';
 import { headline } from './coachText';
 import { date, num, pct, signed } from './format';
 import type { Place } from './navigation';
@@ -35,7 +35,9 @@ import { TrendRow } from './ui/TrendRow';
 import { useItemAssets } from './useAssets';
 import { type Bench, benchRows, useBench } from './useBench';
 import { appDb } from './useImport';
+import { useLineups } from './useLineups';
 import { useMeta } from './useMeta';
+import { usePurchases } from './usePurchases';
 
 /** Fenêtre du dossier : un héros se joue moins souvent que l'ensemble. */
 const WINDOW = 20;
@@ -487,42 +489,48 @@ export function MatchupRows({
 /** Un héros jamais joué : mes résultats quand il est en face ou à mes côtés. */
 function Against({ hero }: { hero: number }) {
   const { t, heroName, matches, open } = useApp();
+  const lineups = useLineups();
   const rows = matches.status === 'ready' ? matches.value.filter(isDecided) : [];
-  const facing = rows.filter((r) => r.enemies?.includes(hero));
-  const beside = rows.filter((r) => r.allies?.includes(hero));
+  const met = lineups.status === 'ready' ? lineups.value : null;
+  const facing = rows.filter((r) => met?.get(r.matchId)?.enemies.includes(hero));
+  const beside = rows.filter((r) => met?.get(r.matchId)?.allies.includes(hero));
   const overall = tally(rows, new Map());
   return (
     <Section id="against-title" title={t.hero.metTitle(heroName(hero))} hint={t.hero.metHint}>
-      <ul>
-        {(
-          [
-            [t.meta.drill.enemy(heroName(hero)), facing],
-            [t.meta.drill.ally(heroName(hero)), beside],
-          ] as const
-        ).map(([label, list]) => {
-          const x = tally(list, new Map());
-          return (
-            <li
-              key={label}
-              className="grid min-h-12 grid-cols-[16rem_3.5rem_minmax(0,1fr)_7rem] items-center gap-4 border-b border-border"
-            >
-              <span>{label}</span>
-              <span className="text-right font-medium">{x ? pct(x.rate.value) : '–'}</span>
-              {x ? <ShareRail {...x.rate} reference={overall?.rate.value ?? null} /> : <span />}
-              <span className="text-right">
-                {x && (
-                  <LinkButton
-                    icon={null}
-                    onClick={() => open.matches({ ids: list.map((r) => r.matchId), label })}
-                  >
-                    {t.overview.matchCount(num(x.n))}
-                  </LinkButton>
-                )}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+      {lineups.status !== 'ready' ? (
+        <Pending t={t} resource={lineups} rows={2} />
+      ) : (
+        <ul>
+          {(
+            [
+              [t.meta.drill.enemy(heroName(hero)), facing],
+              [t.meta.drill.ally(heroName(hero)), beside],
+            ] as const
+          ).map(([label, list]) => {
+            const x = tally(list, new Map());
+            return (
+              <li
+                key={label}
+                className="grid min-h-12 grid-cols-[16rem_3.5rem_minmax(0,1fr)_7rem] items-center gap-4 border-b border-border"
+              >
+                <span>{label}</span>
+                <span className="text-right font-medium">{x ? pct(x.rate.value) : '–'}</span>
+                {x ? <ShareRail {...x.rate} reference={overall?.rate.value ?? null} /> : <span />}
+                <span className="text-right">
+                  {x && (
+                    <LinkButton
+                      icon={null}
+                      onClick={() => open.matches({ ids: list.map((r) => r.matchId), label })}
+                    >
+                      {t.overview.matchCount(num(x.n))}
+                    </LinkButton>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </Section>
   );
 }
@@ -626,12 +634,9 @@ function ByPatch({ rows, bench }: { rows: MatchRow[]; bench: Resource<Bench> }) 
 const ITEMS = 8;
 
 function Items({ hero, rows }: { hero: number; rows: MatchRow[] }) {
-  const { t, version, places, open } = useApp();
-  const { accountId } = useAccount();
+  const { t, places, open } = useApp();
   const catalog = useItemAssets();
-  const purchases = useResource(`purchases|${version}`, `purchases|${accountId}`, async () =>
-    loadPurchases(await appDb(), accountId, 0),
-  );
+  const purchases = usePurchases(hero);
   const usage = useMemo(
     () =>
       purchases.status === 'ready'

@@ -114,6 +114,21 @@ describe('repères', () => {
     expect(small.find((s) => s.metric === 'net_worth_per_min')?.signal).toBe(false);
   });
 
+  it('situe les mêmes matchs parmi les joueurs du palier au-dessus', async () => {
+    const a = api();
+    const data = await loadBenchData(await seed(2), 7, 0, {
+      now: NOW,
+      fetch: a.fetch,
+      tierShift: 1,
+    });
+    // Palier 11 de mes matchs : le dernier. Il n'y a rien au-dessus, on y reste.
+    expect([...data.cells.keys()]).toEqual(['2026-11|11']);
+    const db = await seed(2);
+    await db.update(match).set({ averageBadge: 73 });
+    const up = await loadBenchData(db, 7, 0, { now: NOW, fetch: a.fetch, tierShift: 1 });
+    expect([...up.cells.keys()]).toEqual(['2026-11|8']);
+  });
+
   it('une référence en échec rend le résultat partiel, pas vide', async () => {
     const db = await seed(4);
     await db.update(match).set({ averageBadge: 93 }).where(eq(match.matchId, 1));
